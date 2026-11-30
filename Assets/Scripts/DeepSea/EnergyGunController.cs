@@ -67,6 +67,7 @@ public class EnergyGunController : MonoBehaviour
     private Item HeldGunItemData => itemEquipController.HeldItemData;
 
     public bool IsAming { get; private set; } = false;
+    public bool IsMouseOpen { get; set; } = false;
 
     private Sequence _checkGaugeSequence = null;
     private Tween _fovTween = null;
@@ -131,13 +132,15 @@ public class EnergyGunController : MonoBehaviour
         }
         else // 들고 있지 않다가
         {
-            if (DeepSeaInventoryManager.Instance.CurrentSlotIndex == 0) // 들었으면 -> 들기 시작
+            if (DeepSeaInventoryManager.Instance.CurrentSlotIndex == 0) // 들었으면 -> 들고 있음으로 설정. 게이지 이미지 배열 갖고 오기
             {
                 _isEquipingGun = true;
                 Transform parentImage = HeldGunObj.GetComponentInChildren<Canvas>().transform.GetChild(0);
                 _gaugeCellImgs = parentImage.GetComponentsInChildren<Image>(true)
                                             .Skip(1) // 자기 자신 제외
                                             .ToArray();
+
+                UpdateGaugeColor();
             }
         }
 
@@ -153,14 +156,17 @@ public class EnergyGunController : MonoBehaviour
             UpdateCrosshairPosition();
             UpdateAimLine();
 
-            if (_isSwallowMode)
+            // 최종 패턴의 삼키기 상태인지 아닌지에 따라 약점 개수 달라짐
+            if (_isSwallowMode) // 최종 패턴 삼키기 상태 -> 약점 2개 동시 갱신 & 플레이어가 조준하고 있는 약점 발사 게이지 충전
             {
-                UpdateSwallowMode(); // 약점 2개 동시 갱신 + 해당 약점 충전
+                // 괴물이 실제로 보이고 있을 때만
+                if (IsMouseOpen)
+                    UpdateSwallowMode(); // 약점 2개 동시 갱신 + 해당 약점 충전
             }
-            else
+            else // 최종 패턴 전 / 최종 패턴에서의 일반 공격 -> 단일 타겟 원 갱신 & 발사 게이지 충전
             {
-                UpdateTargetCircle();     // 기존 단일 타겟 원 갱신
-                HandleChargingAndFire(); // 기존 단일 타겟 충전
+                UpdateTargetCircle(); // 단일 타겟 원 갱신
+                HandleChargingAndFire(); // 단일 타겟 충전
             }
         }
     }
@@ -185,15 +191,7 @@ public class EnergyGunController : MonoBehaviour
         for (int i = 0; i < _gaugeCellImgs.Length; i++)
         {
             _gaugeCellImgs[i].enabled = i < filledCount;
-            // 색상 변경을 원하면: gaugeCells[i].color = (i < filledCount) ? Color.cyan : Color.gray;
         }
-
-        /* [방식 B] 각 칸 내부도 부드럽게 차오르게 하려면 (Image Type이 Filled일 때)
-        for (int i = 0; i < gaugeCells.Length; i++)
-        {
-            gaugeCells[i].fillAmount = Mathf.Clamp01(_currentCharge - i);
-        }
-        */
     }
 
     // 조준점 UI가 마우스 커서 따라가도록 위치 갱신
@@ -227,7 +225,6 @@ public class EnergyGunController : MonoBehaviour
     {
         float distance = Vector3.Distance(_mainCam.transform.position, deepSeaMonsterController.transform.position);
         Vector3 screenPos = _mainCam.WorldToScreenPoint(deepSeaMonsterController.transform.position);
-        Debug.Log(distance + " / " + screenPos);
 
         bool isOnScreen = screenPos.z > 0 &&
                           screenPos.x >= 0 && screenPos.x <= Screen.width &&
@@ -246,7 +243,7 @@ public class EnergyGunController : MonoBehaviour
         }
     }
 
-    private void SetTargetUIActive(bool active)
+    public void SetTargetUIActive(bool active)
     {
         isTargetVisible = active;
         if (targetCircleUI.gameObject.activeSelf != active)
@@ -310,6 +307,7 @@ public class EnergyGunController : MonoBehaviour
     private void OnFire()
     {
         if (!CanFire) return;
+        if (_isSwallowMode && !IsMouseOpen) return; // 괴물이 삼키기 상태에서 입을 벌리고 있지 않으면 -> 무효
 
         Debug.Log("발사!");
 
@@ -387,7 +385,6 @@ public class EnergyGunController : MonoBehaviour
             DeepSeaInventoryManager.Instance.UnselectSlot(); // 슬롯 선택 해제 (UnequipItem)
             _checkGaugeSequence = null;
         });
-
     }
 
     /// <summary>
@@ -465,6 +462,12 @@ public class EnergyGunController : MonoBehaviour
         _currentFireGauge = 0f;
         if (chargeFireGuageImage != null) chargeFireGuageImage.fillAmount = 0f;
 
+        _currentGauge = 0f;
+        _fullChargeTime = 1f;
+        _chargeFireGaugeDuration = 0.5f;
+
+        UpdateGaugeColor();
+
         List<Transform> picked = candidatePoints
             .Where(p => p != null)
             .OrderBy(_ => Random.value)
@@ -478,9 +481,6 @@ public class EnergyGunController : MonoBehaviour
             if (swallowWeakPoints[i].circleUI != null)
                 swallowWeakPoints[i].circleUI.gameObject.SetActive(false);
         }
-
-        _fullChargeTime = 0.5f;
-        _chargeFireGaugeDuration = 0.5f;
     }
 
     public void EndSwallowWeakPoints()
@@ -489,6 +489,12 @@ public class EnergyGunController : MonoBehaviour
         _currentSwallowTarget = null;
         _currentFireGauge = 0f;
         if (chargeFireGuageImage != null) chargeFireGuageImage.fillAmount = 0f;
+        IsMouseOpen = false;
+
+        _fullChargeTime = 30f;
+        _chargeFireGaugeDuration = 1.5f;
+
+        UpdateGaugeColor();
 
         foreach (var wp in swallowWeakPoints)
         {
@@ -501,6 +507,29 @@ public class EnergyGunController : MonoBehaviour
             ExitAimMode(); // 조준 모드 비활성화
 
         deepSeaMonsterController.currentPattern.OnAttackMiss();
+    }
+
+    private void UpdateGaugeColor()
+    {
+        // 최종 패턴 삼키기 상태일 때 -> 게이지 빨강으로 변경
+        if (_isSwallowMode)
+        {
+            Color color = Color.red;
+            color.a = 220f / 255f;
+            for (int i = 0; i < _gaugeCellImgs.Length; i++)
+            {
+                _gaugeCellImgs[i].color = color;
+            }
+        }
+        else // 아닐 때 -> 게이지 원래 색으로 변경
+        {
+            Color color = Color.white;
+            color.a = 220f / 255f;
+            for (int i = 0; i < _gaugeCellImgs.Length; i++)
+            {
+                _gaugeCellImgs[i].color = color;
+            }
+        }
     }
 
     // 삼키기 모드일 때 살아있는 약점들 UI 위치 갱신 + 충전

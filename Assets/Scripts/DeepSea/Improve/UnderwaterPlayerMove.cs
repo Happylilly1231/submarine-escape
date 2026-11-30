@@ -7,8 +7,6 @@ public class UnderwaterPlayerMove : PlayerMoveBase
 {
     [Header("참조")]
     [SerializeField] private Transform modelTransform; // 실제 3D 모델의 트랜스폼
-    [SerializeField] private CapsuleCollider capsuleCollider; // 콜라이더 (모델)
-    public CapsuleCollider modelCollider => capsuleCollider;
     [SerializeField] private UnderwaterCameraController underwaterCameraController;
     [SerializeField] private DeepSeaAreaController deepSeaAreaController;
 
@@ -132,14 +130,12 @@ public class UnderwaterPlayerMove : PlayerMoveBase
         else if (_underwaterInput.IsStopping)
             speedMultiplier = 0.3f;
         animator.SetFloat(_swimSpeedHash, speedMultiplier);
-
-        if (IsDodging || IsUpwardDashing || IsKnockedBack) return;
     }
 
     private void FixedUpdate()
     {
         if (GameManager.instance.IsPausing || !CanMove) return;
-        if (IsDodging || IsUpwardDashing || IsKnockedBack) return;
+        if (IsActionLocked) return;
 
         float verticalDir = _underwaterInput.IsStopping ? 0f : 1f;
         Vector3 verticalMovement = Vector3.up * verticalDir * _moveAscentSpeed * Time.fixedDeltaTime; // 수직 이동
@@ -211,7 +207,7 @@ public class UnderwaterPlayerMove : PlayerMoveBase
     /// <param name="dir">-1: 좌 / 1: 우</param>
     private void OnHorizontalDodge(float dir)
     {
-        if (IsDodging || IsUpwardDashing || IsKnockedBack) return;
+        if (IsActionLocked) return;
 
         if (!GameManager.instance.IsAbilityActive)
         {
@@ -231,7 +227,7 @@ public class UnderwaterPlayerMove : PlayerMoveBase
         underwaterCameraController.PlayActionLook(0f, -dir * 35f, 0.5f, 0.15f, 0.25f); // 반대 방향 바라보기
 
         _actionSequence?.Kill();
-        _actionSequence = DOTween.Sequence();
+        _actionSequence = DOTween.Sequence().SetLink(gameObject);
         _actionSequence.Append(_rb.DOMove(BasePosition + transform.right * dir * _dodgeDistance, 0.5f).SetEase(Ease.OutCubic));
         _actionSequence.AppendInterval(0.15f);
         _actionSequence.Append(_rb.DOMove(BasePosition, 0.25f).SetEase(Ease.InOutQuad));
@@ -250,7 +246,7 @@ public class UnderwaterPlayerMove : PlayerMoveBase
     /// </summary>
     private void OnUpwardDash()
     {
-        if (IsUpwardDashing || IsDodging || IsKnockedBack) return;
+        if (IsActionLocked) return;
 
         if (!GameManager.instance.IsAbilityActive)
         {
@@ -268,7 +264,7 @@ public class UnderwaterPlayerMove : PlayerMoveBase
         underwaterCameraController.PlayActionLook(45f, 0f, 0.5f, 0.15f, 0.25f); // 반대 방향 바라보기
 
         _actionSequence?.Kill();
-        _actionSequence = DOTween.Sequence();
+        _actionSequence = DOTween.Sequence().SetLink(gameObject);
         _actionSequence.Append(_rb.DOMove(Vector3.up * _dashDistance, 0.5f).SetRelative().SetEase(Ease.OutCubic));
         _actionSequence.AppendInterval(0.15f);
         _actionSequence.Append(_rb.DOMove(Vector3.down * (_dashDistance / 2), 0.25f).SetRelative().SetEase(Ease.InOutQuad));
@@ -310,7 +306,7 @@ public class UnderwaterPlayerMove : PlayerMoveBase
         Vector3 targetPos = _rb.position + knockbackDir * distance;
 
         // 넉백 시퀀스 실행
-        _actionSequence = DOTween.Sequence();
+        _actionSequence = DOTween.Sequence().SetLink(gameObject);
         _actionSequence.Append(_rb.DOMove(targetPos, knockbackDuration).SetEase(Ease.OutCubic));
         _actionSequence.AppendInterval(holdDuration);
         _actionSequence.Append(_rb.DOMove(BasePosition, returnDuration).SetEase(Ease.InOutQuad));

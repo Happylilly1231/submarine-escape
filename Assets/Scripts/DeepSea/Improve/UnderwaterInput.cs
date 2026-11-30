@@ -120,7 +120,11 @@ public class UnderwaterInput : MonoBehaviour
     private void OnHoldGun(InputAction.CallbackContext context)
     {
         if (context.performed) holdGunEvent?.Invoke();
-        else if (context.canceled) holdGunCancelEvent?.Invoke();
+        else if (context.canceled)
+        {
+            holdGunCancelEvent?.Invoke();
+            Debug.Log("holdGunCancelEvent");
+        }
     }
 
     private void OnFire(InputAction.CallbackContext context)

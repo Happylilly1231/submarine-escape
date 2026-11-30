@@ -17,6 +17,7 @@ public class DeepSeaUIManager : MonoBehaviour
     [Header("=== Helmet HUD ===")]
     [SerializeField] private GameObject helmetHUD; // 헬멧 hud
     [SerializeField] private GameObject statUI; // 스탯 UI (능력 사용 게임이라서 괴물 형태일 때만 헬멧 hud 대신 사용)
+    public GameObject StatUI => statUI;
     [SerializeField] private GameObject backViewUI; // 백 뷰 표시
     [SerializeField] private GameObject backViewAbilityUI; // 능력 있을 때 백 뷰 표시
     [SerializeField] private GameObject redVignetteImage;
@@ -153,6 +154,7 @@ public class DeepSeaUIManager : MonoBehaviour
         helmetHUD.SetActive(false);
         if (GameManager.instance.IsAbilityActive)
         {
+
             guideUIAbility.SetActive(true);
 
             pageCloseButtonAbility.gameObject.SetActive(true);

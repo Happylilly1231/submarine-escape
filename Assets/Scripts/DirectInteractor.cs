@@ -14,6 +14,8 @@ public class DirectInteractor : MonoBehaviour
 
     void Update()
     {
+        if (PlayerManager.Instance.CheckMonsterTransformation() && PlayerManager.Instance.playerAbility.IsUsingAttackAbility) return; // 능력 있고 괴물인데 차징 중일 때 감지 X
+
         DetectObject();
     }
 
@@ -25,6 +27,14 @@ public class DirectInteractor : MonoBehaviour
         {
             if (_sphereCastHit.transform.TryGetComponent(out IInteractable furniture))
             {
+                if (PlayerManager.Instance.CheckMonsterTransformation())
+                {
+                    if (!_sphereCastHit.transform.TryGetComponent(out IAbilityInteractable abilityInteractable))
+                    {
+                        return;
+                    }
+                }
+
                 HandleInteractable(furniture);
             }
         }
@@ -54,6 +64,8 @@ public class DirectInteractor : MonoBehaviour
     public void OnInteractor(InputAction.CallbackContext context)
     {
         if (!context.performed) return;
+
+        if (PlayerManager.Instance.CheckMonsterTransformation() && PlayerManager.Instance.playerAbility.IsUsingAttackAbility) return; // 능력 있고 괴물인데 차징 중일 때 상호작용 X
 
         _currentFurniture?.Interact();
     }

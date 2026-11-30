@@ -30,10 +30,8 @@ public class SlamAttack : DeepSeaMonsterAttackBase
 
     public override void OnSpawned()
     {
-        if (monster.IsBehindPlayer)
-        {
-            monster.audioSource.PlayOneShot(monster.behindPlayerSound);
-        }
+        // 그냥 앞뒤 공격 다 소리 재생
+        monster.audioSource.PlayOneShot(monster.behindPlayerSound);
     }
 
     public override void OnReachedToTarget()

@@ -22,7 +22,7 @@ namespace DeepSeaMonsterStates
             Vector3 currentSpawnOffset = owner.currentPattern.SpawnOffset;
             if (owner.currentPattern.CanAttackFromBehind) // 뒤에서 가능한 공격이면
             {
-                if (!owner.IsExecutingFinalPattern && Random.value > 0.5f) // 이 확률로 뒤에서 나오게 오프셋의 z 반전
+                if (!owner.IsExecutingFinalPattern && Random.value > 0.5f) // 이 확률로 뒤에서 나오게 오프셋의 z 반전 (최종 패턴일 때는 뒤 공격 X)
                 {
                     Debug.Log("플레이어 뒤에서 공격!");
                     owner.IsBehindPlayer = true;
@@ -50,7 +50,7 @@ namespace DeepSeaMonsterStates
             if (owner.IsBehindPlayer)
             {
                 currentTargetOffset.z = -currentTargetOffset.z;
-                currentSpeed /= 2f;
+                currentSpeed *= 0.7f; // 조금 느리게
             }
 
             owner.currentPattern.OnSpawned();
@@ -144,17 +144,9 @@ namespace DeepSeaMonsterStates
         /// </summary>
         private void DecideCurrentAttackPattern(DeepSeaMonsterController monster)
         {
-            if (monster.IsExecutingFinalPattern) // 최종 패턴일 때
+            if (monster.IsExecutingFinalPattern) // 최종 패턴의 일반 공격일 때 -> 최종 패턴 일반 공격만 있는 풀에서 랜덤 선택
             {
-                monster.CurrentFinalPatternCount++;
-                if (monster.CurrentFinalPatternCount == 1 || monster.CurrentFinalPatternCount == monster.MaxFinalPatternCount)
-                {
-                    monster.currentPattern = new SwallowAttack(monster);
-                }
-                else
-                {
-                    monster.currentPattern = monster.AllPatternList[Random.Range(0, monster.AllPatternList.Count)];
-                }
+                monster.currentPattern = monster.AllPatternList[Random.Range(0, monster.AllPatternList.Count)];
             }
             else
             {

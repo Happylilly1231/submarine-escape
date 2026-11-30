@@ -27,7 +27,7 @@ namespace DeepSeaMonsterStates
             {
                 _isDetectingMovement = true;
             });
-            _seq.Append(owner.heartBeatAudioSource.DOFade(0.5f, 3f));
+            _seq.Append(owner.heartBeatAudioSource.DOFade(0.5f, 2.5f));
             _seq.OnComplete(() =>
             {
                 owner.heartBeatAudioSource.Stop();

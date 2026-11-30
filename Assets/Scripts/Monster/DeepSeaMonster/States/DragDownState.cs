@@ -16,7 +16,6 @@ namespace DeepSeaMonsterStates
 
         // 붙잡힘
         private float _qteTimeLimit = 3f; // QTE 제한 시간
-        public int TargetSpaceCount { get; set; } = 10; // 필요한 Space 연타 횟수
         private int _currentSpaceCount = 0; // 현재 스페이스 개수
         private float _qteTimer = 0f; // 현재 QTE 타이머
 
@@ -110,7 +109,7 @@ namespace DeepSeaMonsterStates
             _monster.dragDownUI.SetActive(true); // UI 활성화
             _monster.leftTimeImage.fillAmount = 1f;
             _monster.spaceCountText.text = "0";
-            _monster.targetSpaceCountText.text = TargetSpaceCount.ToString();
+            _monster.targetSpaceCountText.text = _monster.TargetSpaceCount.ToString();
         }
 
         private void OnUpwardDash()
@@ -120,7 +119,7 @@ namespace DeepSeaMonsterStates
             Debug.Log("스페이스 횟수: " + _currentSpaceCount + " / 남은 시간: " + (_qteTimeLimit - _qteTimer));
 
             // 제한 시간 내 목표 횟수 달성 -> 성공
-            if (_currentSpaceCount >= TargetSpaceCount)
+            if (_currentSpaceCount >= _monster.TargetSpaceCount)
             {
                 OnPlayerQTESuccess();
                 return;

@@ -42,16 +42,16 @@ public class DeepSeaInventoryManager : MonoBehaviour
 
             PlayerItemStates playerItemStates = DeepSeaBridge.Instance?.PlayerItemStates;
 
-            // // 테스트용
-            // playerItemStates = new PlayerItemStates
-            // {
-            //     IsDivingsuitEquipped = true,
-            //     HasThermalProtector = true,
-            //     HasOxygenCapsule = true,
-            //     HasMonsterGasBomb = true,
-            //     HasSleepingGas = true
-            // };
-            // DeepSeaBridge.Instance.SetPlayerItemStates(playerItemStates);
+            // 테스트용
+            playerItemStates = new PlayerItemStates
+            {
+                IsDivingsuitEquipped = true,
+                HasThermalProtector = true,
+                HasOxygenCapsule = true,
+                HasMonsterGasBomb = true,
+                HasSleepingGas = true
+            };
+            DeepSeaBridge.Instance.SetPlayerItemStates(playerItemStates);
 
             ApplyData(playerItemStates);
 

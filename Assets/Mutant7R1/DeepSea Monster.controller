@@ -341,6 +341,28 @@ AnimatorStateTransition:
   m_InterruptionSource: 0
   m_OrderedInterruption: 1
   m_CanTransitionToSelf: 1
+--- !u!1101 &-3470473757892118350
+AnimatorStateTransition:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: 
+  m_Conditions: []
+  m_DstStateMachine: {fileID: 0}
+  m_DstState: {fileID: -2044466323000554250}
+  m_Solo: 0
+  m_Mute: 0
+  m_IsExit: 0
+  serializedVersion: 3
+  m_TransitionDuration: 0.25
+  m_TransitionOffset: 0
+  m_ExitTime: 0.8181818
+  m_HasExitTime: 1
+  m_HasFixedDuration: 1
+  m_InterruptionSource: 0
+  m_OrderedInterruption: 1
+  m_CanTransitionToSelf: 1
 --- !u!1102 &-3118492152330492689
 AnimatorState:
   serializedVersion: 6
@@ -404,7 +426,7 @@ AnimatorState:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: swimForward 0
+  m_Name: SwimForward
   m_Speed: 1
   m_CycleOffset: 0
   m_Transitions:
@@ -450,6 +472,33 @@ AnimatorState:
   m_CycleOffsetParameterActive: 0
   m_TimeParameterActive: 0
   m_Motion: {fileID: 1827226128182048838, guid: 89d5c9f4e83d4ac4a98094460414169b,
+    type: 3}
+  m_Tag: 
+  m_SpeedParameter: 
+  m_MirrorParameter: 
+  m_CycleOffsetParameter: 
+  m_TimeParameter: 
+--- !u!1102 &-1749883402549988112
+AnimatorState:
+  serializedVersion: 6
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Die
+  m_Speed: 1
+  m_CycleOffset: 0
+  m_Transitions: []
+  m_StateMachineBehaviours: []
+  m_Position: {x: 50, y: 50, z: 0}
+  m_IKOnFeet: 0
+  m_WriteDefaultValues: 1
+  m_Mirror: 0
+  m_SpeedParameterActive: 0
+  m_MirrorParameterActive: 0
+  m_CycleOffsetParameterActive: 0
+  m_TimeParameterActive: 0
+  m_Motion: {fileID: 1827226128182048838, guid: ff0d9a482e59215488dbc1aa30c1cc10,
     type: 3}
   m_Tag: 
   m_SpeedParameter: 
@@ -874,46 +923,46 @@ AnimatorStateMachine:
     m_Position: {x: 290, y: 290, z: 0}
   - serializedVersion: 1
     m_State: {fileID: 4898805740666540669}
-    m_Position: {x: 540, y: 360, z: 0}
+    m_Position: {x: 750, y: 410, z: 0}
   - serializedVersion: 1
     m_State: {fileID: 8130285306334530436}
-    m_Position: {x: 540, y: 410, z: 0}
+    m_Position: {x: 750, y: 460, z: 0}
   - serializedVersion: 1
     m_State: {fileID: -7136228058597383767}
-    m_Position: {x: 540, y: 460, z: 0}
+    m_Position: {x: 750, y: 510, z: 0}
   - serializedVersion: 1
     m_State: {fileID: -7671817819816739539}
-    m_Position: {x: 280, y: 720, z: 0}
+    m_Position: {x: 1190, y: 410, z: 0}
   - serializedVersion: 1
     m_State: {fileID: -3700953099101910593}
-    m_Position: {x: 280, y: 770, z: 0}
+    m_Position: {x: 1190, y: 460, z: 0}
   - serializedVersion: 1
     m_State: {fileID: -5217501927355080920}
-    m_Position: {x: 280, y: 820, z: 0}
+    m_Position: {x: 1190, y: 510, z: 0}
   - serializedVersion: 1
     m_State: {fileID: 8609937580942540069}
-    m_Position: {x: 750, y: 620, z: 0}
+    m_Position: {x: 970, y: 410, z: 0}
   - serializedVersion: 1
     m_State: {fileID: -5139621121908293867}
-    m_Position: {x: 750, y: 670, z: 0}
+    m_Position: {x: 970, y: 460, z: 0}
   - serializedVersion: 1
     m_State: {fileID: -5706536947097631661}
-    m_Position: {x: 750, y: 720, z: 0}
+    m_Position: {x: 970, y: 510, z: 0}
   - serializedVersion: 1
     m_State: {fileID: -7796767745808005946}
-    m_Position: {x: 550, y: 890, z: 0}
+    m_Position: {x: 1410, y: 410, z: 0}
   - serializedVersion: 1
     m_State: {fileID: 5395106647105545752}
-    m_Position: {x: 550, y: 940, z: 0}
+    m_Position: {x: 1410, y: 460, z: 0}
   - serializedVersion: 1
     m_State: {fileID: -1312580583615517200}
-    m_Position: {x: 550, y: 990, z: 0}
+    m_Position: {x: 1410, y: 510, z: 0}
   - serializedVersion: 1
     m_State: {fileID: -1894185189714498241}
-    m_Position: {x: 550, y: 1040, z: 0}
+    m_Position: {x: 1410, y: 560, z: 0}
   - serializedVersion: 1
     m_State: {fileID: -8326040082804008516}
-    m_Position: {x: 550, y: 1090, z: 0}
+    m_Position: {x: 1410, y: 610, z: 0}
   - serializedVersion: 1
     m_State: {fileID: -2044466323000554250}
     m_Position: {x: 30, y: 190, z: 0}
@@ -926,6 +975,12 @@ AnimatorStateMachine:
   - serializedVersion: 1
     m_State: {fileID: 5089460542608357442}
     m_Position: {x: 290, y: 340, z: 0}
+  - serializedVersion: 1
+    m_State: {fileID: 7417046982556620852}
+    m_Position: {x: -200, y: 190, z: 0}
+  - serializedVersion: 1
+    m_State: {fileID: -1749883402549988112}
+    m_Position: {x: -200, y: 250, z: 0}
   m_ChildStateMachines: []
   m_AnyStateTransitions: []
   m_EntryTransitions: []
@@ -983,6 +1038,34 @@ AnimatorStateTransition:
   m_InterruptionSource: 0
   m_OrderedInterruption: 1
   m_CanTransitionToSelf: 1
+--- !u!1102 &7417046982556620852
+AnimatorState:
+  serializedVersion: 6
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Attacked
+  m_Speed: 1
+  m_CycleOffset: 0
+  m_Transitions:
+  - {fileID: -3470473757892118350}
+  m_StateMachineBehaviours: []
+  m_Position: {x: 50, y: 50, z: 0}
+  m_IKOnFeet: 0
+  m_WriteDefaultValues: 1
+  m_Mirror: 0
+  m_SpeedParameterActive: 0
+  m_MirrorParameterActive: 0
+  m_CycleOffsetParameterActive: 0
+  m_TimeParameterActive: 0
+  m_Motion: {fileID: 1827226128182048838, guid: 91cda4fb9aa7dc94e896119ca96535b7,
+    type: 3}
+  m_Tag: 
+  m_SpeedParameter: 
+  m_MirrorParameter: 
+  m_CycleOffsetParameter: 
+  m_TimeParameter: 
 --- !u!1101 &7810861982544086949
 AnimatorStateTransition:
   m_ObjectHideFlags: 1

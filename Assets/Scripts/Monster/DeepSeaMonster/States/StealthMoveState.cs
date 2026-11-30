@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using DG.Tweening;
@@ -26,8 +27,11 @@ namespace DeepSeaMonsterStates
         private bool _isWaitingForPlayerAtCenter = false;
         private Coroutine _waitCoroutine = null;
 
+        private DeepSeaMonsterController _monster;
+
         public void Enter(DeepSeaMonsterController owner)
         {
+            _monster = owner;
             owner.monsterGeo.SetActive(false);
 
             // 발광 라이트는 켜두고 원래 밝기 저장
@@ -47,8 +51,8 @@ namespace DeepSeaMonsterStates
             _currentAngle = Mathf.Atan2(dirToMonster.z, dirToMonster.x);
             // _currentAngle = Random.Range(0f, Mathf.PI * 2f);
 
-            _direction = Random.value > 0.5f ? 1 : -1;
-            _dirChangeTimer = Random.Range(1.5f, 3.0f);
+            _direction = UnityEngine.Random.value > 0.5f ? 1 : -1;
+            _dirChangeTimer = UnityEngine.Random.Range(1.5f, 3.0f);
             _cooldownTimer = 0f;
             _isWaitingForPlayerAtCenter = false;
 
@@ -69,25 +73,26 @@ namespace DeepSeaMonsterStates
             if (!owner.IsExecutingFinalPattern)
                 UpdateStealthLight(owner);
 
-            if (_isWaitingForPlayerAtCenter) return;
+            if (owner.IsWaitingForPlayerAtCenter) return;
 
             _dirChangeTimer -= Time.deltaTime;
             if (_dirChangeTimer <= 0f)
             {
                 _direction *= -1;
-                _dirChangeTimer = Random.Range(1.5f, 3.0f);
+                _dirChangeTimer = UnityEngine.Random.Range(1.5f, 3.0f);
             }
 
             _cooldownTimer += Time.deltaTime;
             if (_cooldownTimer >= owner.AttackCoolDown)
             {
-                if (CheckPlayerAtCenter(owner))
+                if (owner.CheckPlayerAtCenter())
                 {
-                    bool isAmbushReady = !owner.energyGunController.IsFullCharged && !owner.IsExecutingFinalPattern && Random.value <= 0.3f;
-                    if (isAmbushReady)
-                        owner.ChangeState(new AmbushReadyState());
-                    else
-                        owner.ChangeState(new AttackState());
+                    DecideNextState();
+                    return;
+                }
+                else
+                {
+                    _waitCoroutine = owner.StartCoroutine(owner.WaitPlayerAtCenterRoutine(DecideNextState));
                 }
             }
         }
@@ -143,34 +148,27 @@ namespace DeepSeaMonsterStates
             owner.monsterLight.intensity = Mathf.Lerp(_minLightIntensity, _maxLightIntensity, t);
         }
 
-        private bool CheckPlayerAtCenter(DeepSeaMonsterController owner)
+        /// <summary>
+        /// 다음 패턴 결정
+        /// </summary>
+        private void DecideNextState()
         {
-            if (owner.underwaterPlayerMove.IsDodging || owner.underwaterPlayerMove.IsUpwardDashing)
+            // 최종 패턴의 경우 -> 첫번째, 마지막은 삼키기 상태로 전환 / 나머지는 공격 상태로 전환
+            if (_monster.IsExecutingFinalPattern)
             {
-                _waitCoroutine = owner.StartCoroutine(CheckPlayerAtCenterRoutine(owner));
-                return false;
+                _monster.CurrentFinalPatternCount++; // 현재 공격 카운트 1 증가
+                if (_monster.CurrentFinalPatternCount == 1 || _monster.CurrentFinalPatternCount == _monster.MaxFinalPatternCount)
+                    _monster.ChangeState(new SwallowState());
+                else
+                    _monster.ChangeState(new AttackState());
+                return;
             }
-            else
-                return true;
-        }
 
-        private IEnumerator CheckPlayerAtCenterRoutine(DeepSeaMonsterController owner)
-        {
-            _isWaitingForPlayerAtCenter = true;
-            UnderwaterPlayerMove playerMove = owner.underwaterPlayerMove;
-
-            if (playerMove.IsDodging)
-                yield return new WaitUntil(() => playerMove.IsDodging == false);
-            else if (playerMove.IsUpwardDashing)
-                yield return new WaitUntil(() => playerMove.IsUpwardDashing == false);
-
-            _isWaitingForPlayerAtCenter = false;
-
-            bool isAmbushReady = Random.value <= 0.3f;
+            bool isAmbushReady = UnityEngine.Random.value <= 0.3f;
             if (isAmbushReady)
-                owner.ChangeState(new AmbushReadyState());
+                _monster.ChangeState(new AmbushReadyState());
             else
-                owner.ChangeState(new AttackState());
+                _monster.ChangeState(new AttackState());
         }
     }
 }

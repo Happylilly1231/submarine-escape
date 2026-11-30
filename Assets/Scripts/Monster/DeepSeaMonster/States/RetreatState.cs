@@ -16,24 +16,32 @@ namespace DeepSeaMonsterStates
         {
             owner.monsterGeo.SetActive(true);
 
-            owner.DeepSeaPlayerMove.SetSpeedMultiplier(1f);
-
             _retreatTimer = 0f;
 
-            owner.audioSource.DOFade(0.3f, 1.5f);
+            owner.audioSource.DOFade(0.3f, 1.5f).SetLink(owner.gameObject);
 
-            // 1. 기본 퇴각 방향: 현재 바라보는 방향의 반대
+            // 기본 퇴각 방향: 현재 바라보는 방향의 반대
             Vector3 defaultDir = -owner.transform.forward;
 
-            // 2. 뒤쪽 지형 검사
-            if (Physics.Raycast(owner.transform.position, defaultDir, 8.0f, owner.obstacleLayerMask))
+            if (owner.IsRetreatingByWeakening) // 만약 약화로 인한 후퇴라면
             {
-                _retreatDirection = GetFreeRetreatDirection(owner);
+                // 현재 플레이어가 바라보고 있는 방향으로 후퇴 (바라보는 방향으로 플레이어가 쏘거나 공격했으니까)
+                _retreatDirection = owner.Rb.position - Camera.main.transform.position;
             }
             else
             {
                 _retreatDirection = defaultDir;
             }
+
+            // // 2. 뒤쪽 지형 검사
+            // if (Physics.Raycast(owner.transform.position, defaultDir, 8.0f, owner.obstacleLayerMask))
+            // {
+            //     _retreatDirection = GetFreeRetreatDirection(owner);
+            // }
+            // else
+            // {
+            //     _retreatDirection = defaultDir;
+            // }
         }
 
         public void FixedUpdate(DeepSeaMonsterController owner)
@@ -76,7 +84,10 @@ namespace DeepSeaMonsterStates
             }
         }
 
-        public void Exit(DeepSeaMonsterController owner) { }
+        public void Exit(DeepSeaMonsterController owner)
+        {
+            owner.IsRetreatingByWeakening = false;
+        }
 
         private Vector3 GetFreeRetreatDirection(DeepSeaMonsterController monster)
         {

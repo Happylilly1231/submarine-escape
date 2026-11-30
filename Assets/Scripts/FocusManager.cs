@@ -227,7 +227,9 @@ public class FocusManager : MonoBehaviour
                 GameManager.instance.SetCursorVisible(true); // 커서 보이게
                 break;
             case GameFocusState.DeepSeaSwallow:
-                PlayerManager.Instance.SetPlayerCanMoveAndCameraEnable(false); // 플레이어 이동/회전 불가능
+                PlayerManager.Instance.playerMoveBase.SetMoveable(false);
+                PlayerManager.Instance.playerCameraControllerBase.SetInputEnabled(false); // 카메라 완전 비활성화가 아니라 조작만 비활성화
+                // PlayerManager.Instance.SetPlayerCanMoveAndCameraEnable(false); // 플레이어 이동/회전 불가능
                 GameManager.instance.SetCursorVisible(false); // 커서 안 보이게
                 break;
         }
@@ -278,7 +280,7 @@ public class FocusManager : MonoBehaviour
 
             case GameFocusState.ESCMenu:
                 InputManager.instance.DisableAllInputs(); // 모든 인풋 비활성화
-                if (oldState == GameFocusState.DeepSea)
+                if (PlayerManager.Instance.playerMoveBase is DeepSeaPlayerMove or UnderwaterPlayerMove)
                     PlayerManager.Instance.playerInput.actions["DeepSea_ToggleMenu"].Enable(); // ESC 메뉴 토글 액션 활성화
                 else
                 {
@@ -305,13 +307,20 @@ public class FocusManager : MonoBehaviour
                 break;
 
             case GameFocusState.DeepSeaControlAim:
+                // InputManager.instance.DisableAllInputs(); // 모든 인풋 비활성화
+                // PlayerManager.Instance.playerInput.actions["HoldGun"].Enable();
+                // PlayerManager.Instance.playerInput.actions["Fire"].Enable();
                 break;
 
             case GameFocusState.DeepSeaSwallow:
-                // InputManager.instance.DisableAllInputs(); // 모든 인풋 비활성화
-                // PlayerManager.Instance.playerInput.actions["ToggleMenu"].Enable();
-                // PlayerManager.Instance.playerInput.actions["HoldGun"].Enable();
-                // PlayerManager.Instance.playerInput.actions["Fire"].Enable();
+                InputManager.instance.DisableAllInputs(); // 모든 인풋 비활성화
+                if (GameManager.instance.IsAbilityActive)
+                    PlayerManager.Instance.playerInput.actions["Attack"].Enable();
+                else
+                {
+                    PlayerManager.Instance.playerInput.actions["HoldGun"].Enable();
+                    PlayerManager.Instance.playerInput.actions["Fire"].Enable();
+                }
                 break;
         }
     }

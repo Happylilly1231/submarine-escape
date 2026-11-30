@@ -14,9 +14,6 @@ public class DeepSeaPlayerMove : PlayerMoveBase
 {
     [Header("References")]
     [SerializeField] private Transform modelTransform; // 실제 3D 모델의 트랜스폼
-    public Transform ModelTransform => modelTransform;
-    [SerializeField] private CapsuleCollider capsuleCollider; // 콜라이더 (모델)
-    public CapsuleCollider modelCollider => capsuleCollider;
     [SerializeField] private DeepSeaAreaController deepSeaAreaController; // 심해 구역 컨트롤러 (수면 높이 값 필요해서)
     [SerializeField] private ParticleSystem cameraDashBubbleFX; // 버블 파티클
     [SerializeField] private DeepSeaCameraController deepSeaCameraController;
@@ -26,8 +23,6 @@ public class DeepSeaPlayerMove : PlayerMoveBase
     [Header("이동")]
     [SerializeField] private float normalSpeed = 5f; // 기본 이동 속도
     [SerializeField] private float sprintSpeed = 7f; // 가속 이동 속도
-    // [SerializeField] private float slowSpeed = 4.2f; // 느려질 때 속도
-    [SerializeField] private float dragDownSpeed = 4f; // 끌려 내려갈 때 속도
     [SerializeField] private float meshRotationSpeed = 8f; // 메쉬(모델) 회전 속도
     private Vector3 _moveDir2D; // 2차원(X, Z) 이동 방향
     private Vector3 _moveDir3D; // 3차원(X, Y, Z) 이동 방향
@@ -40,18 +35,11 @@ public class DeepSeaPlayerMove : PlayerMoveBase
     private bool _isSprintPressed = false; // 가속 이동 Shift 키가 눌리고 있는지 여부 (실제 가속 이동 중 여부와 다름, 정지해있으면 가속이 아니라 기본 초당 산소 소모량 소모)
 
     [Header("산소")]
-    //[SerializeField] private float baseOxygenCostPerSec = 0.1f; // 기본 초당 산소 소모량
     [SerializeField] private float sprintOxygenCostPerSec = 0.8f; // 가속 이동 시 산소 소모량
     [SerializeField] private float dashOxygenCost = 6f; // 회피 시 산소 소모량
 
-    // [Header("체온")]
-    // [SerializeField] private float thermalProtectorDuration = 90f; // 열 보호 장치 지속 시간(초)
-
-    [Header("끌어내려질 때 UI")]
-    [SerializeField] private GameObject dragDownUI;
-    [SerializeField] private Image leftTimeImage;
-    [SerializeField] private TextMeshProUGUI spaceCountText;
-    [SerializeField] private TextMeshProUGUI targetSpaceCountText;
+    [Header("오디오")]
+    [SerializeField] private AudioSource swimAudioSource;
 
     // 입력
     private PlayerInput _playerInput;
@@ -65,15 +53,6 @@ public class DeepSeaPlayerMove : PlayerMoveBase
     // 애니메이션
     private readonly int _isCrawlSwimmingHash = Animator.StringToHash("IsCrawlSwimming");
     private readonly int _swimSpeedHash = Animator.StringToHash("SwimSpeed");
-
-    // 붙잡힘
-    private bool _isGrabbed = false;
-    private float _qteTimeLimit = 3f; // QTE 제한 시간
-    public int TargetSpaceCount { get; set; } = 10; // 필요한 Space 연타 횟수
-    private int _currentSpaceCount = 0; // 현재 스페이스 개수
-    private float _qteTimer = 0f; // 현재 QTE 타이머
-    public event Action OnGrabQTESuccess; // 잡혔을 때 탈출 QTE 성공 이벤트
-    public event Action OnGrabQTEFailed; // 잡혔을 때 탈출 QTE 실패 이벤트
 
     // 대미지
     private bool _isKnockedBack = false; // 넉백 상태 플래그
@@ -192,19 +171,29 @@ public class DeepSeaPlayerMove : PlayerMoveBase
         // 생존 경고 상태 전달
         DeepSeaUIManager.Instance.UpdateSurvivalWarning(_underwaterPlayerStat.IsOxygenLow, _underwaterPlayerStat.IsTemperatureLow);
 
-        // 괴물에게 잡힌 상태일 때 -> QTE 입력만 받음 & 이동 불가
-        if (_isGrabbed)
-        {
-            HandleGrabQTE();
-            return;
-        }
-
         if (_isKnockedBack) return; // 넉백 중이거나 연출 중에는 회전 및 조작 입력 무시
 
         ReadInputs(); // 입력 가져오기
         Rotate(); // 좌우 회전
         UpdateAnimation(); // 애니메이션 & 콜라이더 업데이트
         UpdateModelRotation(); // 모델 회전 업데이트
+
+        // 딱 수면에 있을 때만 -> 수영 소리 재생
+        if (DeepSeaAreaController.Instance.CurrentZone == SeaZone.Surface && (Mathf.Abs(transform.position.y - DeepSeaAreaController.Instance.SurfaceY) < 0.5f))
+        {
+            if (_moveDir3D.sqrMagnitude > 0.01f && !swimAudioSource.isPlaying)
+            {
+                swimAudioSource.Play();
+            }
+            else if (_moveDir3D.sqrMagnitude <= 0.01f && swimAudioSource.isPlaying)
+            {
+                swimAudioSource.Stop();
+            }
+        }
+        else if (swimAudioSource.isPlaying)
+        {
+            swimAudioSource.Stop();
+        }
     }
 
     private void FixedUpdate()
@@ -212,14 +201,6 @@ public class DeepSeaPlayerMove : PlayerMoveBase
         if (GameManager.instance.IsPausing || _isCutsceneMoving) return;
         if (DeepSeaIntroCutScene.Instance.IsCutScene
             || DeepSeaUIManager.Instance.IsActiveGuide) return;
-
-        // 잡혔을 때 -> 괴물과 똑같은 속도로 아래로 이동
-        if (_isGrabbed)
-        {
-            Vector3 nextPos = _rb.position + Vector3.down * dragDownSpeed * Time.fixedDeltaTime;
-            _rb.MovePosition(nextPos);
-            return;
-        }
 
         if (_isKnockedBack) return; // 넉백 중에는 Rigidbody 물리 이동 중단
 
@@ -641,63 +622,6 @@ public class DeepSeaPlayerMove : PlayerMoveBase
         if (modelTransform != null)
         {
             modelTransform.localRotation = Quaternion.identity;
-        }
-    }
-
-    #endregion
-
-    #region 붙잡힘 (탈출 QTE)
-
-    /// <summary>
-    /// 괴물이 플레이어를 붙잡았을 때 호출 -> 탈출 위한 QTE 시작
-    /// </summary>
-    public void StartGrabQTE()
-    {
-        _isGrabbed = true;
-        _currentSpaceCount = 0;
-        _qteTimer = 0f;
-
-        dragDownUI.SetActive(true); // UI 활성화
-        leftTimeImage.fillAmount = 1f;
-        spaceCountText.text = "0";
-        targetSpaceCountText.text = TargetSpaceCount.ToString();
-    }
-
-    /// <summary>
-    /// 붙잡혔을 때 탈출하는 QTE 입력 받기
-    /// </summary>
-    private void HandleGrabQTE()
-    {
-        // 타이머 증가
-        _qteTimer += Time.deltaTime;
-        leftTimeImage.fillAmount = Mathf.Clamp01((_qteTimeLimit - _qteTimer) / _qteTimeLimit);
-
-        // Space 키 입력 감지
-        if (_ascendAction != null && _ascendAction.WasPressedThisFrame())
-        {
-            _currentSpaceCount++; // 눌렀으므로 카운트 증가
-            spaceCountText.text = $"{_currentSpaceCount}";
-            Debug.Log("스페이스 횟수: " + _currentSpaceCount + " / 남은 시간: " + (_qteTimeLimit - _qteTimer));
-
-            // 제한 시간 내 목표 횟수 달성 -> 성공
-            if (_currentSpaceCount >= TargetSpaceCount)
-            {
-                _isGrabbed = false; // 붙잡힘 상태 해제
-                deepSeaCameraController.SetInputEnabled(true);
-                dragDownUI.SetActive(false); // UI 비활성화
-                OnGrabQTESuccess?.Invoke(); // 괴물에게 QTE 성공 알림
-                return;
-            }
-        }
-
-        // 제한 시간 초과 -> 실패
-        if (_qteTimer >= _qteTimeLimit)
-        {
-            deepSeaCameraController.SetInputEnabled(true);
-            dragDownUI.SetActive(false); // UI 비활성화
-
-            // 붙잡힘 상태 해제하지 않음
-            OnGrabQTEFailed?.Invoke(); // 괴물에게 QTE 실패 알림
         }
     }
 

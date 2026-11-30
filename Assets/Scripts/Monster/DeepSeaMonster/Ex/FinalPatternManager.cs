@@ -5,6 +5,9 @@ using UnityEngine.Animations.Rigging;
 using UnityEngine.Rendering;
 using UnityEngine.UI;
 
+/// <summary>
+/// 예전 최종 패턴 매니저 (더 이상 사용 X)
+/// </summary>
 public class FinalPatternManager : MonoBehaviour
 {
     [Header("참조")]

@@ -12,12 +12,11 @@ public class AbilityUI : MonoBehaviour
 {
     [Header("참조")]
     [SerializeField] private PlayerAbility playerAbility;
-    [SerializeField] private PlayerStat playerStat;
 
     [Header("능력 전체 UI")]
     [SerializeField] private GameObject abilityUI; // 능력 전체 UI
 
-    [Header("능력 설명 UI")]
+    [Header("능력 설명 UI (본씬에서만 할당)")]
     [SerializeField] private GameObject abilityInfoUI; // 능력 설명 UI
     [SerializeField] private Button abilityInfoCloseButton; // 능력 설명 UI 닫기 버튼
 
@@ -27,10 +26,10 @@ public class AbilityUI : MonoBehaviour
     [SerializeField] private TextMeshProUGUI chargingActionText; // 차징 액션 텍스트
 
     [Header("스킬 UI")]
-    [SerializeField] private GameObject skillUI; // 스킬 UI
     [SerializeField] private TextMeshProUGUI attackCoolDownText;
     [SerializeField] private GameObject attackIconImage;
     [SerializeField] private GameObject transformLockUI;
+    [SerializeField] private TextMeshProUGUI transformLockReasonText; // 전환 잠겨있는 이유 텍스트 (추가)
     [SerializeField] private GameObject transformUI;
     [SerializeField] private GameObject monsterImage;
     [SerializeField] private GameObject humanImage;
@@ -41,22 +40,13 @@ public class AbilityUI : MonoBehaviour
     private bool _isCoolDownUIUpdating = false;
     private int _lastDisplayedSeconds = -1; // 쿨타임 텍스트 갱신 최적화용
 
-    private void OnEnable()
-    {
-        playerStat.OnSanityStabilized += UnlockTransformUI; // 정신 안정 시 -> 변신 능력 해제
-    }
-
-    private void OnDisable()
-    {
-        if (playerStat != null)
-        {
-            playerStat.OnSanityStabilized -= UnlockTransformUI;
-        }
-    }
-
     private void Start()
     {
-        SetShowAbilityUI(GameManager.instance.IsAbilityActive); // 능력 UI 활성화 여부 설정
+        // 잠수함 씬에서만 -> 능력 UI를 현재 능력 사용 여부에 따라 활성화/비활성화 / 심해 씬 -> 꺼놓기
+        if (SubmarineInGameManager.instance != null)
+            SetShowAbilityUI(GameManager.instance.IsAbilityActive);
+        else
+            SetShowAbilityUI(false);
 
         // 현재 능력 사용 여부에 따라 이 컴포넌트 활성화 여부 결정
         enabled = GameManager.instance.IsAbilityActive; // 능력 사용하지 않으면 이 컴포넌트 비활성화
@@ -70,6 +60,19 @@ public class AbilityUI : MonoBehaviour
         attackUnavailableImage.SetActive(true);
         transformUnavailableImage.SetActive(true);
         transformLockUI.SetActive(true);
+
+        if (transformLockReasonText == null)
+        {
+            transformLockReasonText = transformLockUI.transform.GetChild(2).GetComponent<TextMeshProUGUI>();
+        }
+        if (SubmarineInGameManager.instance != null)
+        {
+            transformLockReasonText.text = "(정신 안정 필요)";
+        }
+        else
+        {
+            transformLockReasonText.text = "(현재 전환 불가)";
+        }
         transformUI.SetActive(false);
 
         if (abilityInfoUI != null)
@@ -155,6 +158,8 @@ public class AbilityUI : MonoBehaviour
     /// </summary>
     public void UnlockTransformUI()
     {
+        if (transformUI.activeSelf) return; // 이미 해제되어있다면 return
+
         transformLockUI.SetActive(false);
         transformUI.SetActive(true);
     }

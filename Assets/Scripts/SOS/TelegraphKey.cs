@@ -35,7 +35,7 @@ public class TelegraphKey : PuzzleController, IInteractable
     [SerializeField] private AudioSource morseAudioSource;
     [SerializeField] private AudioSource noiseAudioSource;
 
-    private const string HAS_SIGNAL = ".... .ㅡ ...*.ㅡㅡㅡㅡ ㅡㅡㅡㅡㅡ*...ㅡㅡ ㅡㅡㅡㅡㅡ*..ㅡㅡㅡ ㅡㅡ...*...ㅡㅡ ㅡ...."; // HAS 10 30 27 36
+    private const string HAS_SIGNAL = ".... .ㅡ ...*.ㅡㅡㅡㅡ ㅡㅡㅡㅡㅡ*...ㅡㅡ ㅡㅡㅡㅡㅡ"; // HAS 10 30
 
     // 퍼즐 컨트롤러 필수 변수
     protected override bool IsHoverRequired => false;
