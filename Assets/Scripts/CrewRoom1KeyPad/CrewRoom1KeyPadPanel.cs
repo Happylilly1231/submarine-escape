@@ -18,7 +18,7 @@ public class CrewRoom1KeyPadPanel : InteractableBase
     {
         if (IsCompleted) return "";
         else if (IsRequiredItemSelected())
-            return LocalizationHelper.GetLocalizedInteractText("Interact/Inspect", "E");
+            return LocalizationHelper.GetLocalizedText("Interact/Inspect", "E");
         else return LocalizationHelper.GetLocalizedTextWithParameter("Interact/ItemRequired", screwdriverItem.LocalizedDisplayName);
     }
 

@@ -80,7 +80,7 @@ public class SavePointBtn : MonoBehaviour
 
     public string GetLocalizedContent(ESavePointType type)
     {
-        return LocalizationHelper.GetLocalizedInteractText($"SavePoint/Name/{type}");
+        return LocalizationHelper.GetLocalizedText($"SavePoint/Name/{type}");
     }
 }
 

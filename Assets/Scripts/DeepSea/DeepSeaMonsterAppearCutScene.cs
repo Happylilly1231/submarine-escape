@@ -94,9 +94,13 @@ public class DeepSeaMonsterAppearCutScene : MonoBehaviour
         PlayerManager.Instance.playerCameraControllerBase = underwaterCameraController;
         Debug.Log("예전 조작 비활성화 -> 개선된 조작 활성화");
 
-        // 에너지 건 컨트롤러 스크립트 활성화
-        FindAnyObjectByType<EnergyGunController>().enabled = true;
-        Debug.Log("에너지 건 컨트롤러 스크립트 활성화");
+        // 능력 모드 아닐 때만 -> 에너지 건 컨트롤러 스크립트 활성화
+        if (!GameManager.instance.IsAbilityActive)
+        {
+            // 에너지 건 컨트롤러 스크립트 활성화
+            FindAnyObjectByType<EnergyGunController>().enabled = true;
+            Debug.Log("에너지 건 컨트롤러 스크립트 활성화");
+        }
 
         // 괴물 FSM 시작
         _deepSeaMonsterController.StartFSM();

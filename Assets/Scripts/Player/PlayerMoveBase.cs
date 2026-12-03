@@ -6,6 +6,8 @@ public abstract class PlayerMoveBase : MonoBehaviour
 {
     public Animator animator;
     public bool CanMove { get; private set; } = true;
+    [SerializeField] private CapsuleCollider capsuleCollider; // 콜라이더 (모델)
+    public CapsuleCollider modelCollider => capsuleCollider;
 
     /// <summary>
     /// 애니메이터 설정

@@ -8,7 +8,7 @@ public class CCTVComputer : MonoBehaviour, IInteractable
 
     public string GetInteractText()
     {
-        return LocalizationHelper.GetLocalizedInteractText("Interact/ViewCCTV", "E");
+        return LocalizationHelper.GetLocalizedText("Interact/ViewCCTV", "E");
     }
 
     public void Interact()

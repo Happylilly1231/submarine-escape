@@ -16,11 +16,18 @@ public class DeepSeaMonsterController : MonoBehaviour, IStateMachineOwner<DeepSe
 {
     private StateMachine<DeepSeaMonsterController> _fsm; // 상태 머신
 
-    public UnderwaterPlayerMove underwaterPlayerMove;
-    public UnderwaterInput underwaterInput;
-    public UnderwaterPlayerStat underwaterPlayerStat;
-    public UnderwaterCameraController underwaterCameraController;
-    public ShockwaveTrigger shockwaveTrigger;
+    [Header("참조")]
+    public UnderwaterPlayerMove underwaterPlayerMove; // 바닷속 플레이어 이동
+    public UnderwaterInput underwaterInput; // 바닷속 플레이어 입력
+    public UnderwaterPlayerStat underwaterPlayerStat; // 바닷속 플레이어 스탯 (산소, 체온, 대미지)
+    public UnderwaterCameraController underwaterCameraController; // 바닷속 플레이어 카메라 컨트롤러
+    [SerializeField] private Transform playerTransform; // 플레이어 트랜스폼
+    public Transform PlayerTransform => playerTransform;
+    public GameObject monsterGeo; // 몬스터 외형 모습
+    public Light monsterLight; // 괴물 빛
+    public Animator animator; // 괴물 모델의 애니메이터
+    public EnergyGunController energyGunController; // 에너지 건 컨트롤러 (약화에 필요)
+    [SerializeField] private HelicopterRotor helicopterRotor; // 헬기 로터
 
     [Header("끌어내리기 UI")]
     public GameObject dragDownUI;
@@ -28,41 +35,16 @@ public class DeepSeaMonsterController : MonoBehaviour, IStateMachineOwner<DeepSe
     public TextMeshProUGUI spaceCountText;
     public TextMeshProUGUI targetSpaceCountText;
 
-    public Light monsterLight;
+    [Header("상태에서 필요한 변수들")]
+    public Transform playerGrabPos;
+    public LayerMask obstacleLayerMask;
+    public ShockwaveTrigger shockwaveTrigger; // 충격파
+    public float shockwaveDuration = 1f;
 
-    public EnergyGunController energyGunController;
-
-    public float AttackCoolDown { get; private set; } = 10f; // 공격 쿨타임
-    public bool IsAmbush { get; set; } = false; // 현재 기습 공격인지 여부
-    public bool IsGrabbing { get; set; } = false; // 현재 플레이어를 잡고 있는지(끌어내리기 상태) 여부
-    public bool IsBehindPlayer { get; set; } = false; // 현재 플레이어 뒤에 있는지 여부
-
-    // 최종 패턴
+    [Header("최종 패턴 연출")]
     public RectTransform topBlackScreen;    // 위쪽 검은 상단 막(UI)
     public RectTransform bottomBlackScreen; // 아래쪽 검은 하단 막(UI)
     public Volume finalPatternVolume; // 최종 패턴 볼륨
-    private int _weakenCount = 0; // 현재 약화 수
-    public bool IsWeakenFully => _weakenCount >= 3;
-    public bool IsFinalPatternPending { get; private set; } = false; // 최종 패턴 예약 여부
-    public bool IsExecutingFinalPattern { get; private set; } = false; // 최종 패턴 중 여부
-    public int CurrentFinalPatternCount { get; set; } = 0; // 현재 몇 번째 패턴인가
-    public int MaxFinalPatternCount { get; private set; } = 5;
-    private bool _isFinalPatternClear = false; // 최종 패턴 클리어 여부
-
-    public float shockwaveDuration = 1f;
-
-
-    [SerializeField] private DeepSeaCameraController deepSeaCameraController;
-    public DeepSeaCameraController CameraController => deepSeaCameraController;
-    [SerializeField] private Transform playerTransform;
-    public Transform PlayerTransform => playerTransform;
-    [SerializeField] private DeepSeaPlayerMove deepSeaPlayerMove;
-    public DeepSeaPlayerMove DeepSeaPlayerMove => deepSeaPlayerMove;
-    public Transform playerGrabPos;
-    public LayerMask obstacleLayerMask;
-    public GameObject monsterGeo; // 몬스터 외형 모습
-    public Animator animator;
-    [SerializeField] private HelicopterRotor helicopterRotor;
 
     [Header("오디오")]
     public AudioSource audioSource;
@@ -74,30 +56,66 @@ public class DeepSeaMonsterController : MonoBehaviour, IStateMachineOwner<DeepSe
     public AudioClip shockwaveSound;
     public AudioClip bigAttackSound;
     public AudioClip behindPlayerSound; // 플레이어 뒤에 있을 때 나는 소리
+    public AudioClip weakenSound;
+    public AudioClip deadSound;
+    public AudioClip hideSound;
+
+    [Header("페이드 아웃")]
+    public Image vignetteImage;
+    public Image blackImage;
+
+    [Header("약화 UI")]
+    [SerializeField] private GameObject weakenUI;
+    [SerializeField] private Image[] weakenCountImgs;
+    [SerializeField] private Image deathImage;
+    // 약화 카운트 이미지 색상
+    private readonly Color _inactiveWeakenColor = new Color(1f, 0f, 0f, 40f / 255f);
+    private readonly Color _activeWeakenColor = new Color(1f, 0f, 0f, 240f / 255f);
 
     private Rigidbody _rb;
     public Rigidbody Rb => _rb;
 
-    private float _fsmEndDepth = 100f; // FSM 종료 수심 (90f)
+    // 약화
+    private int _weakenCount = 0; // 현재 약화 수
+    public bool IsWeakenFully => _weakenCount >= 3;
+    public bool IsRetreatingByPlayerAttack { get; set; } = false;
 
+    // 최종 패턴
+    private float _finalPatternDepth = 100f; // 최종 패턴 수심: 100m
+    private bool _isFinalPatternClear = false; // 최종 패턴 클리어 여부
+    public bool IsFinalPatternPending { get; private set; } = false; // 최종 패턴 예약 여부
+    public bool IsExecutingFinalPattern { get; private set; } = false; // 최종 패턴 중 여부
+    public int CurrentFinalPatternCount { get; set; } = 0; // 현재 몇 번째 패턴인가
+    public int MaxFinalPatternCount { get; private set; } = 5;
+
+    // 공격
     public List<DeepSeaMonsterAttackBase> AllPatternList { get; private set; } = new List<DeepSeaMonsterAttackBase>();
     public DeepSeaMonsterAttackBase currentPattern = null;
-    private Dictionary<DeepSeaMonsterAttackBase, int> _patternCounts = new Dictionary<DeepSeaMonsterAttackBase, int>();
-
-    public bool IsEnded { get; private set; } = false; // FSM 종료 여부
-    // public bool IsPlayerTriggered { get; private set; } = false;
-    public float MonsterRadius { get; private set; } = 5f;
-    public int TorpedoHitCount { get; private set; } = 0; // 어뢰 발사 맞은 횟수
+    public float AttackCoolDown { get; private set; } = 10f; // 공격 쿨타임
+    public bool IsAmbush { get; set; } = false; // 현재 기습 공격인지 여부
+    public bool IsBehindPlayer { get; set; } = false; // 현재 플레이어 뒤에 있는지 여부
     public float CurrentDamageScale { get; private set; } = 1f; // 현재 대미지 배율
-    public float RespawnWaitingTime { get; private set; } = 15f; // 재스폰 대기 시간
+    public Type LastAttackPatternType { get; set; } // 이전 공격 타입
+    public int ConsecutiveAttackCount { get; set; } // 이전 공격 타입의 연속 횟수
+    public int MaxConsecutive { get; set; } = 2; // 최대 연속 횟수
+    public bool isLastAmbushReady { get; set; } = false; // 바로 직전에 기습 공격 준비했었는지 여부 (실제 공격 성공한 것도 포함)
 
-    public bool IsFSMPause = false;
+    // 끌어내리기
+    public bool IsGrabbing { get; set; } = false; // 현재 플레이어를 잡고 있는지(끌어내리기 상태) 여부
+    public int TargetSpaceCount { get; set; } = 10; // 필요한 Space 연타 횟수
 
-    public bool IsIntroDashShowed { get; set; } = false; // 컷씬 이후 이어지는 처음 대시 공격을 보여주었는지 여부
+    // 기타
+    public int TorpedoHitCount { get; private set; } = 0; // 어뢰 발사 맞은 횟수
+    public bool IsWaitingForPlayerAtCenter { get; private set; } = false; // 플레이어가 중앙에 오기를 기다리고 있는 중인지 여부
+    public bool IsFSMPause { get; private set; } = false; // FSM 정지
 
-    // 피격
+    // 괴물 체력
     private float _hp = 100f;
     public float Hp => _hp;
+
+    public Sequence knockbackSequence = null;
+
+    #region 생명주기
 
     private void Awake()
     {
@@ -114,68 +132,13 @@ public class DeepSeaMonsterController : MonoBehaviour, IStateMachineOwner<DeepSe
         if (underwaterPlayerMove == null) return;
 
         shockwaveTrigger.gameObject.SetActive(false);
+        weakenUI.SetActive(false); // 약화 UI 꺼놓기
+        ResetWeakenUI();
 
         if (IsFSMPause)
             StopFSM(); // FSM 정지
         else
             StartFSM(); // FSM 시작
-    }
-
-    /// <summary>
-    /// FSM 시작
-    /// </summary>
-    public void StartFSM()
-    {
-        Debug.Log("괴물 FSM 시작");
-
-        IsFSMPause = false; // 정지 여부 false로 변경
-
-        monsterLight.gameObject.SetActive(true);
-
-        // 패턴 비우고 추가
-        AllPatternList.Clear();
-        AllPatternList.Add(new SlamAttack(this));
-        AllPatternList.Add(new SweepAttack(this));
-        AllPatternList.Add(new DragDownAttack(this));
-
-        // 현재 패턴들의 나온 횟수 0으로 초기화
-        foreach (var pattern in AllPatternList)
-        {
-            _patternCounts[pattern] = 0;
-        }
-
-        monsterGeo.SetActive(true); // 외관 활성화
-        _rb.isKinematic = false;
-
-        // 능력 사용 게임이라면 -> 어뢰 발사 여부와 상관 없이 일단 대미지 반으로 감소
-        if (GameManager.instance.IsAbilityActive)
-        {
-            CurrentDamageScale *= 0.5f;
-        }
-
-        // // 어뢰 맞은 횟수 설정 (로드)
-        // SetTorpedoHitCountAndApplyEffect(3);
-
-        // 최종 패턴 테스트용
-        Weaken();
-        Weaken();
-        Weaken();
-
-        // 스폰 상태
-        _fsm.ChangeState(new StealthMoveState());
-    }
-
-    /// <summary>
-    /// FSM 정지
-    /// </summary>
-    public void StopFSM()
-    {
-        IsFSMPause = true; // 정지 여부 true로 변경
-
-        _fsm.ExitState(); // 상태 종료
-
-        monsterGeo.SetActive(false); // 외관 비활성화
-        _rb.isKinematic = true;
     }
 
     private void Update()
@@ -184,7 +147,7 @@ public class DeepSeaMonsterController : MonoBehaviour, IStateMachineOwner<DeepSe
         if (GameManager.instance.IsPausing) return;
         if (_isFinalPatternClear) return;
 
-        if (underwaterPlayerMove.DisplayDepth <= _fsmEndDepth && !IsFinalPatternPending && !IsExecutingFinalPattern)
+        if (underwaterPlayerMove.DisplayDepth <= _finalPatternDepth && !IsFinalPatternPending && !IsExecutingFinalPattern)
         {
             IsFinalPatternPending = true;
         }
@@ -214,56 +177,76 @@ public class DeepSeaMonsterController : MonoBehaviour, IStateMachineOwner<DeepSe
             finalPatternAudioSource.Stop();
     }
 
-    // private void OnTriggerEnter(Collider other)
-    // {
-    //     if (deepSeaPlayerMove == null || IsFSMPause) return;
+    #endregion
 
-    //     if (!IsPlayerTriggered && other.gameObject.CompareTag("Player"))
-    //     {
-    //         IsPlayerTriggered = true;
-    //         Debug.Log("플레이어 트리거 발생");
-    //     }
-    // }
+    #region FSM
 
-    // private void OnTriggerExit(Collider other)
-    // {
-    //     if (deepSeaPlayerMove == null || IsFSMPause) return;
+    /// <summary>
+    /// FSM 시작
+    /// </summary>
+    public void StartFSM()
+    {
+        Debug.Log("괴물 FSM 시작");
 
-    //     if (IsPlayerTriggered && other.gameObject.CompareTag("Player"))
-    //     {
-    //         IsPlayerTriggered = false;
-    //         Debug.Log("플레이어 트리거 발생 X");
-    //     }
-    // }
+        IsFSMPause = false; // 정지 여부 false로 변경
 
-    // 상태 전환
+        monsterLight.gameObject.SetActive(true);
+
+        // 패턴 비우고 추가
+        AllPatternList.Clear();
+        AllPatternList.Add(new SlamAttack(this));
+        AllPatternList.Add(new SweepAttack(this));
+        AllPatternList.Add(new DragDownAttack(this));
+
+        monsterGeo.SetActive(true); // 외관 활성화
+        _rb.isKinematic = false;
+
+        // 능력 사용 게임이라면 -> 어뢰 발사 여부와 상관 없이 일단 대미지 반으로 감소
+        if (GameManager.instance.IsAbilityActive)
+        {
+            CurrentDamageScale *= 0.5f;
+        }
+
+        // 약화 UI 켜기
+        weakenUI.SetActive(true);
+
+        // // 어뢰 맞은 횟수 설정 (로드)
+        // SetTorpedoHitCountAndApplyEffect(3);
+
+        // // 최종 패턴 테스트용
+        // Weaken();
+        // Weaken();
+        // Weaken();
+
+        // 스폰 상태
+        _fsm.ChangeState(new StealthMoveState());
+    }
+
+    /// <summary>
+    /// FSM 정지
+    /// </summary>
+    public void StopFSM()
+    {
+        IsFSMPause = true; // 정지 여부 true로 변경
+
+        _fsm.ExitState(); // 상태 종료
+
+        monsterGeo.SetActive(false); // 외관 비활성화
+        _rb.isKinematic = true;
+    }
+
+    /// <summary>
+    /// 상태 전환
+    /// </summary>
+    /// <param name="newState"></param>
     public void ChangeState(IState<DeepSeaMonsterController> newState)
     {
         _fsm.ChangeState(newState); // 상태 변경
     }
 
-    /// <summary>
-    /// FSM 종료
-    /// </summary>
-    public void TerminateFSM()
-    {
-        _fsm.ExitState();
-        monsterGeo.SetActive(false); // 외형 비활성화
-        enabled = false; // 현재 컨트롤러 컴포넌트 자체를 비활성화
-    }
+    #endregion
 
-    public int GetPatternCount(DeepSeaMonsterAttackBase pattern)
-    {
-        return _patternCounts.ContainsKey(pattern) ? _patternCounts[pattern] : 0;
-    }
-
-    public void IncreasePatternCount(DeepSeaMonsterAttackBase pattern)
-    {
-        if (_patternCounts.ContainsKey(pattern))
-        {
-            _patternCounts[pattern]++;
-        }
-    }
+    #region 어뢰 맞기
 
     /// <summary>
     /// 어뢰 맞았을 시
@@ -292,15 +275,14 @@ public class DeepSeaMonsterController : MonoBehaviour, IStateMachineOwner<DeepSe
         }
         if (TorpedoHitCount == 3)
         {
-            deepSeaPlayerMove.TargetSpaceCount = 5; // 끌어내리기 탈출 스페이스 횟수 10 -> 5로 감소
+            TargetSpaceCount = 5; // 끌어내리기 탈출 스페이스 횟수 10 -> 5로 감소
             shockwaveDuration = 1.5f; // 충격파 1.5배 느리게
-
-            // // 최종 패턴 슬로우 배속 0.04f 줄여줌
-            // FinalPatternManager finalPatternManager = FindAnyObjectByType<FinalPatternManager>();
-            // finalPatternManager.FirstSlowTimeScale -= 0.04f; // 0.08f -> 0.04f
-            // finalPatternManager.FinalSlowTimeScale -= 0.04f; // 0.16f -> 0.12f
         }
     }
+
+    #endregion
+
+    #region 애니메이션 이벤트
 
     // 애니메이션 이벤트 1 (공격 내지르는 순간)
     public void OnAttackStart()
@@ -323,11 +305,16 @@ public class DeepSeaMonsterController : MonoBehaviour, IStateMachineOwner<DeepSe
     public void OnAttack()
     {
         Debug.Log(currentPattern + " - 애니메이션 공격 타이밍");
+
         if (currentPattern != null)
         {
             currentPattern.OnAnimationAttack();
         }
     }
+
+    #endregion
+
+    #region 공격, 충격파
 
     /// <summary>
     /// 플레이어에게 대미지 (산소 감소)
@@ -338,24 +325,18 @@ public class DeepSeaMonsterController : MonoBehaviour, IStateMachineOwner<DeepSe
         underwaterPlayerStat.TriggerHitStop(0.2f); // 히트 스탑 적용
     }
 
-    #region Attacked
-
     /// <summary>
-    /// 대미지 받기 (3번 맞으면 죽음)
+    /// 충격파 날리기
     /// </summary>
-    public void TakeDamage(float amount)
+    public void LaunchShockwave(Quaternion rotation, Action onAttackSuccess = null, Action onAttackMiss = null)
     {
-        _hp -= amount;
-        Debug.Log("괴물 체력: " + _hp);
-        if (_hp <= 0)
-        {
-            Die();
-        }
-        else
-        {
-            ChangeState(new RetreatState()); // 후퇴 상태로 전환
-        }
+        shockwaveTrigger.Fire(underwaterPlayerMove.BasePosition + Vector3.up * underwaterPlayerMove.MoveAscentSpeed / 2f, rotation, shockwaveDuration, onAttackSuccess, onAttackMiss
+        );
     }
+
+    #endregion
+
+    #region 죽음
 
     /// <summary>
     /// 죽기
@@ -371,14 +352,7 @@ public class DeepSeaMonsterController : MonoBehaviour, IStateMachineOwner<DeepSe
 
     #endregion
 
-    /// <summary>
-    /// 충격파 날리기
-    /// </summary>
-    public void LaunchShockwave(Quaternion rotation, Action onAttackSuccess = null, Action onAttackMiss = null)
-    {
-        shockwaveTrigger.Fire(underwaterPlayerMove.BasePosition + Vector3.up * underwaterPlayerMove.MoveAscentSpeed / 2f, rotation, shockwaveDuration, onAttackSuccess, onAttackMiss
-        );
-    }
+    #region 약화
 
     /// <summary>
     /// 약화 시
@@ -388,14 +362,32 @@ public class DeepSeaMonsterController : MonoBehaviour, IStateMachineOwner<DeepSe
         _weakenCount++;
         Debug.Log($"괴물 {_weakenCount}차 약화!");
 
+        // 괴물이 카메라 화면 바라보도록 회전
+        Vector3 dirToPlayer = Camera.main.transform.position - Rb.position;
+        if (dirToPlayer.sqrMagnitude > 0.001f)
+        {
+            Quaternion lookRot = Quaternion.LookRotation(dirToPlayer);
+            transform.rotation = lookRot;
+            Rb.rotation = lookRot;
+        }
+
+        // 약화 UI 갱신
+        weakenCountImgs[_weakenCount - 1].color = _activeWeakenColor;
+        if (_weakenCount >= 3)
+            deathImage.fillAmount = 0f;
+        else
+            deathImage.fillAmount = Mathf.Max(0f, 1f - ((float)_weakenCount / 3));
+
         switch (_weakenCount)
         {
             case 1:
                 monsterLight.color = Color.yellow; // 노랑
+                IsRetreatingByPlayerAttack = true;
                 ChangeState(new RetreatState()); // 후퇴
                 break;
             case 2:
                 monsterLight.color = new Color(1f, 0.5f, 0f); // 주황
+                IsRetreatingByPlayerAttack = true;
                 ChangeState(new RetreatState()); // 후퇴
                 break;
             case 3:
@@ -405,6 +397,19 @@ public class DeepSeaMonsterController : MonoBehaviour, IStateMachineOwner<DeepSe
         }
     }
 
+    /// <summary>
+    /// 약화 UI 초기화
+    /// </summary>
+    private void ResetWeakenUI()
+    {
+        for (int i = 0; i < weakenCountImgs.Length; i++)
+        {
+            weakenCountImgs[i].color = _inactiveWeakenColor;
+        }
+    }
+
+    #endregion
+
     #region 최종 패턴
 
     /// <summary>
@@ -413,6 +418,14 @@ public class DeepSeaMonsterController : MonoBehaviour, IStateMachineOwner<DeepSe
     public void StartFinalPattern()
     {
         if (IsExecutingFinalPattern) return;
+
+        Debug.Log("<color=red>최종 패턴 시작</color>");
+
+        // 약화가 완전히 되었을 때만 -> 약화 UI 끄기
+        if (IsWeakenFully)
+        {
+            weakenUI.SetActive(false); // 약화 UI 끄기
+        }
 
         IsExecutingFinalPattern = true;
         IsFinalPatternPending = false;
@@ -441,20 +454,30 @@ public class DeepSeaMonsterController : MonoBehaviour, IStateMachineOwner<DeepSe
 
         IsExecutingFinalPattern = false;
         _isFinalPatternClear = true;
+        IsRetreatingByPlayerAttack = false;
 
-        underwaterPlayerStat.IsSurvivalUpdateStopped = true; // 체온 감소 중단
-        helicopterRotor.IsMainRotorActive = true; // 헬기 로터 회전 시작
-        DeepSeaUIManager.Instance.DisableSurvialWarning(); // 체온 경고 UI 끄기
-
-        DOTween.To(() => finalPatternVolume.weight, x => finalPatternVolume.weight = x, 0f, 1f); // 볼륨 되돌리기
-        DOTween.To(() => finalPatternAudioSource.volume, x => finalPatternAudioSource.volume = x, 0f, 2f); // 오디오 페이드 아웃
-
-        deepSeaCameraController.cameraLight.color = Color.white; // 카메라 손전등 하얀 빛으로 되돌리기
-
-        if (GameManager.instance.IsAbilityActive)
+        // 능력 o -> 죽음 상태로 전환 / 능력 x -> 사라진 상태로 전환
+        if (!GameManager.instance.IsAbilityActive)
             ChangeState(new HiddenState());
         else
             ChangeState(new DeadState());
+
+        Sequence seq = DOTween.Sequence().SetLink(gameObject);
+        seq.AppendInterval(1f);
+        seq.Append(DOTween.To(() => finalPatternVolume.weight, x => finalPatternVolume.weight = x, 0f, 1f)); // 볼륨 되돌리기
+        seq.Join(DOTween.To(() => finalPatternAudioSource.volume, x => finalPatternAudioSource.volume = x, 0f, 2f)); // 오디오 페이드 아웃
+        seq.JoinCallback(() =>
+        {
+            underwaterPlayerStat.IsSurvivalUpdateStopped = true; // 체온 감소 중단
+            helicopterRotor.IsMainRotorActive = true; // 헬기 로터 회전 시작
+            DeepSeaUIManager.Instance.DisableSurvialWarning(); // 체온 경고 UI 끄기
+
+            underwaterCameraController.cameraLight.color = Color.white; // 카메라 손전등 하얀 빛으로 되돌리기 
+        });
+        seq.OnComplete(() =>
+        {
+            underwaterPlayerMove.SetMoveAscentSpeed(15f); // 클리어 이후 -> 상승 속도 매우 빠르게(플레이어 기본 상승 속도의 약 7배 정도)
+        });
     }
 
     /// <summary>
@@ -462,31 +485,35 @@ public class DeepSeaMonsterController : MonoBehaviour, IStateMachineOwner<DeepSe
     /// </summary>
     public IEnumerator GameOverSequenceCoroutine()
     {
-        energyGunController.ExitAimMode();
+        Debug.Log("게임 오버 연출 시작");
 
-        Time.timeScale = 0.05f; // 시간 느리게 하기
-        Time.fixedDeltaTime = 0.02f * Time.timeScale;
-        yield return new WaitForSecondsRealtime(0.1f); // 입이 닫히는 아주 짧은 타이밍 대기
+        energyGunController.ExitAimMode();
+        FocusManager.Instance.PushFocusState(GameFocusState.GameTimePauseSequence);
+
+        // UI 끄기
+        DeepSeaUIManager.Instance?.gameObject.SetActive(false); // 헬멧 UI 끄기
+        weakenUI.SetActive(false); // 약화 UI 끄기
+        if (GameManager.instance.IsAbilityActive) // 능력 게임일 때 -> 스탯 UI, 능력 UI 끄기
+        {
+            DeepSeaUIManager.Instance.StatUI.SetActive(false); // 스탯 UI 끄기
+            PlayerManager.Instance.playerAbility.abilityUI.SetShowAbilityUI(false); // 능력 UI 끄기
+        }
+
+        animator.speed = 0.1f;
 
         // 연출 시작
         Sequence gameOverSequence = DOTween.Sequence();
         gameOverSequence.SetUpdate(true); // timeScale 영향을 받지 않도록 unscaled time 설정
 
-        // 눈 감기는 듯한 UI 연출
-        gameOverSequence.Append(topBlackScreen.DOAnchorPosY(-540f, 0.15f).SetEase(Ease.OutQuad));
-        gameOverSequence.Join(bottomBlackScreen.DOAnchorPosY(540f, 0.15f).SetEase(Ease.OutQuad));
+        // 먹혀서 비네트 & 페이드아웃 UI 연출
+        gameOverSequence.Append(blackImage.DOFade(1f, 0.1f)); // 화면이 완전히 검게 변함
+        gameOverSequence.Join(vignetteImage.rectTransform.DOScale(Vector3.one, 0.1f));
 
         // 오디오 페이드 아웃
         gameOverSequence.Join(DOTween.To(() => finalPatternAudioSource.volume, x => finalPatternAudioSource.volume = x, 0f, 1f));
 
         // 해당 연출이 완전히 끝날 때까지 코루틴 대기
         yield return gameOverSequence.WaitForCompletion();
-
-        // 슬로우 해제 (남은 몇 프레임동안 정상 속도로 입이 콱 닫힘)
-        Time.timeScale = 1f;
-        Time.fixedDeltaTime = 0.02f;
-
-        yield return new WaitForSeconds(1f); // 1초 후
 
         // 게임 오버
         Debug.Log("게임 오버! 플레이어가 괴물에게 삼켜졌습니다.");
@@ -500,10 +527,37 @@ public class DeepSeaMonsterController : MonoBehaviour, IStateMachineOwner<DeepSe
     public void OnSwallowWeakPointHit()
     {
         Vector3 startPos = Rb.position;
-        animator.Play("SwallowAttack", 0, 0f); // 애니메이션 다시 시작
-        Sequence seq = DOTween.Sequence();
-        seq.Append(Rb.DOMove(Rb.position - transform.forward * 5f, 1.5f).SetEase(Ease.OutExpo));
-        seq.Append(Rb.DOMove(startPos, 1.5f));
+        Vector3 targetPos = Rb.position + playerTransform.forward * 5f;
+
+        knockbackSequence = DOTween.Sequence().SetLink(gameObject);
+        knockbackSequence.Append(Rb.DOMove(targetPos, 1.5f).SetEase(Ease.OutExpo));
+        knockbackSequence.Append(Rb.DOMove(startPos, 0.5f));
+        knockbackSequence.OnComplete(() =>
+        {
+            Debug.Log("삼키기 공격 약점 맞았을 때 괴물 넉백 완료");
+            knockbackSequence = null;
+        });
     }
+    #endregion
+
+    #region 플레이어 중앙
+
+    public bool CheckPlayerAtCenter()
+    {
+        return !underwaterPlayerMove.IsActionLocked;
+    }
+
+    public IEnumerator WaitPlayerAtCenterRoutine(Action onWaitCompleted)
+    {
+        IsWaitingForPlayerAtCenter = true;
+
+        if (underwaterPlayerMove.IsActionLocked)
+            yield return new WaitUntil(() => underwaterPlayerMove.IsActionLocked == false);
+
+        IsWaitingForPlayerAtCenter = false;
+
+        onWaitCompleted?.Invoke();
+    }
+
     #endregion
 }

@@ -6,6 +6,7 @@ using UnityEngine.UI;
 public class MonsterCorpseClue : MonoBehaviour, IAbilityInteractable
 {
     public bool CanDestroy => false;
+    public string OBJECT_KEY => "";
 
     [SerializeField] private InnerMonsterController innerMonsterController;
     [SerializeField] private GameObject clueUI;
@@ -43,7 +44,7 @@ public class MonsterCorpseClue : MonoBehaviour, IAbilityInteractable
 
     public string GetInteractText()
     {
-        if (!innerMonsterController.enabled) return "시체 조사 [E]";
+        if (!innerMonsterController.enabled) return LocalizationHelper.GetLocalizedText("Interact/InspectCorpse", "E");
         return "";
     }
 
@@ -59,7 +60,7 @@ public class MonsterCorpseClue : MonoBehaviour, IAbilityInteractable
     public void InteractWithAbility()
     {
         // 조사
-        FocusManager.Instance.PushFocusState(GameFocusState.Diary);
+        FocusManager.Instance.PushFocusState(GameFocusState.InGameUI);
         clueUI.SetActive(true);
     }
 

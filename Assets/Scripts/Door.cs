@@ -7,6 +7,7 @@ using System.Runtime.Serialization;
 public class Door : MonoBehaviour, IInteractable, IAbilityInteractable
 {
     public bool CanDestroy => true;
+    public string OBJECT_KEY => "Object/Door";
 
     [SerializeField] private Transform frontTransform; // 문 앞 트랜스폼
     [SerializeField] private Transform backTransform; // 문 뒤 트랜스폼
@@ -51,15 +52,18 @@ public class Door : MonoBehaviour, IInteractable, IAbilityInteractable
     public string GetInteractText()
     {
         if (_isMoving) return "";
-        if (PlayerManager.Instance.CheckMonsterTransformation()) return $"파괴 가능: 문";
+        if (PlayerManager.Instance.CheckMonsterTransformation())
+        {
+            return LocalizationHelper.GetLocalizedTextWithParameter("Interact/Destructible", LocalizationHelper.GetLocalizedText(OBJECT_KEY));
+        }
         if (SubmarineInGameManager.instance && SubmarineInGameManager.instance.CurrentAlertArea == AlertArea.MachinerySpace) return ""; // 기계실 경보 발생돼서 기계실에 갇힌 경우에는 문 열 수 없음
-        if (isRepairNeed) return LocalizationHelper.GetLocalizedInteractText("Interact/BrokenRepairRequired");
-        if (isLocked) return LocalizationHelper.GetLocalizedInteractText("Interact/Locked");
-        if (isAdditionalLocked) return LocalizationHelper.GetLocalizedInteractText("Interact/StillLocked");
+        if (isRepairNeed) return LocalizationHelper.GetLocalizedText("Interact/BrokenRepairRequired");
+        if (isLocked) return LocalizationHelper.GetLocalizedText("Interact/Locked");
+        if (isAdditionalLocked) return LocalizationHelper.GetLocalizedText("Interact/StillLocked");
         if (isOpened)
-            return LocalizationHelper.GetLocalizedInteractText("Interact/Close", "E");
+            return LocalizationHelper.GetLocalizedText("Interact/Close", "E");
         else
-            return LocalizationHelper.GetLocalizedInteractText("Interact/Open", "E");
+            return LocalizationHelper.GetLocalizedText("Interact/Open", "E");
     }
 
     /// <summary>
@@ -92,7 +96,7 @@ public class Door : MonoBehaviour, IInteractable, IAbilityInteractable
 
     public void InteractWithAbility()
     {
-        PlayerManager.Instance.playerAbility.TryDestroy(transform.parent.gameObject, "문"); // gameobject 대신 부모인 Door Axis Pos를 비활성화하게 함 (문에 자식으로 있지 않고 문 부모 아래에 키패드나 자물쇠 등이 있는 경우가 있어서)
+        PlayerManager.Instance.playerAbility.TryDestroy(transform.parent.gameObject, LocalizationHelper.GetLocalizedText(OBJECT_KEY)); // gameobject 대신 부모인 Door Axis Pos를 비활성화하게 함 (문에 자식으로 있지 않고 문 부모 아래에 키패드나 자물쇠 등이 있는 경우가 있어서)
     }
 
     public bool CanInteractwithSelectedItem(Item item)
