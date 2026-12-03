@@ -17,6 +17,7 @@ public enum GameFocusState
     DeepSeaUI,      // 심해 UI 전용
     DeepSeaControlAim, // 심해 에임 조작
     DeepSeaSwallow, // 심해 괴물한테 삼켜질 때
+    HQBase         // 본부 전용
 }
 
 public class FocusManager : MonoBehaviour
@@ -228,6 +229,9 @@ public class FocusManager : MonoBehaviour
                 break;
             case GameFocusState.DeepSeaSwallow:
                 PlayerManager.Instance.SetPlayerCanMoveAndCameraEnable(false); // 플레이어 이동/회전 불가능
+                GameManager.instance.SetCursorVisible(false); // 커서 안 보이게
+                break;
+            case GameFocusState.HQBase: // 본부
                 GameManager.instance.SetCursorVisible(false); // 커서 안 보이게
                 break;
         }

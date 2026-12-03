@@ -11,6 +11,10 @@ public class DeepSeaAreaController : MonoBehaviour
     [SerializeField] private Transform playerTransform;
     [SerializeField] private AudioReverbFilter audioReverbFilter;
     [SerializeField] private AudioLowPassFilter lowPassFilter;
+    [SerializeField] private UnderwaterPlayerMove underwaterPlayerMove;
+    [SerializeField] private DeepSeaPlayerMove deepSeaPlayerMove;
+    [SerializeField] private UnderwaterCameraController underwaterCameraController;
+    [SerializeField] private DeepSeaCameraController deepSeaCameraController;
     private AudioSource _audioSource;
 
     [Header("=== 1. Boundary Settings (XZ Circle) ===")]
@@ -204,22 +208,8 @@ public class DeepSeaAreaController : MonoBehaviour
         // 수면 도달 시
         if (zone == SeaZone.Surface)
         {
-            // 개선된 조작 비활성화 -> 예전 조작 활성화
-            UnderwaterPlayerMove underwaterPlayerMove = FindAnyObjectByType<UnderwaterPlayerMove>();
-            underwaterPlayerMove.enabled = false;
-            UnderwaterCameraController underwaterCameraController = FindAnyObjectByType<UnderwaterCameraController>();
-            underwaterCameraController.enabled = false;
-            if (PlayerManager.Instance.playerMoveBase is DeepSeaPlayerMove deepSeaPlayerMove)
-            {
-                deepSeaPlayerMove.enabled = true;
-                PlayerManager.Instance.playerMoveBase = deepSeaPlayerMove;
-            }
-            if (PlayerManager.Instance.playerCameraControllerBase is DeepSeaCameraController deepSeaCameraController)
-            {
-                deepSeaCameraController.enabled = true;
-                PlayerManager.Instance.playerCameraControllerBase = deepSeaCameraController;
-            }
-            Debug.Log("개선된 조작 비활성화 -> 예전 조작 활성화");
+            // 기존 심해 조작으로 전환
+            SwitchToDeepSeaController();
 
             if (floatingParticles != null)
                 floatingParticles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear); // 부유물 파티클 중지
@@ -250,6 +240,38 @@ public class DeepSeaAreaController : MonoBehaviour
         //             floatingParticles.Play();
         //     }
         // }
+    }
+
+    /// <summary>
+    /// 개선된 심해 조작에서 기존 심해 조작으로 전환
+    /// </summary>
+    private void SwitchToDeepSeaController()
+    {
+        if (underwaterPlayerMove == null ||
+            underwaterCameraController == null ||
+            deepSeaPlayerMove == null ||
+            deepSeaCameraController == null)
+        {
+            Debug.LogError("컨트롤러 참조 누락");
+            return;
+        }
+
+        // 개선된 조작 비활성화
+        underwaterPlayerMove.enabled = false;
+        underwaterCameraController.enabled = false;
+
+        // PlayerManager 참조 변경
+        PlayerManager.Instance.playerMoveBase = deepSeaPlayerMove;
+        PlayerManager.Instance.playerCameraControllerBase = deepSeaCameraController;
+
+        // 기존 조작 활성화
+        deepSeaPlayerMove.enabled = true;
+        deepSeaCameraController.enabled = true;
+
+        Debug.Log("개선된 조작 비활성화 -> 예전 조작 활성화");
+
+        Debug.Log($"DeepSeaPlayerMove: {deepSeaPlayerMove.isActiveAndEnabled}");
+        Debug.Log($"DeepSeaCameraController: {deepSeaCameraController.isActiveAndEnabled}");
     }
 
     /// <summary>

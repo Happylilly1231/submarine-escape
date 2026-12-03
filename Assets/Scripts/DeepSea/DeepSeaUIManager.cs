@@ -2,8 +2,8 @@ using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
 using System.Collections;
-using Unity.VisualScripting;
-using System;
+using DG.Tweening;
+using UnityEngine.SceneManagement;
 
 public class DeepSeaUIManager : MonoBehaviour
 {
@@ -26,17 +26,23 @@ public class DeepSeaUIManager : MonoBehaviour
     [SerializeField] private Image oxygenFillImg; // 산소 게이지 이미지
     [SerializeField] private TextMeshProUGUI oxygenText; // 산소 수치 텍스트
     [SerializeField] private Image oxygenDarknessImg; // 산소 부족 시 화면 어둡게 처리 이미지
+    [SerializeField] private float maxDarknessScale = 2f;
+    [SerializeField] private float minDarknessScale = 1f;
+    [SerializeField] private float darknessEffectSpeed = 2f;
 
     [Header("=== Temperature UI ===")]
     [SerializeField] private Image temperatureBackgroundImg; // 체온 게이지 배경 이미지
     [SerializeField] private Image temperatureFillImg; // 체온 게이지 이미지
     [SerializeField] private TextMeshProUGUI temperatureText; // 체온 수치 텍스트
     [SerializeField] private TextMeshProUGUI protectorTimerText; // 열 보호 장치 지속 시간 텍스트
+    [SerializeField] private Image breathFogImg; // 체온 부족 시 입김 이미지
+    [SerializeField] private Vector2 breathFogPosRange = new Vector2(200f, 100f); // 입김 생성 위치 범위
+    [SerializeField] private Vector2 breathFogCenter = new Vector2(0f, -100f); // 입김 생성 위치 중심
+    [SerializeField] private Vector2 breathFogScaleRange = new Vector2(0.7f, 1.1f); // 입김 초기 크기 범위
 
     [Header("=== Depth UI ===")]
     [SerializeField] private RectTransform posBounds; // 깊이 UI의 경계
     [SerializeField] private RectTransform playerPosDot; // 플레이어 위치
-    [SerializeField] private TextMeshProUGUI playerPosText; // 플레이어 위치 텍스트
     [SerializeField] private Image helicopterImg; // 헬리콥터 이미지
     [SerializeField] private TextMeshProUGUI depthText_Ability; // 능력 사용 게임일 때 깊이 텍스트
 
@@ -60,8 +66,11 @@ public class DeepSeaUIManager : MonoBehaviour
 
     private bool _isSurvivalWarningActive = true; // 생존 경고 UI 활성화 여부
     private Coroutine _temperatureWarningCoroutine; // 체온 부족 경고 코루틴
+    private Coroutine _breathFogCoroutine; // 입김 반복 코루틴
+    private Sequence _breathFogSequence; // 입김 연출 시퀀스
     private Coroutine _oxygenWarningCoroutine; // 산소 부족 경고 코루틴
     private float _targetDarknessAlpha = 0f; // 산소 부족 시 화면 어둡게 처리 이미지의 목표 알파 값
+    private float _targetDarknessScale = 2f; // 산소 부족 시 화면 비네팅 목표 크기
 
     private void Awake()
     {
@@ -92,7 +101,7 @@ public class DeepSeaUIManager : MonoBehaviour
         guideUIAbility.SetActive(false);
         statUI.SetActive(false);
         depthText_Ability.gameObject.SetActive(false);
-        oxygenDarknessImg.gameObject.SetActive(false);
+        //oxygenDarknessImg.gameObject.SetActive(false);
 
         redVignetteImage.SetActive(GameManager.instance.IsAbilityActive);
     }
@@ -223,7 +232,7 @@ public class DeepSeaUIManager : MonoBehaviour
         {
             helmetHUD.SetActive(true);
             guideUI.SetActive(false);
-            oxygenDarknessImg.gameObject.SetActive(true);
+            //oxygenDarknessImg.gameObject.SetActive(true);
 
             // 헬멧 hud 초기화
             oxygenFillImg.fillAmount = 1f;
@@ -324,37 +333,17 @@ public class DeepSeaUIManager : MonoBehaviour
     /// </summary>
     private void UpdatePositionUI()
     {
-        if (playerPosText == null) return;
-
         Vector3 pos = underwaterPlayerMove.transform.position; // 플레이어의 현재 위치 가져오기
 
-        float normalizedX = Mathf.InverseLerp(-250f, 250f, pos.x); // -250 ~ 250 범위를 0~1로 정규화
         float normalizedDepth = Mathf.InverseLerp(0f, 350f, underwaterPlayerMove.DisplayDepth); // 0 ~ 350 범위를 0~1로 정규화
-
-        float x = Mathf.Lerp(-posBounds.rect.width / 2f, posBounds.rect.width / 2f, normalizedX);
         float y = Mathf.Lerp(-posBounds.rect.height / 2f, posBounds.rect.height / 2f, 1 - normalizedDepth);
 
         // 플레이어 점이 영역 밖으로 나가지 않도록 제한
-        float halfWidth = playerPosDot.rect.width / 2f;
         float halfHeight = playerPosDot.rect.height / 2f;
 
-        x = Mathf.Clamp(x, -posBounds.rect.width / 2f + halfWidth, posBounds.rect.width / 2f - halfWidth);
         y = Mathf.Clamp(y, -posBounds.rect.height / 2f + halfHeight, posBounds.rect.height / 2f - halfHeight);
 
-        playerPosDot.anchoredPosition = new Vector2(x, y);
-
-        playerPosText.text = $"({pos.x:F0}, {pos.z:F0})"; // 플레이어의 x, z 좌표를 소수점 없이 표시
-
-        // 플레이어 위치 텍스트가 영역 밖으로 나가지 않도록 제한
-        RectTransform textRect = playerPosText.rectTransform;
-
-        float textWidth = textRect.rect.width;
-
-        float minX = -posBounds.rect.width / 2f + textWidth / 2f;
-        float maxX = posBounds.rect.width / 2f - textWidth / 2f;
-
-        float clampedX = Mathf.Clamp(x, minX, maxX);
-        textRect.anchoredPosition = new Vector2(clampedX, y - playerPosDot.rect.height / 2f - 15f); // 텍스트를 점 아래에 위치시키고 약간의 여백 추가
+        playerPosDot.anchoredPosition = new Vector2(0f, y);
     }
 
     /// <summary>
@@ -464,13 +453,33 @@ public class DeepSeaUIManager : MonoBehaviour
                 _oxygenWarningCoroutine = StartCoroutine(BlinkGauge(oxygenBackgroundImg));
             }
 
-            float ratio = Mathf.InverseLerp(30f, 0f, underwaterPlayerStat.CurrentOxygen);
-            _targetDarknessAlpha = Mathf.Lerp(100f, 255f, ratio);
+            // 산소가 부족할수록 0 -> 1
+            float ratio = Mathf.InverseLerp(
+                30f,
+                0f,
+                underwaterPlayerStat.CurrentOxygen
+            );
+
+            // 산소가 부족할수록 불투명해짐
+            _targetDarknessAlpha = Mathf.Lerp(
+                0f,
+                255f,
+                Mathf.Clamp01(ratio * 3f)
+            );
+
+            // 산소가 부족할수록 투명 영역이 좁아짐
+            _targetDarknessScale = Mathf.Lerp(
+                maxDarknessScale,
+                minDarknessScale,
+                ratio
+            );
         }
         else
         {
             StopWarning(ref _oxygenWarningCoroutine, oxygenBackgroundImg);
+
             _targetDarknessAlpha = 0f;
+            _targetDarknessScale = maxDarknessScale;
         }
 
         bool isThermalProtectorActive = DeepSeaInventoryManager.Instance.IsThermalProtectorActive;
@@ -478,6 +487,8 @@ public class DeepSeaUIManager : MonoBehaviour
         if (isThermalProtectorActive) // 열 보호 장치 장착 상태일 때 -> 체온 부족 경고 종료
         {
             StopWarning(ref _temperatureWarningCoroutine, temperatureBackgroundImg, 255f);
+
+            StopBreathFogEffect();
         }
         else if (isTemperatureLow)// 열 보호 장치 장착x & 체온 부족 상태일 때 -> 체온 부족 경고 시작
         {
@@ -485,10 +496,18 @@ public class DeepSeaUIManager : MonoBehaviour
             {
                 _temperatureWarningCoroutine = StartCoroutine(BlinkGauge(temperatureBackgroundImg));
             }
+
+            // 입김 효과 시작
+            if (_breathFogCoroutine == null)
+            {
+                _breathFogCoroutine = StartCoroutine(BreathFogLoop());
+            }
         }
         else // 체온 부족 상태가 아닐 때 -> 체온 부족 경고 종료
         {
             StopWarning(ref _temperatureWarningCoroutine, temperatureBackgroundImg);
+
+            StopBreathFogEffect();
         }
     }
 
@@ -498,15 +517,27 @@ public class DeepSeaUIManager : MonoBehaviour
     public void DisableSurvialWarning()
     {
         _isSurvivalWarningActive = false;
+
         StopWarning(ref _oxygenWarningCoroutine, oxygenBackgroundImg, 255f);
         StopWarning(ref _temperatureWarningCoroutine, temperatureBackgroundImg, 255f);
 
         oxygenFillImg.fillAmount = 1f;
         temperatureFillImg.fillAmount = 1f;
 
+        // 산소 부족 효과 초기화
         _targetDarknessAlpha = 0f;
+        _targetDarknessScale = maxDarknessScale;
+
         if (oxygenDarknessImg != null)
+        {
             SetImageAlpha(oxygenDarknessImg, 0f);
+
+            oxygenDarknessImg.rectTransform.localScale =
+                Vector3.one * maxDarknessScale;
+        }
+
+        // 체온 부족 입김 효과 종료
+        StopBreathFogEffect(true);
     }
 
     private IEnumerator BlinkGauge(Image gaugeImage)
@@ -531,17 +562,168 @@ public class DeepSeaUIManager : MonoBehaviour
         SetImageAlpha(gaugeImage, alpha); // 게이지 원래 색상으로 복원
     }
 
+    /// <summary>
+    /// 산소 부족 시 시야 축소 효과 업데이트
+    /// </summary>
     private void UpdateOxygenVisionEffect()
     {
+        float speed = Time.deltaTime * darknessEffectSpeed;
+
+        // 이미지 투명도 변경
         Color color = oxygenDarknessImg.color;
 
         color.a = Mathf.Lerp(
             color.a,
             _targetDarknessAlpha / 255f,
-            Time.deltaTime * 2f
+            speed
         );
 
         oxygenDarknessImg.color = color;
+
+        // 이미지 크기 변경
+        RectTransform rect = oxygenDarknessImg.rectTransform;
+
+        rect.localScale = Vector3.Lerp(
+            rect.localScale,
+            Vector3.one * _targetDarknessScale,
+            speed
+        );
+    }
+
+    /// <summary>
+    /// 체온 부족 시 입김 효과 반복
+    /// </summary>
+    private IEnumerator BreathFogLoop()
+    {
+        while (true)
+        {
+            // 체온이 낮을수록 0 -> 1
+            float ratio = Mathf.InverseLerp(
+                30f,
+                0f,
+                underwaterPlayerStat.CurrentTemperature
+            );
+
+            // 입김 효과 재생
+            PlayBreathFogEffect(ratio);
+
+            // 입김 연출이 끝날 때까지 대기
+            yield return _breathFogSequence.WaitForCompletion();
+
+            // 체온이 낮을수록 대기 시간 감소
+            float interval = Mathf.Lerp(3f, 0.3f, ratio);
+
+            // 발생 간격에도 랜덤성 추가
+            interval *= Random.Range(0.8f, 1.2f);
+
+            yield return new WaitForSeconds(interval);
+        }
+    }
+
+    /// <summary>
+    /// 입김 생성 및 확산 연출
+    /// </summary>
+    private void PlayBreathFogEffect(float ratio)
+    {
+        _breathFogSequence?.Kill();
+        breathFogImg.DOKill();
+
+        RectTransform rect = breathFogImg.rectTransform;
+
+        // 체온에 따른 최대 투명도 범위
+        float minAlpha = Mathf.Lerp(0.15f, 0.4f, ratio);
+        float maxAlpha = Mathf.Lerp(0.3f, 0.7f, ratio);
+
+        float randomAlpha = Random.Range(minAlpha, maxAlpha);
+
+        // 랜덤 초기 크기
+        float startScale = Random.Range(
+            breathFogScaleRange.x,
+            breathFogScaleRange.y
+        );
+
+        // 랜덤 확산 크기
+        float endScale = startScale * Random.Range(1.2f, 1.5f);
+
+        // 중앙 범위 내 랜덤 생성 위치
+        Vector2 startPosition = breathFogCenter + new Vector2(
+            Random.Range(-breathFogPosRange.x, breathFogPosRange.x),
+            Random.Range(-breathFogPosRange.y, breathFogPosRange.y)
+        );
+
+        // 입김이 퍼지면서 이동할 위치
+        Vector2 endPosition = startPosition + new Vector2(
+            Random.Range(-30f, 30f),
+            Random.Range(40f, 80f)
+        );
+
+        // 랜덤 연출 시간
+        float duration = Random.Range(1.6f, 2.2f);
+
+        float fadeInDuration = duration * 0.3f;
+        float fadeOutDuration = duration * 0.7f;
+
+        // 초기 상태 설정
+        SetImageAlpha(breathFogImg, 0f);
+        rect.localScale = Vector3.one * startScale;
+        rect.anchoredPosition = startPosition;
+
+        _breathFogSequence = DOTween.Sequence();
+
+        // 입김 생성
+        _breathFogSequence.Append(
+            breathFogImg.DOFade(randomAlpha, fadeInDuration)
+                .SetEase(Ease.OutSine)
+        );
+
+        // 입김 소멸
+        _breathFogSequence.Append(
+            breathFogImg.DOFade(0f, fadeOutDuration)
+                .SetEase(Ease.InOutSine)
+        );
+
+        // 입김 확산
+        _breathFogSequence.Insert(
+            0f,
+            rect.DOScale(endScale, duration)
+                .SetEase(Ease.OutSine)
+        );
+
+        // 입김 이동
+        _breathFogSequence.Insert(
+            0f,
+            rect.DOAnchorPos(endPosition, duration)
+                .SetEase(Ease.OutSine)
+        );
+    }
+
+    /// <summary>
+    /// 입김 효과 종료
+    /// </summary>
+    private void StopBreathFogEffect(bool immediately = false)
+    {
+        if (_breathFogCoroutine != null)
+        {
+            StopCoroutine(_breathFogCoroutine);
+            _breathFogCoroutine = null;
+        }
+
+        if (_breathFogSequence != null)
+        {
+            _breathFogSequence.Kill();
+            _breathFogSequence = null;
+        }
+
+        if (immediately)
+        {
+            breathFogImg.DOKill();
+            SetImageAlpha(breathFogImg, 0f);
+        }
+        else if (breathFogImg.color.a > 0f &&
+                 !DOTween.IsTweening(breathFogImg))
+        {
+            breathFogImg.DOFade(0f, 0.5f);
+        }
     }
     #endregion
 }

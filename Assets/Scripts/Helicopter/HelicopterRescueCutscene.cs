@@ -27,6 +27,13 @@ public class HelicopterRescueCutscene : MonoBehaviour
     [Header("UI")]
     [SerializeField] private GameObject choicesUI;
 
+    [Header("Sleeping Gas Ending")]
+    [SerializeField] private Transform rescuer;
+    [SerializeField] private Animator rescuerAnimator;
+    [SerializeField] private ParticleSystem sleepingGasParticle;
+    [SerializeField] private AudioSource sleepingGasAudio;
+    [SerializeField] private GameObject divingHelmet;
+
     public bool IsCutScene { get; private set; } = false;
 
     private void Start()
@@ -41,6 +48,8 @@ public class HelicopterRescueCutscene : MonoBehaviour
         Debug.Log("헬리콥터 구조 컷씬 시작");
 
         IsCutScene = true;
+
+        DeepSeaInventoryManager.Instance.UnselectSlot(); // 슬롯 장착 해제
 
         InputManager.instance.DisableAllInputs(); // 모든 인풋 비활성화
 
@@ -220,6 +229,11 @@ public class HelicopterRescueCutscene : MonoBehaviour
         // 페이드 아웃
         yield return StartCoroutine(Fade(1f));
 
+        // 플레이어 애니메이션 비활성화
+        Animator playerAnimator = player.GetComponentInChildren<Animator>();
+        if (playerAnimator != null)
+            playerAnimator.enabled = false;
+
         if (ladder != null)
             ladder.SetActive(false);
 
@@ -266,7 +280,7 @@ public class HelicopterRescueCutscene : MonoBehaviour
 
         // 왼쪽 둘러보기
         Quaternion leftRotation =
-            startRotation * Quaternion.Euler(0f, -70f, 0f) * Quaternion.Euler(lookUpAngle, 0f, 0f);
+            startRotation * Quaternion.Euler(0f, -50f, 0f) * Quaternion.Euler(lookUpAngle, 0f, 0f);
 
         yield return StartCoroutine(
             RotatePlayerTo(leftRotation, 1.7f)
@@ -400,5 +414,205 @@ public class HelicopterRescueCutscene : MonoBehaviour
 
         FocusManager.Instance.PushFocusState(GameFocusState.DeepSeaUI);
         PlayerManager.Instance.playerInput.actions.FindAction("DeepSea/SlotKeyPress")?.Enable();
+    }
+
+
+    /// <summary>
+    /// 구조 요원 기절 및 헬기 탈취 엔딩
+    /// </summary>
+    public IEnumerator PlaySleepingGasEnding()
+    {
+        Debug.Log("헬기 탈취 엔딩 시작");
+
+        // 1. 오른쪽으로 고개를 돌려 구조 요원 바라보기
+        Quaternion startRotation = cameraController.transform.rotation;
+
+        Quaternion rescuerLookRotation =
+            startRotation * Quaternion.Euler(0f, 35f, 0f);
+
+        yield return StartCoroutine(
+            RotatePlayerTo(rescuerLookRotation, 0.8f)
+        );
+
+        yield return new WaitForSeconds(0.3f);
+
+        // 2. 수면 가스 발포
+        if (sleepingGasParticle != null)
+        {
+            sleepingGasParticle.gameObject.SetActive(true);
+            sleepingGasParticle.Play();
+        }
+
+        if (sleepingGasAudio != null)
+            sleepingGasAudio.Play();
+
+        yield return new WaitForSeconds(1f);
+
+        // 3. 구조 요원 기절
+        rescuerAnimator.SetBool("IsSlumpForward", true);
+
+        yield return new WaitForSeconds(2.5f);
+
+        // 4. 페이드 아웃
+        yield return StartCoroutine(Fade(1f));
+
+        // 5. 수면 가스 제거
+        if (sleepingGasParticle != null)
+        {
+            sleepingGasParticle.Stop(
+                true,
+                ParticleSystemStopBehavior.StopEmittingAndClear
+            );
+
+            sleepingGasParticle.gameObject.SetActive(false);
+        }
+
+        if (sleepingGasAudio != null)
+            sleepingGasAudio.Stop();
+
+        // 6. 구조 요원과 플레이어 위치 조정
+        Vector3 targetPosition = rescuer.position;
+        targetPosition.z = -135f;
+        player.position = targetPosition;
+        player.rotation = Quaternion.Euler(0f, rescuer.eulerAngles.y, 0f);
+        cameraController.SetCutSceneRotation(rescuer.rotation);
+
+        float rescuerTargetX = -56f;
+        Vector3 rescuerLocalPosition = rescuer.localPosition;
+        rescuerLocalPosition.x = rescuerTargetX;
+        rescuer.localPosition = rescuerLocalPosition;
+
+        // 잠수 헬멧 비활성화
+        if (divingHelmet != null)
+            divingHelmet.SetActive(false);
+
+        yield return new WaitForSeconds(0.5f);
+
+        // 7. 페이드 인
+        yield return StartCoroutine(Fade(0f));
+
+        yield return new WaitForSeconds(0.5f);
+
+        // 8. 오른쪽으로 고개를 돌려 구조 요원 확인
+        Quaternion pilotForwardRotation = player.rotation;
+
+        Quaternion secondLookRotation =
+            pilotForwardRotation *
+            Quaternion.Euler(0f, 35f, 0f);
+
+        yield return StartCoroutine(
+            RotatePlayerTo(secondLookRotation, 1f)
+        );
+
+        yield return new WaitForSeconds(1f);
+
+        // 9. 다시 정면 바라보기
+        yield return StartCoroutine(
+            RotatePlayerTo(pilotForwardRotation, 0.8f)
+        );
+
+        yield return new WaitForSeconds(0.3f);
+
+        // 10. 헬기 전진 및 페이드 아웃
+        yield return StartCoroutine(HelicopterEscapeFlight());
+    }
+
+    /// <summary>
+    /// 헬기를 탈취하여 앞으로 이동하면서 페이드 아웃
+    /// </summary>
+    private IEnumerator HelicopterEscapeFlight()
+    {
+        Debug.Log("헬기 탈취 비행 시작");
+
+        Vector3 startPosition = helicopter.transform.position;
+
+        // 헬기의 수평 전진 방향
+        Vector3 forwardDirection = helicopter.transform.forward;
+        forwardDirection.y = 0f;
+        forwardDirection.Normalize();
+
+        Quaternion baseCameraRotation = player.rotation;
+
+        float duration = Mathf.Max(5f, 0.1f);
+        float fadeDuration = Mathf.Min(2f, duration);
+        float fadeStartTime = duration - fadeDuration;
+
+        float elapsedTime = 0f;
+        float escapeSpeed = 15f;
+
+        fadeCanvasGroup.gameObject.SetActive(true);
+        fadeCanvasGroup.alpha = 0f;
+
+        while (elapsedTime < duration)
+        {
+            elapsedTime = Mathf.Min(
+                elapsedTime + Time.deltaTime,
+                duration
+            );
+
+            // =====================================
+            // 헬기 전진
+            // =====================================
+
+            // 서서히 가속
+            float moveDistance =
+                escapeSpeed * elapsedTime * elapsedTime /
+                (2f * duration);
+
+            helicopter.transform.position =
+                startPosition + forwardDirection * moveDistance;
+
+            // =====================================
+            // 카메라 진동
+            // =====================================
+
+            float shakeAmount = 0.5f;
+            float shakeSpeed = 12f;
+
+            float pitchShake =
+                Mathf.Sin(elapsedTime * shakeSpeed)
+                * shakeAmount * 0.5f;
+
+            float yawShake =
+                Mathf.Sin(elapsedTime * shakeSpeed * 0.7f)
+                * shakeAmount * 0.3f;
+
+            float rollShake =
+                Mathf.Sin(elapsedTime * shakeSpeed * 0.5f)
+                * shakeAmount * 0.2f;
+
+            Quaternion shakeRotation =
+                baseCameraRotation *
+                Quaternion.Euler(pitchShake, yawShake, rollShake);
+
+            cameraController.SetCutSceneRotation(shakeRotation);
+
+            if (elapsedTime >= fadeStartTime)
+            {
+                float fadeT = Mathf.Clamp01(
+                    (elapsedTime - fadeStartTime) / fadeDuration
+                );
+
+                fadeCanvasGroup.alpha = fadeT;
+            }
+
+            yield return null;
+        }
+
+        fadeCanvasGroup.alpha = 1f;
+
+        cameraController.SetCutSceneRotation(baseCameraRotation);
+
+        Debug.Log("헬기 탈취 비행 완료");
+        Debug.Log("Game Over - 헬기 탈취 엔딩");
+        GameManager.instance.GameOver(EEndingType.StunAndEscape);
+    }
+
+    [ContextMenu("Test Move To Rescuer")]
+    public void TestMoveToRescuer()
+    {
+        player.position = rescuer.position;
+        player.rotation = Quaternion.Euler(0f, rescuer.eulerAngles.y, 0f);
+        cameraController.SetCutSceneRotation(rescuer.rotation);
     }
 }

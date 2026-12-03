@@ -55,7 +55,7 @@ public class SlamAttack : DeepSeaMonsterAttackBase
         monster.DamagePlayer(DamageAmount); // 대미지
         monster.underwaterPlayerMove.ApplyKnockback(); // 넉백 적용
         if (monster.IsExecutingFinalPattern)
-            GameManager.instance.GameOver(EEndingType.MonsterDeath);
+            GameManager.instance.GameOver(EEndingType.DeepSeaMonsterDeath);
         else
             monster.ChangeState(new RetreatState());
     }

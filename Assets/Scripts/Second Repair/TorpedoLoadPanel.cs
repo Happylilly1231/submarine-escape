@@ -673,6 +673,7 @@ public class TorpedoLoadPanel : PuzzleController, IInteractable
                 if (torpedoTubeScrew.IsTightened) // 나사 조인 경우 -> 정상
                 {
                     ObjectiveManager.Instance.CompleteObjective("LoadTorpedoTube");
+                    SavePointManager.Instance.UpdateSavePoint(ESavePointType.TorpedoLoaded, GameTime.Instance.TimeSinceStart);
 
                     SetInputLock(false);
                     _isLoadCompleted = true;

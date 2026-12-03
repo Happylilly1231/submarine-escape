@@ -30,7 +30,7 @@ public class AmbushAttack : DeepSeaMonsterAttackBase
     public override void OnAnimationAttack()
     {
         monster.audioSource.volume = 0f;
-        GameManager.instance.GameOver(EEndingType.MonsterDeath);
+        GameManager.instance.GameOver(EEndingType.DeepSeaMonsterDeath);
     }
 
     public override void OnAttackSuccess()
