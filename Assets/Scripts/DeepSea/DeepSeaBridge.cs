@@ -30,12 +30,6 @@ public class DeepSeaBridge : MonoBehaviour
         {
             Destroy(gameObject);
         }
-
-        PlayerItemStates = new PlayerItemStates
-        {
-            HasMonsterGasBomb = true,
-            HasSleepingGas = true
-        };
     }
 
     private void OnEnable()

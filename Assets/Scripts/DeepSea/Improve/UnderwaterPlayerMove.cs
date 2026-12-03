@@ -7,17 +7,25 @@ public class UnderwaterPlayerMove : PlayerMoveBase
 {
     [Header("참조")]
     [SerializeField] private Transform modelTransform; // 실제 3D 모델의 트랜스폼
-    [SerializeField] private CapsuleCollider capsuleCollider; // 콜라이더 (모델)
-    public CapsuleCollider modelCollider => capsuleCollider;
     [SerializeField] private UnderwaterCameraController underwaterCameraController;
     [SerializeField] private DeepSeaAreaController deepSeaAreaController;
 
+    [Header("회전")]
+    [SerializeField] private float turnSpeed = 10f; // 초당 좌우 회전 속도(도)
+    [SerializeField] private float maxYawOffset = 60f; // 기준 방향에서 좌우 최대 회전 각도
+
     [Header("오디오")]
-    [SerializeField] private AudioSource audioSource;
+    [SerializeField] private AudioSource suitMotorAudioSource;
     [SerializeField] private AudioClip suitMotorSound;
 
     [Header("산소")]
     [SerializeField] private float fastMovingOxygenCost = 6f; // 빠른 이동 시 산소 소모량
+
+    [Header("상승 이펙트 파티클")]
+    [SerializeField] private ParticleSystem upEffectParticle;
+    [SerializeField] private float baseAscentSpeed = 2f; // 속도 비율 1.0 기준값
+    [SerializeField] private float baseFallVelocity = -10f; // 기준 상승 속도일 때의 파티클 속도(-10)
+    private ParticleSystem[] _effectParticles = null;
 
     // 참조
     private UnderwaterInput _underwaterInput;
@@ -28,6 +36,11 @@ public class UnderwaterPlayerMove : PlayerMoveBase
     private float _moveAscentSpeed = 2f;
     public float MoveAscentSpeed => _moveAscentSpeed;
     public Vector3 BasePosition { get; private set; }
+
+    // 회전
+    private float _currentYaw;
+    private float _baseYaw; // 기준 Y축 각도
+    private float _yawOffset; // 기준 각도 대비 현재 좌우 회전 오프셋 (-30 ~ +30)
 
     // 좌우 회피
     public bool IsDodging { get; private set; } = false;
@@ -78,12 +91,15 @@ public class UnderwaterPlayerMove : PlayerMoveBase
         if (GameManager.instance.IsAbilityActive)
             _moveAscentSpeed = 4f;
 
+        InitEffectParticles();
+
         enabled = false; // 임시
     }
 
     private void OnEnable()
     {
         BasePosition = _rb.position;
+        ResetYawReference(_rb.rotation.eulerAngles.y);
 
         UnsubscriveInputEvents();
         SubscriveInputEvents();
@@ -92,29 +108,44 @@ public class UnderwaterPlayerMove : PlayerMoveBase
     private void OnDisable()
     {
         UnsubscriveInputEvents();
+
+        StopUpEffectParticle(); // 위로 상승 파티클 정지
     }
 
     private void Update()
     {
-        if (GameManager.instance.IsPausing || !CanMove) return;
+        if (GameManager.instance.IsPausing) return;
+
+        // 상승 파티클 갱신
+        UpdateUpEffectParticle();
+
+        if (!CanMove) return;
 
         // 스탯 업데이트
         if (!GameManager.instance.IsAbilityActive) // 능력이 없는 일반 게임일 때
         {
             if (!_underwaterPlayerStat.IsSurvivalUpdateStopped) // 체온, 산소 업데이트 중단 상태가 아닐 때만
             {
-                if (!_underwaterInput.IsStopping)
-                {
-                    AudioManager.Instance.PlaySoundSafe(audioSource, suitMotorSound);
-                }
                 _underwaterPlayerStat.ConsumeBaseOxgen(); // 기본적으로 초당 산소 소모
                 _underwaterPlayerStat.UpdateTemperature(); // 체온 저하
             }
         }
         else // 능력 사용 게임일 때
         {
-            // 정신력 업데이트
-            PlayerManager.Instance.playerStat.UpdateSanityInDeapSea(_underwaterPlayerStat.SurvivalTime);
+            if (!_underwaterPlayerStat.IsSurvivalUpdateStopped) // 생존 스탯 업데이트 중단 상태가 아닐 때만
+            {
+                // 정신력 업데이트
+                PlayerManager.Instance.playerStat.UpdateSanityInDeapSea(_underwaterPlayerStat.SurvivalTime);
+            }
+        }
+
+        if (!_underwaterInput.IsStopping && !suitMotorAudioSource.isPlaying)
+        {
+            suitMotorAudioSource.Play();
+        }
+        else if (_underwaterInput.IsStopping && suitMotorAudioSource.isPlaying)
+        {
+            suitMotorAudioSource.Stop();
         }
 
         // 생존 경고 상태 전달
@@ -127,14 +158,34 @@ public class UnderwaterPlayerMove : PlayerMoveBase
         else if (_underwaterInput.IsStopping)
             speedMultiplier = 0.3f;
         animator.SetFloat(_swimSpeedHash, speedMultiplier);
-
-        if (IsDodging || IsUpwardDashing || IsKnockedBack) return;
     }
 
     private void FixedUpdate()
     {
         if (GameManager.instance.IsPausing || !CanMove) return;
-        if (IsDodging || IsUpwardDashing || IsKnockedBack) return;
+
+        // // 마우스 X 입력 기반 좌우 회전 적용 (뒤 보기 중에는 시선 유지)
+        // if (!IsKnockedBack && !underwaterCameraController.IsLookingBack)
+        // {
+        //     float sensitivity = GameManager.instance.MouseSensitivity;
+        //     float lookX = _underwaterInput.LookInput.x;
+        //     _currentYaw += lookX * sensitivity * turnSpeed * Time.fixedDeltaTime;
+        //     _rb.MoveRotation(Quaternion.Euler(0f, _currentYaw, 0f));
+        // }
+        // 마우스 X 입력 기반 좌우 회전 적용 (기준 각도 기준 -30도 ~ +30도 제한)
+        if (!IsKnockedBack && (underwaterCameraController == null || !underwaterCameraController.IsLookingBack))
+        {
+            float sensitivity = GameManager.instance != null ? GameManager.instance.MouseSensitivity : 1f;
+            float lookX = _underwaterInput != null ? _underwaterInput.LookInput.x : 0f;
+
+            _yawOffset += lookX * sensitivity * turnSpeed * Time.fixedDeltaTime;
+            _yawOffset = Mathf.Clamp(_yawOffset, -maxYawOffset, maxYawOffset);
+
+            float targetYaw = _baseYaw + _yawOffset;
+            _rb.MoveRotation(Quaternion.Euler(0f, targetYaw, 0f));
+        }
+
+        if (IsActionLocked) return;
 
         float verticalDir = _underwaterInput.IsStopping ? 0f : 1f;
         Vector3 verticalMovement = Vector3.up * verticalDir * _moveAscentSpeed * Time.fixedDeltaTime; // 수직 이동
@@ -156,15 +207,30 @@ public class UnderwaterPlayerMove : PlayerMoveBase
         if (isMoveable)
         {
             BasePosition = _rb.position;
+            ResetYawReference(_rb.rotation.eulerAngles.y);
 
             UnsubscriveInputEvents();
             SubscriveInputEvents();
         }
         else
         {
-            if (audioSource.isPlaying) audioSource.Stop();
+            // 진행 중인 대시/회피/넉백 트윈 즉시 중단 및 상태 초기화
+            _actionSequence?.Kill();
+            _actionSequence = null;
+            IsDodging = false;
+            IsUpwardDashing = false;
+            IsKnockedBack = false;
+            _rb.position = BasePosition;
+            // BasePosition = _rb.position;
+
+            if (suitMotorAudioSource.isPlaying) suitMotorAudioSource.Stop();
 
             UnsubscriveInputEvents();
+
+            StopUpEffectParticle(); // 위로 상승 파티클 정지
+
+            if (animator != null)
+                animator.SetFloat(_swimSpeedHash, 0.3f);
         }
     }
 
@@ -196,6 +262,58 @@ public class UnderwaterPlayerMove : PlayerMoveBase
         // _underwaterInput.glanceBackCancelEvent -= FinishGlanceBack;
     }
 
+    private void ResetYawReference(float yaw)
+    {
+        _baseYaw = yaw;
+        _yawOffset = 0f;
+    }
+
+    /// <summary>
+    /// 현재 바라보는 기준의 수평 오른쪽 벡터 반환
+    /// </summary>
+    private Vector3 GetViewHorizontalRight()
+    {
+        // Transform refTransform = underwaterCameraController != null
+        //     ? underwaterCameraController.transform
+        //     : transform;
+
+        // Vector3 right = Vector3.ProjectOnPlane(refTransform.right, Vector3.up);
+        // if (right.sqrMagnitude < 0.0001f)
+        //     right = Vector3.ProjectOnPlane(transform.right, Vector3.up);
+
+        // return right.normalized;
+
+        if (underwaterCameraController != null && underwaterCameraController.IsLookingBack)
+        {
+            Vector3 backViewRight = Vector3.ProjectOnPlane(-transform.right, Vector3.up);
+            if (backViewRight.sqrMagnitude > 0.0001f)
+                return backViewRight.normalized;
+        }
+
+        Transform refTransform = underwaterCameraController != null
+            ? underwaterCameraController.transform
+            : transform;
+
+        Vector3 right = Vector3.ProjectOnPlane(refTransform.right, Vector3.up);
+        if (right.sqrMagnitude < 0.0001f)
+            right = Vector3.ProjectOnPlane(transform.right, Vector3.up);
+
+        return right.normalized;
+    }
+
+    public Vector3 GetViewHorizontalForward()
+    {
+        Transform camTransform = Camera.main != null
+            ? Camera.main.transform
+            : (underwaterCameraController != null ? underwaterCameraController.transform : transform);
+
+        Vector3 forward = Vector3.ProjectOnPlane(camTransform.forward, Vector3.up);
+        if (forward.sqrMagnitude < 0.0001f)
+            forward = Vector3.ProjectOnPlane(transform.forward, Vector3.up);
+
+        return forward.normalized;
+    }
+
     #endregion
 
     #region 좌우 회피
@@ -206,7 +324,7 @@ public class UnderwaterPlayerMove : PlayerMoveBase
     /// <param name="dir">-1: 좌 / 1: 우</param>
     private void OnHorizontalDodge(float dir)
     {
-        if (IsDodging || IsUpwardDashing || IsKnockedBack) return;
+        if (IsActionLocked) return;
 
         if (!GameManager.instance.IsAbilityActive)
         {
@@ -223,16 +341,20 @@ public class UnderwaterPlayerMove : PlayerMoveBase
         Debug.Log(dir + " 방향 회피");
         BasePosition = _rb.position;
 
-        underwaterCameraController.PlayActionLook(0f, -dir * 35f, 0.5f, 0.15f, 0.25f); // 반대 방향 바라보기
+        Vector3 dodgeRight = GetViewHorizontalRight();
+        Vector3 dodgeTargetPos = BasePosition + dodgeRight * dir * _dodgeDistance;
+
+        // underwaterCameraController.PlayActionLook(0f, -dir * 35f, 0.5f, 0.15f, 0.25f); // 반대 방향 바라보기
 
         _actionSequence?.Kill();
-        _actionSequence = DOTween.Sequence();
-        _actionSequence.Append(_rb.DOMove(BasePosition + transform.right * dir * _dodgeDistance, 0.5f).SetEase(Ease.OutCubic));
+        _actionSequence = DOTween.Sequence().SetLink(gameObject);
+        _actionSequence.Append(_rb.DOMove(dodgeTargetPos, 0.5f).SetEase(Ease.OutCubic));
         _actionSequence.AppendInterval(0.15f);
         _actionSequence.Append(_rb.DOMove(BasePosition, 0.25f).SetEase(Ease.InOutQuad));
         _actionSequence.OnComplete(() =>
         {
             IsDodging = false;
+            BasePosition = _rb.position;
         });
     }
 
@@ -245,7 +367,7 @@ public class UnderwaterPlayerMove : PlayerMoveBase
     /// </summary>
     private void OnUpwardDash()
     {
-        if (IsUpwardDashing || IsDodging || IsKnockedBack) return;
+        if (IsActionLocked) return;
 
         if (!GameManager.instance.IsAbilityActive)
         {
@@ -263,7 +385,7 @@ public class UnderwaterPlayerMove : PlayerMoveBase
         underwaterCameraController.PlayActionLook(45f, 0f, 0.5f, 0.15f, 0.25f); // 반대 방향 바라보기
 
         _actionSequence?.Kill();
-        _actionSequence = DOTween.Sequence();
+        _actionSequence = DOTween.Sequence().SetLink(gameObject);
         _actionSequence.Append(_rb.DOMove(Vector3.up * _dashDistance, 0.5f).SetRelative().SetEase(Ease.OutCubic));
         _actionSequence.AppendInterval(0.15f);
         _actionSequence.Append(_rb.DOMove(Vector3.down * (_dashDistance / 2), 0.25f).SetRelative().SetEase(Ease.InOutQuad));
@@ -296,16 +418,23 @@ public class UnderwaterPlayerMove : PlayerMoveBase
         // 회피/대시로 돌아가 있던 카메라 시선이 있다면 정면으로 복구
         underwaterCameraController.SetInputEnabled(true);
 
-        // 플레이어 기준 뒤쪽 방향 계산
-        Vector3 knockbackDir = isBehindAttack ? transform.forward : -transform.forward; // 뒤 공격일 때 -> 앞으로 넉백
-        knockbackDir.y = 0f;
-        knockbackDir.Normalize();
+        // Vector3 viewForward = GetViewHorizontalForward();
+        Vector3 viewForward = Camera.main.transform.forward;
+
+        // 현재 시선(160도 회전 + 오프셋 반영된 카메라) 기준 뒤쪽으로 넉백
+        // (앞 공격일 때 반대로 튕겨야 한다면 isBehindAttack ? -viewForward : viewForward 로 변경)
+        Vector3 knockbackDir = -viewForward;
+
+        // // 플레이어 기준 뒤쪽 방향 계산
+        // Vector3 knockbackDir = isBehindAttack ? transform.forward : -transform.forward; // 뒤 공격일 때 -> 앞으로 넉백
+        // knockbackDir.y = 0f;
+        // knockbackDir.Normalize();
 
         // 목표 위치 계산
         Vector3 targetPos = _rb.position + knockbackDir * distance;
 
         // 넉백 시퀀스 실행
-        _actionSequence = DOTween.Sequence();
+        _actionSequence = DOTween.Sequence().SetLink(gameObject);
         _actionSequence.Append(_rb.DOMove(targetPos, knockbackDuration).SetEase(Ease.OutCubic));
         _actionSequence.AppendInterval(holdDuration);
         _actionSequence.Append(_rb.DOMove(BasePosition, returnDuration).SetEase(Ease.InOutQuad));
@@ -314,6 +443,72 @@ public class UnderwaterPlayerMove : PlayerMoveBase
             IsKnockedBack = false;
             BasePosition = _rb.position;
         });
+    }
+
+    #endregion
+
+    #region 외부 호출용
+
+    public void SetMoveAscentSpeed(float speed)
+    {
+        _moveAscentSpeed = speed;
+    }
+
+    #endregion
+
+    #region 상승 파티클
+
+    private void InitEffectParticles()
+    {
+        // 부모 + 자식 ParticleSystem 전부 수집 (비활성 오브젝트 포함)
+        _effectParticles = upEffectParticle.GetComponentsInChildren<ParticleSystem>(true);
+
+        for (int i = 0; i < _effectParticles.Length; i++)
+        {
+            var vel = _effectParticles[i].velocityOverLifetime;
+            vel.enabled = true;
+            vel.y = baseFallVelocity; // z축에 -10을 넣었다면 vel.z = baseFallVelocity;
+        }
+    }
+
+    private void UpdateUpEffectParticle()
+    {
+        // 정지 중이거나 이동 불가/일시정지면 부모·자식 모두 정지
+        if (!CanMove || GameManager.instance.IsPausing || _underwaterInput.IsStopping || IsDodging || IsKnockedBack)
+        {
+            StopUpEffectParticle();
+            return;
+        }
+
+        float currentSpeed = IsUpwardDashing
+            ? _dashDistance / 0.5f
+            : _moveAscentSpeed;
+
+        float ratio = Mathf.Max(0.2f, currentSpeed / Mathf.Max(0.01f, baseAscentSpeed));
+        float targetVelY = baseFallVelocity * ratio;
+
+        for (int i = 0; i < _effectParticles.Length; i++)
+        {
+            var ps = _effectParticles[i];
+            var vel = ps.velocityOverLifetime;
+            vel.enabled = true;
+            vel.y = targetVelY; // z축 사용 시 vel.z = targetVelY;
+
+            if (!ps.isPlaying)
+                ps.Play(false);
+        }
+    }
+
+    private void StopUpEffectParticle()
+    {
+        if (_effectParticles == null) return;
+
+        for (int i = 0; i < _effectParticles.Length; i++)
+        {
+            if (_effectParticles[i] != null && _effectParticles[i].isPlaying)
+                _effectParticles[i].Stop(false, ParticleSystemStopBehavior.StopEmittingAndClear);
+        }
+        return;
     }
 
     #endregion

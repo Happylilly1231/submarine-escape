@@ -5,6 +5,9 @@ using DG.Tweening;
 using UnityEngine;
 using UnityEngine.Rendering;
 
+/// <summary>
+/// 바닷속 플레이어 스탯 (산소, 체온, 대미지)
+/// </summary>
 public class UnderwaterPlayerStat : MonoBehaviour
 {
     [SerializeField] private UnderwaterPlayerMove underwaterPlayerMove;

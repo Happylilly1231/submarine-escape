@@ -52,6 +52,8 @@ public class PlayerInteractor : MonoBehaviour
 
         if (PlayerManager.Instance.CheckMonsterTransformation() && PlayerManager.Instance.playerAbility.IsUsingAttackAbility) return; // 능력 있고 괴물인데 차징 중일 때 감지 X
 
+        if (FocusManager.Instance.CurrentFocusState == GameFocusState.InGameUI) return; // 인게임 UI를 보고 있는 중이면 감지 X
+
         DetectObject();
     }
 
@@ -527,6 +529,7 @@ public class PlayerInteractor : MonoBehaviour
 
         // 기존 텍스트에서 변경이 됐을 때만 UI 갱신
         string newText = furniture.GetInteractText();
+        Debug.Log(furniture + " / " + interactorText.text + " / " + newText);
         if (interactorText.text != newText)
         {
             interactorText.text = newText;

@@ -15,7 +15,9 @@ public class DeepSeaAreaController : MonoBehaviour
     [SerializeField] private DeepSeaPlayerMove deepSeaPlayerMove;
     [SerializeField] private UnderwaterCameraController underwaterCameraController;
     [SerializeField] private DeepSeaCameraController deepSeaCameraController;
-    private AudioSource _audioSource;
+    [SerializeField] private AudioSource audioSource;
+    [SerializeField] private AudioSource waveAudioSource;
+    [SerializeField] private AudioLowPassFilter waveAudiolowPassFilter;
 
     [Header("=== 1. Boundary Settings (XZ Circle) ===")]
     [SerializeField] private Vector3 mapCenter = Vector3.zero; // 원형 맵의 중심점
@@ -63,8 +65,6 @@ public class DeepSeaAreaController : MonoBehaviour
         if (Instance == null)
         {
             Instance = this;
-
-            _audioSource = GetComponent<AudioSource>();
         }
         else
         {
@@ -93,6 +93,17 @@ public class DeepSeaAreaController : MonoBehaviour
         UpdateZoneState(true);
     }
 
+    private void Update()
+    {
+        if (waveAudioSource.isPlaying)
+        {
+            float heightAboveSea = Mathf.Max(0f, playerTransform.position.y - surfaceY);
+            float t = Mathf.InverseLerp(0f, 20f, heightAboveSea); // 0(수면) ~ 1(최대 고도)
+            waveAudioSource.volume = Mathf.Lerp(1f, 0f, t);
+            waveAudiolowPassFilter.cutoffFrequency = Mathf.Lerp(22000f, 800f, t);
+        }
+    }
+
     private void LateUpdate()
     {
         if (playerTransform == null) return;
@@ -103,7 +114,8 @@ public class DeepSeaAreaController : MonoBehaviour
 
     private void OnDisable()
     {
-        _audioSource.Stop();
+        audioSource.Stop();
+        waveAudioSource.Stop();
     }
 
     // 초기화 및 실시간 영역 체크용 메소드
@@ -208,8 +220,22 @@ public class DeepSeaAreaController : MonoBehaviour
         // 수면 도달 시
         if (zone == SeaZone.Surface)
         {
-            // 기존 심해 조작으로 전환
-            SwitchToDeepSeaController();
+            // 개선된 조작 비활성화 -> 예전 조작 활성화
+            UnderwaterPlayerMove underwaterPlayerMove = FindAnyObjectByType<UnderwaterPlayerMove>();
+            underwaterPlayerMove.enabled = false;
+            UnderwaterCameraController underwaterCameraController = FindAnyObjectByType<UnderwaterCameraController>();
+            underwaterCameraController.enabled = false;
+            if (PlayerManager.Instance.playerMoveBase is DeepSeaPlayerMove deepSeaPlayerMove)
+            {
+                deepSeaPlayerMove.enabled = true;
+                PlayerManager.Instance.playerMoveBase = deepSeaPlayerMove;
+            }
+            if (PlayerManager.Instance.playerCameraControllerBase is DeepSeaCameraController deepSeaCameraController)
+            {
+                deepSeaCameraController.enabled = true;
+                PlayerManager.Instance.playerCameraControllerBase = deepSeaCameraController;
+            }
+            Debug.Log("개선된 조작 비활성화 -> 예전 조작 활성화");
 
             if (floatingParticles != null)
                 floatingParticles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear); // 부유물 파티클 중지
@@ -219,6 +245,7 @@ public class DeepSeaAreaController : MonoBehaviour
             if (PlayerManager.Instance.CheckMonsterTransformation())
             {
                 PlayerManager.Instance.playerAbility.monsterVolumeColorAdjustments.postExposure.value = 0f;
+                PlayerManager.Instance.playerAbility.RemoveTransformLock(); // 변신 금지 상태 해제
             }
 
             bool hasContactedHQ = DeepSeaBridge.Instance != null && DeepSeaBridge.Instance.HasContactedHQ;
@@ -228,18 +255,15 @@ public class DeepSeaAreaController : MonoBehaviour
                 StartCoroutine(TriggerNoHelicopterEndingAfterDelay());
             }
         }
-        // else
-        // {
-        //     if (floatingParticles != null)
-        //     {
-        //         // 다시 바다 속으로 들어오면 재생
-        //         var emission = floatingParticles.emission;
-        //         emission.enabled = true;
+    }
 
-        //         if (!floatingParticles.isPlaying)
-        //             floatingParticles.Play();
-        //     }
-        // }
+    /// <summary>
+    /// 파도 소리 정지
+    /// </summary>
+    public void StopWaveAudioPlaying()
+    {
+        if (waveAudioSource.isPlaying)
+            waveAudioSource.Stop();
     }
 
     /// <summary>

@@ -12,7 +12,7 @@ public class ScenePortal : Door
 
     private bool _isTransitioning = false;
 
-    public override void OpenDoor(float angle)
+    public override void OpenDoor(float angle, bool isRotate = true)
     {
         if (_isTransitioning) return;
 

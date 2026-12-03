@@ -9,9 +9,9 @@ using UnityEngine;
 public class DeepSeaCameraController : PlayerCameraControllerBase
 {
     [SerializeField] private DeepSeaPlayerMove playerMove;
-    [SerializeField] private float minPitch = -80f;
+    private float minPitch = -90f;
     public float MinPitch => minPitch;
-    [SerializeField] private float maxPitch = 70f;
+    private float maxPitch = 30f; // 밑으로 조금만 내려볼 수 있게 변경
     public float MaxPitch => maxPitch;
     public Light cameraLight; // 카메라 앞을 비추는 손전등 빛
 
@@ -48,11 +48,18 @@ public class DeepSeaCameraController : PlayerCameraControllerBase
         float targetYaw = cameraPos.eulerAngles.y;
         transform.rotation = Quaternion.Euler(_xRotation, targetYaw, 0f);
 
-        // 괴물일 때는 45도 이상 위로 올려다보면 괴물 외형 비활성화 (카메라에 머리 보이지 않게 하기 위해서)
-        if (GameManager.instance.IsAbilityActive)
-            PlayerManager.Instance.playerAbility.monsterGeo.SetActive(transform.forward.y < 0.7f);
+        // // 괴물일 때는 35도 이상 위로 올려다보면 괴물 외형 비활성화 (카메라에 머리 보이지 않게 하기 위해서)
+        // if (GameManager.instance.IsAbilityActive)
+        //     PlayerManager.Instance.playerAbility.monsterGeo.SetActive(transform.forward.y < 0.57f);
 
-        DeepSeaInventoryManager.Instance.UpdatePlayerHandTarget();
+        // 괴물이 아닐 때만(능력 사용 안 할 때) -> 손 리그 타겟 업데이트
+        if (!GameManager.instance.IsAbilityActive)
+            DeepSeaInventoryManager.Instance.UpdatePlayerHandTarget();
+    }
+
+    public void SetXRotation(float pitch)
+    {
+        _xRotation = Mathf.Clamp(pitch, minPitch, maxPitch);
     }
 
     // /// <summary>

@@ -34,6 +34,9 @@ public class DeepSeaInventoryManager : MonoBehaviour
 
     private ItemEquipController _itemEquipController; // 아이템 장착 컨트롤러
 
+    private bool _isInventoryAvailable = true; // 인벤토리 활성화 여부 (비활성화 시 E로 아이템 사용 불가)
+    private DirectInteractor _directInteractor;
+
     private void Awake()
     {
         if (Instance == null)
@@ -41,7 +44,9 @@ public class DeepSeaInventoryManager : MonoBehaviour
             Instance = this;
 
             PlayerItemStates playerItemStates = DeepSeaBridge.Instance?.PlayerItemStates;
-            //ApplyData(playerItemStates);
+            //DeepSeaBridge.Instance.SetPlayerItemStates(playerItemStates);
+
+            ApplyData(playerItemStates);
 
             // 능력 사용 게임일 때 -> 아래 설정 필요 없음
             if (GameManager.instance.IsAbilityActive)
@@ -62,6 +67,8 @@ public class DeepSeaInventoryManager : MonoBehaviour
 
     private void Start()
     {
+        _directInteractor = FindAnyObjectByType<DirectInteractor>();
+
         // 능력 사용 게임일 때 -> 잠수복 헬멧 오브젝트 비활성화
         if (GameManager.instance.IsAbilityActive)
         {
@@ -106,6 +113,12 @@ public class DeepSeaInventoryManager : MonoBehaviour
         IsDivingsuitEquipped = data.IsDivingsuitEquipped;
         HasOxygenCapsule = data.HasOxygenCapsule;
         HasThermalProtector = data.HasThermalProtector;
+    }
+
+    public void SetInventoryUnavailable()
+    {
+        UnselectSlot();
+        _isInventoryAvailable = false;
     }
 
     /// <summary>
@@ -157,6 +170,7 @@ public class DeepSeaInventoryManager : MonoBehaviour
     public void SelectSlot(int slotIdx)
     {
         if (GameManager.instance.IsAbilityActive) return;
+        if (!_isInventoryAvailable) return;
         if (slotIdx < 0 || slotIdx >= playerInventory.Count || playerInventory[slotIdx] == null) return;
         if (currentSlotIndex == slotIdx) return; // 이미 들고 있으면 중복 실행 방지
 
@@ -202,7 +216,7 @@ public class DeepSeaInventoryManager : MonoBehaviour
     public void OnUseItem(InputAction.CallbackContext context)
     {
         if (!context.performed || GameManager.instance.IsAbilityActive) return;
-
+        if (!_isInventoryAvailable || _directInteractor.CurrentFurniture is HelicopterRope) return; // 현재 인벤토리 사용 불가능하거나 헬리콥터가 감지된 상태면 -> 아이템 사용 불가 (상호작용 키와 아이템 사용 키가 동일한 E키기 때문에 헬리콥터 사다리 상호작용할 때 아이템 사용되는 버그 해결)
         if (currentSlotIndex < 0 || currentSlotIndex >= playerInventory.Count) return;
 
         GameObject heldItemObject = _itemEquipController.HeldItemObject;
@@ -236,5 +250,10 @@ public class DeepSeaInventoryManager : MonoBehaviour
                 }
             }
         }
+    }
+
+    public void SetPlayerHandRigWeight(float weight)
+    {
+        playerHandRig.weight = weight;
     }
 }
