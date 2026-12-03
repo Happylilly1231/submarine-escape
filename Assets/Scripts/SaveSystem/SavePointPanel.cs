@@ -41,7 +41,7 @@ public class SavePointPanel : PuzzleController, IInteractable
 
     public string GetInteractText()
     {
-        return LocalizationHelper.GetLocalizedInteractText("Interact/SavePointPanel", "E");
+        return LocalizationHelper.GetLocalizedText("Interact/SavePointPanel", "E");
     }
 
     public void Interact()

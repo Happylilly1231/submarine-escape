@@ -51,7 +51,7 @@ public class PlayerAbility : MonoBehaviour
 
     private GameObject currentDestroyObj = null; // 현재 파괴할 오브젝트
     private string currentDestroyObjName = ""; // 현재 파괴할 오브젝트 이름
-    private float chargingTime = 5f; // 풀차징하는데 걸리는 시간
+    private float chargingTime = 2f; // 풀차징하는데 걸리는 시간
     private bool _isCharging = false; // 차징 중 여부
     public bool IsUsingAttackAbility { get; private set; } = false; // 공격 능력 사용 중 여부
     private Coroutine currentChargingCoroutine = null; // 현재 차징 코루틴
@@ -77,7 +77,7 @@ public class PlayerAbility : MonoBehaviour
 
     // 변신 가능 여부
     public bool IsTransformAvailable => CanTransform // 변신 가능
-                                        && FocusManager.Instance.CurrentFocusState == GameFocusState.None; // 일반 포커스 상태일 때
+                                        && (FocusManager.Instance.CurrentFocusState == GameFocusState.None || FocusManager.Instance.CurrentFocusState == GameFocusState.DeepSea); // 일반 포커스 상태일 때
 
     #region 생명주기
 
@@ -94,7 +94,7 @@ public class PlayerAbility : MonoBehaviour
         monsterModel.SetActive(GameManager.instance.IsAbilityActive); // 괴물 모델 활성화 여부 설정
 
         // 현재 능력 사용 여부에 따라 이 컴포넌트 활성화 여부 결정
-        enabled = GameManager.instance.IsAbilityActive; // 능력 사용하지 않으면 이 컴포넌트 비활성화
+        enabled = GameManager.instance.IsAbilityActive; // 능력 사용하지 않으면 이 컴포넌트 비활성화!!!
         if (!GameManager.instance.IsAbilityActive)
         {
             PlayerManager.Instance.playerStat.SetMonsterStatUI(false); // 기본 스탯 UI로 변경
@@ -102,17 +102,13 @@ public class PlayerAbility : MonoBehaviour
         }
 
         monsterAbilityVolume.profile.TryGet(out monsterVolumeColorAdjustments);
-
         _mainCamera = Camera.main;
 
         // 입력
         _transformationAction = PlayerManager.Instance.playerInput.actions.FindAction("Transformation"); // 변신 키 가져오기
         _attackAction = PlayerManager.Instance.playerInput.actions.FindAction("Attack"); // 공격 키 가져오기
 
-        // 이벤트 함수 연결
-        _transformationAction.performed += OnTransformation;
-        _attackAction.performed += OnAttackStarted;
-        _attackAction.canceled += OnAttackCanceled;
+        OnChangeAbilityActive(true); // 능력 활성화
 
         // 시작 시 -> 무조건 괴물 상태로 변신 (잠수함 내에서나 심해에서나)
         TransformToMonster(true);
@@ -123,35 +119,78 @@ public class PlayerAbility : MonoBehaviour
         }
         else // 심해씬
         {
-            PlayerManager.Instance.playerStat.StopSanityInstability(); // 정신 안정 상태로 시작 (최대 수치에서)
+            PlayerManager.Instance.playerStat.InitSanityInDeepSea(); // 정신 안정 상태로 시작 (최대 수치에서)
+            AddTransformLock(); // 변신 막기
+
+            // 심해 씬에서 아직 조작이 바뀌기 전이라서 
+            // 미리 개선된 조작에서도 괴물 애니메이터로 변경, 괴물 카메라 위치로 할당
+            FindAnyObjectByType<UnderwaterPlayerMove>().SetAnimator(monsterAnimator);
+            FindAnyObjectByType<UnderwaterCameraController>().SetCameraPos(monsterCameraPos);
 
             // 공격 잘 맞도록 수치 변경
             chargingTime = 0.3f; // 심해에서는 손전등도 있고 심해 물에 닿아있다보니까 공격력 높아진 걸로 간주해서 차징 시간 줄임
-            attackDistance = 10f; // 공격 거리 증가
+            attackDistance = 11f; // 공격 거리 증가
+            _attackCoolDown = 2f; // 쿨타임 2초로 줄이기
         }
     }
 
-    private void OnEnable()
+    // private void OnEnable()
+    // {
+    //     if (GameManager.instance.IsAbilityActive)
+    //     {
+    //         OnChangeAbilityActive(true);
+    //     }
+    // }
+
+    private void OnDestroy()
     {
-        if (GameManager.instance.IsAbilityActive)
+        if (GameManager.instance != null && GameManager.instance.IsAbilityActive)
         {
-            if (LightingManager.instance != null) LightingManager.instance.OnLightChanged += UpdateChargingTime;
-            if (PlayerManager.Instance != null) PlayerManager.Instance.playerStat.OnPlayerDamaged += ChargingFail;
+            OnChangeAbilityActive(false);
         }
     }
 
-    private void OnDisable()
+    #endregion
+
+    #region 능력 활성화 여부
+
+    /// <summary>
+    /// 능력 활성화 여부가 바뀌었을 때 로직
+    /// </summary>
+    /// <param name="isActive"></param>
+    public void OnChangeAbilityActive(bool isActive)
     {
-        if (GameManager.instance.IsAbilityActive)
+        if (GameManager.instance.IsAbilityActive != isActive) return;
+
+        if (isActive)
+        {
+            // 이벤트 함수 연결
+            _transformationAction.performed += OnTransformation;
+            _attackAction.performed += OnAttackStarted;
+            _attackAction.canceled += OnAttackCanceled;
+
+            if (SubmarineInGameManager.instance != null) // 본씬 -> 불 켜진 여부에 따라 차징 시간 변경
+                LightingManager.instance.OnLightChanged += UpdateChargingTime;
+            PlayerManager.Instance.playerStat.OnPlayerDamaged += ChargingFail;
+        }
+        else
         {
             // 구독 해제
             _transformationAction.performed -= OnTransformation;
             _attackAction.performed -= OnAttackStarted;
             _attackAction.canceled -= OnAttackCanceled;
-            if (LightingManager.instance != null) LightingManager.instance.OnLightChanged -= UpdateChargingTime;
+
+            if (SubmarineInGameManager.instance != null)
+                if (LightingManager.instance != null) LightingManager.instance.OnLightChanged -= UpdateChargingTime;
             if (PlayerManager.Instance != null) PlayerManager.Instance.playerStat.OnPlayerDamaged -= ChargingFail;
 
             if (_isCharging) ChargingFail();
+
+            // 변신 상태였다면 -> 인간 상태로 돌아오게 함
+            if (IsTransformed)
+            {
+                TransformOff(); // 일반 플레이어 모습으로 돌아오기
+            }
         }
     }
 
@@ -166,7 +205,7 @@ public class PlayerAbility : MonoBehaviour
     {
         if (!CanTransform) return; // 변신 불가 상태일 때는 변신 불가
 
-        if (FocusManager.Instance.CurrentFocusState == GameFocusState.None) // 일반 포커스일 때만 가능 (심해씬에서도 변신 불가)
+        if (FocusManager.Instance.CurrentFocusState == GameFocusState.None || FocusManager.Instance.CurrentFocusState == GameFocusState.DeepSea)
             ToggleCurrentForm();
     }
 
@@ -216,7 +255,11 @@ public class PlayerAbility : MonoBehaviour
     public void RemoveTransformLock()
     {
         _transformLockCount--;
-        if (_transformLockCount < 0) _transformLockCount = 0;
+        if (_transformLockCount <= 0) // 현재 변신 금지 상태 완전히 해제되면 -> 변신 UI 언락
+        {
+            _transformLockCount = 0;
+            abilityUI.UnlockTransformUI();
+        }
     }
 
     /// <summary>
@@ -241,7 +284,6 @@ public class PlayerAbility : MonoBehaviour
 
         // 애니메이터 설정
         _playerMoveBase.SetAnimator(monsterAnimator);
-        _playerMoveBase.animator = monsterAnimator;
 
         PlayerManager.Instance.playerCameraControllerBase.SetCameraPos(monsterCameraPos); // 카메라 위치 설정
         PlayerManager.Instance.playerStat.SetMonsterStatUI(true); // 괴물 스탯 UI로 변경
@@ -278,7 +320,6 @@ public class PlayerAbility : MonoBehaviour
 
         // 애니메이터 설정
         _playerMoveBase.SetAnimator(playerAnimator);
-        _playerMoveBase.animator = playerAnimator;
         if (SubmarineInGameManager.instance != null)
         {
             _playerMoveBase.animator.SetLayerWeight(1, 0f); // 인트로 레이어 끄기
@@ -286,7 +327,10 @@ public class PlayerAbility : MonoBehaviour
         }
 
         PlayerManager.Instance.playerCameraControllerBase.SetCameraPos(playerCameraPos); // 카메라 위치 설정
-        PlayerManager.Instance.playerStat.SetMonsterStatUI(false); // 기본 스탯 UI로 변경
+        if (SubmarineInGameManager.instance != null) // 본씬
+        {
+            PlayerManager.Instance.playerStat.SetMonsterStatUI(false); // 기본 스탯 UI로 변경
+        }
 
         UpdateColliderSize(); // 콜라이더 크기 변경
 
@@ -321,7 +365,7 @@ public class PlayerAbility : MonoBehaviour
         else // 심해씬
         {
             // 모델 콜라이더 크기 변경
-            CapsuleCollider modelCollider = PlayerManager.Instance.playerMoveBase.GetComponent<UnderwaterPlayerMove>().modelCollider;
+            CapsuleCollider modelCollider = PlayerManager.Instance.playerMoveBase.modelCollider;
             Vector3 centerPos = modelCollider.center;
             centerPos.y = yValue;
             modelCollider.center = centerPos;
@@ -373,9 +417,15 @@ public class PlayerAbility : MonoBehaviour
         }
 
         if (currentDestroyObj == null)
-            abilityUI.UpdateChargingActionText("공격 차징 중");
+        {
+            string attackText = LocalizationHelper.GetLocalizedText("Ability/ChargingAttack");
+            abilityUI.UpdateChargingActionText(attackText);
+        }
         else
-            abilityUI.UpdateChargingActionText($"[ {currentDestroyObjName} ] 파괴 차징 중");
+        {
+            string destroyText = LocalizationHelper.GetLocalizedTextWithParameter("Ability/ChargingDestroy", currentDestroyObjName);
+            abilityUI.UpdateChargingActionText(destroyText);
+        }
 
         // 기존 FOV 연출이 있다면 종료하고 초기화
         _fovTween?.Kill();
@@ -469,6 +519,7 @@ public class PlayerAbility : MonoBehaviour
     private void UpdateChargingTime(bool isTurnOn)
     {
         chargingTime = isTurnOn ? 1f : 2f;
+        Debug.Log($"차징 시간이 {chargingTime}초로 변경되었습니다.");
     }
 
     #endregion
@@ -492,10 +543,11 @@ public class PlayerAbility : MonoBehaviour
         // 카메라 위치를 공격 시 카메라 위치로 설정 (좀 더 앞)
         PlayerManager.Instance.playerCameraControllerBase.SetCameraPos(monsterAttackCameraPos);
 
-        // 잠수함 내부 -> 카메라 아래 보도록 회전 (타격감을 위해)
-        PlayerCameraController playerCameraController = PlayerManager.Instance.playerCameraController;
         float originalXRotation = 0f;
         float originalPlayerYAngle = 0f;
+
+        // 잠수함 내부 -> 카메라 아래 보도록 회전 (타격감을 위해)
+        PlayerCameraController playerCameraController = PlayerManager.Instance.playerCameraController;
         if (playerCameraController != null)
         {
             originalXRotation = playerCameraController.xRotation;
@@ -576,16 +628,24 @@ public class PlayerAbility : MonoBehaviour
             }
         }
 
-        // 고개 들도록 카메라 회전 
-        yield return new WaitForSeconds(1f);
-        if (playerCameraController != null) playerCameraController.RotateToYAngle(originalPlayerYAngle, 1f, originalXRotation, Ease.InQuad);
-        yield return new WaitForSeconds(1f);
+        if (playerCameraController != null)
+        {
+            // 고개 들도록 카메라 회전 
+            yield return new WaitForSeconds(1f);
+            if (playerCameraController != null) playerCameraController.RotateToYAngle(originalPlayerYAngle, 1f, originalXRotation, Ease.InQuad);
+            yield return new WaitForSeconds(1f);
+        }
 
         // 초기화
         IsUsingAttackAbility = false; // 공격 능력 사용 중 아님으로 설정
         RemoveTransformLock(); // 변신 금지 해제
-        PlayerManager.Instance.playerMoveBase.SetMoveable(true); // 플레이어 이동 가능
-        PlayerManager.Instance.playerCameraControllerBase.SetInputEnabled(true); // 플레이어 카메라 조작 가능
+
+        // 본씬이거나 최종 패턴 실행 중이 아닐 때만 -> 조작 금지 해제
+        if (SubmarineInGameManager.instance != null || (_deepSeaMonsterController != null && !_deepSeaMonsterController.IsExecutingFinalPattern))
+        {
+            PlayerManager.Instance.playerMoveBase.SetMoveable(true); // 플레이어 이동 가능
+            PlayerManager.Instance.playerCameraControllerBase.SetInputEnabled(true); // 플레이어 카메라 조작 가능
+        }
         if (PlayerManager.Instance.playerInteractor != null)
             PlayerManager.Instance.playerInteractor.SetActiveInteractorUI(true); // 상호작용 UI 활성화
 

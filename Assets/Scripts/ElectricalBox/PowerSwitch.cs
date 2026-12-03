@@ -57,12 +57,12 @@ public class PowerSwitch : InteractableBase
     /// </summary>
     public override string GetInteractText()
     {
-        if (_isPowerOn) return LocalizationHelper.GetLocalizedInteractText("Interact/TurnOffPower", "E");
-        else if (IsAllConditionsMet() || emergencyGenerator.IsActivated) return LocalizationHelper.GetLocalizedInteractText("Interact/RestorePower", "E");
-        else if (_engineController != null && _engineController.currentRepairCount == -1) return LocalizationHelper.GetLocalizedInteractText("Interact/PermanentFailure"); // 점프스케어로 인한 고장 시 영구적으로 전력 고장
-        else if (_engineController != null && _engineController.currentRepairCount >= 3) return LocalizationHelper.GetLocalizedInteractText("Interact/SwitchboardWireConnectionRequired");
-        else if (_powerController != null && _powerController.IsComplete) return LocalizationHelper.GetLocalizedInteractText("Interact/EngineRepairRequired");
-        else return LocalizationHelper.GetLocalizedInteractText("Interact/PowerRestorationRequired");
+        if (_isPowerOn) return LocalizationHelper.GetLocalizedText("Interact/TurnOffPower", "E");
+        else if (IsAllConditionsMet() || emergencyGenerator.IsActivated) return LocalizationHelper.GetLocalizedText("Interact/RestorePower", "E");
+        else if (_engineController != null && _engineController.currentRepairCount == -1) return LocalizationHelper.GetLocalizedText("Interact/PermanentFailure"); // 점프스케어로 인한 고장 시 영구적으로 전력 고장
+        else if (_engineController != null && _engineController.currentRepairCount >= 3) return LocalizationHelper.GetLocalizedText("Interact/SwitchboardWireConnectionRequired");
+        else if (_powerController != null && _powerController.IsComplete) return LocalizationHelper.GetLocalizedText("Interact/EngineRepairRequired");
+        else return LocalizationHelper.GetLocalizedText("Interact/PowerRestorationRequired");
     }
 
     /// <summary>

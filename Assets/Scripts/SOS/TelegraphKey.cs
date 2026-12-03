@@ -35,7 +35,7 @@ public class TelegraphKey : PuzzleController, IInteractable
     [SerializeField] private AudioSource morseAudioSource;
     [SerializeField] private AudioSource noiseAudioSource;
 
-    private const string HAS_SIGNAL = ".... .ㅡ ...*.ㅡㅡㅡㅡ ㅡㅡㅡㅡㅡ*...ㅡㅡ ㅡㅡㅡㅡㅡ*..ㅡㅡㅡ ㅡㅡ...*...ㅡㅡ ㅡ...."; // HAS 10 30 27 36
+    private const string HAS_SIGNAL = ".... .ㅡ ...*.ㅡㅡㅡㅡ ㅡㅡㅡㅡㅡ*...ㅡㅡ ㅡㅡㅡㅡㅡ"; // HAS 10 30
 
     // 퍼즐 컨트롤러 필수 변수
     protected override bool IsHoverRequired => false;
@@ -105,12 +105,12 @@ public class TelegraphKey : PuzzleController, IInteractable
 
     public string GetInteractText()
     {
-        if (IsBrokenWithJumpscare) return LocalizationHelper.GetLocalizedInteractText("Interact/PermanentFailure");
+        if (IsBrokenWithJumpscare) return LocalizationHelper.GetLocalizedText("Interact/PermanentFailure");
 
         if (!LightingManager.instance.IsPowerOn) // 전력 없을 때 -> 전력 필요
-            return LocalizationHelper.GetLocalizedInteractText("Interact/PowerRestorationRequired");
+            return LocalizationHelper.GetLocalizedText("Interact/PowerRestorationRequired");
 
-        return LocalizationHelper.GetLocalizedInteractText("Interact/UseMorseRadio", "E");
+        return LocalizationHelper.GetLocalizedText("Interact/UseMorseRadio", "E");
     }
 
     public void Interact()

@@ -13,7 +13,7 @@ public class HelicopterRope : MonoBehaviour, IInteractable
 
     public string GetInteractText()
     {
-        return LocalizationHelper.GetLocalizedInteractText("Interact/HelicopterRope", "E");
+        return LocalizationHelper.GetLocalizedText("Interact/HelicopterRope", "E");
     }
 
     public void Interact()

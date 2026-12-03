@@ -100,7 +100,7 @@ public class RecordingDevice : PuzzleController, IInteractable
 
     public string GetInteractText()
     {
-        return LocalizationHelper.GetLocalizedInteractText("Interact/PlayRecording", "E");
+        return LocalizationHelper.GetLocalizedText("Interact/PlayRecording", "E");
     }
 
     public void Interact()

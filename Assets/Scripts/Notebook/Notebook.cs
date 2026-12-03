@@ -12,7 +12,7 @@ public class Notebook : InteractableBase
 
     public override string GetInteractText()
     {
-        return LocalizationHelper.GetLocalizedInteractText("Interact/Notebook", "E");
+        return LocalizationHelper.GetLocalizedText("Interact/Notebook", "E");
     }
 
     public override void Interact()

@@ -77,9 +77,9 @@ public class MenuUIController : MonoBehaviour
         // 언어 드롭다운 값 변경 시 실행될 이벤트 연결
         languageDropdown.onValueChanged.AddListener(OnLanguageChanged);
 
-        // 난이도 버튼 텍스트 가져오기
-        setDifficultyEasyButtonText = setDifficultyEasyButton.GetComponentInChildren<TextMeshProUGUI>();
-        setDifficultyHardButtonText = setDifficultyHardButton.GetComponentInChildren<TextMeshProUGUI>();
+        // // 난이도 버튼 텍스트 가져오기
+        // setDifficultyEasyButtonText = setDifficultyEasyButton.GetComponentInChildren<TextMeshProUGUI>();
+        // setDifficultyHardButtonText = setDifficultyHardButton.GetComponentInChildren<TextMeshProUGUI>();
 
         // 슬라이더 수치 변경 이벤트 함수 연결
         masterVolumeSlider.onValueChanged.AddListener(AudioManager.Instance.SetMasterVolume);
@@ -97,10 +97,25 @@ public class MenuUIController : MonoBehaviour
         returnToTitleButton.onClick.AddListener(GameManager.instance.ReturnToTitle);
         quitButton.onClick.AddListener(GameManager.instance.QuitGame);
         // exitButton.onClick.AddListener(GameManager.instance.ExitMenu);
-        setDifficultyEasyButton.onClick.AddListener(() => OnClickSetDifficultyButton(setDifficultyEasyButtonText, Difficulty.Easy));
-        setDifficultyHardButton.onClick.AddListener(() => OnClickSetDifficultyButton(setDifficultyHardButtonText, Difficulty.Hard));
 
-        OnClickSetDifficultyButton(setDifficultyEasyButtonText, Difficulty.Easy);
+        // setDifficultyEasyButton.onClick.AddListener(() => OnClickSetDifficultyButton(setDifficultyEasyButtonText, Difficulty.Easy));
+        // setDifficultyHardButton.onClick.AddListener(() => OnClickSetDifficultyButton(setDifficultyHardButtonText, Difficulty.Hard));
+
+        // OnClickSetDifficultyButton(setDifficultyEasyButtonText, Difficulty.Easy);
+
+        // 심해씬 -> 심해 조작법 표시
+        if (DeepSeaUIManager.Instance != null)
+        {
+            tabPanels[3].transform.GetChild(0).gameObject.SetActive(false);
+            tabPanels[3].transform.GetChild(1).gameObject.SetActive(true);
+            Debug.Log("메뉴 - 심해 조작법 활성화");
+        }
+        else // 그 외 본씬이거나 그냥
+        {
+            tabPanels[3].transform.GetChild(1).gameObject.SetActive(false);
+            tabPanels[3].transform.GetChild(0).gameObject.SetActive(true);
+            Debug.Log("메뉴 - 잠수함 내부로 조작법 활성화");
+        }
     }
 
     /// <summary>
@@ -147,15 +162,15 @@ public class MenuUIController : MonoBehaviour
         LanguageManager.Instance.ChangeLanguage(index);
     }
 
-    private void OnClickSetDifficultyButton(TextMeshProUGUI buttonText, Difficulty difficulty)
-    {
-        GameManager.instance.SetDifficulty(difficulty);
-        buttonText.color = _highLightColor;
-        if (buttonText == setDifficultyEasyButtonText)
-            setDifficultyHardButtonText.color = _originalColor;
-        else
-            setDifficultyEasyButtonText.color = _originalColor;
-    }
+    // private void OnClickSetDifficultyButton(TextMeshProUGUI buttonText, Difficulty difficulty)
+    // {
+    //     GameManager.instance.SetDifficulty(difficulty);
+    //     buttonText.color = _highLightColor;
+    //     if (buttonText == setDifficultyEasyButtonText)
+    //         setDifficultyHardButtonText.color = _originalColor;
+    //     else
+    //         setDifficultyEasyButtonText.color = _originalColor;
+    // }
 
     /// <summary>
     /// 디버깅 UI 활성화 여부 설정

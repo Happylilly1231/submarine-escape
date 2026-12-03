@@ -55,7 +55,6 @@ public class PlayerStat : MonoBehaviour
     [SerializeField] private AudioClip damageSound;
 
     public event Action OnPlayerDamaged;
-    public event Action OnSanityStabilized; // 정신 안정 이벤트
 
     void Awake()
     {
@@ -135,8 +134,8 @@ public class PlayerStat : MonoBehaviour
         }
         UpdateHpSlider();
 
-        // 심해일 때는 대미지 효과, 슬로우 효과 적용 X (심해에서는 대미지 볼륨 따로 있음)
-        if (FocusManager.Instance.CurrentFocusState != GameFocusState.DeepSea)
+        // 심해가 아닐 때만 -> 대미지 효과, 슬로우 효과 적용 (심해에서는 대미지 볼륨 따로 있음)
+        if (DeepSeaUIManager.Instance == null)
         {
             StartCoroutine(DamageEffect());
             StartCoroutine(_playerStatus.SlowEffect());
@@ -319,7 +318,16 @@ public class PlayerStat : MonoBehaviour
         PlayerManager.Instance.playerAbility.RemoveTransformLock(); // 변신 가능으로 설정
         _sanity = _maxSanity; // 정신력 최대 수치로 완전 회복
         UpdateSanitySlider();
-        OnSanityStabilized?.Invoke();
+    }
+
+    /// <summary>
+    /// 심해에서의 정신력 안정 상태로 초기화
+    /// </summary>
+    public void InitSanityInDeepSea()
+    {
+        IsSanityUnstable = false; // 정신 안정 상태
+        _sanity = _maxSanity; // 정신력 최대 수치로 완전 회복
+        UpdateSanitySlider();
     }
 
     /// <summary>

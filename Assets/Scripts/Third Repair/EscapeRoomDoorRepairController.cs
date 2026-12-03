@@ -29,9 +29,9 @@ public class EscapeRoomDoorRepairController : PuzzleController, IInteractable
     public string GetInteractText()
     {
         if (!escapeRoomDoor.isRepairNeed) // 수리 필요 x일 때 -> 열기 불가 메시지
-            return LocalizationHelper.GetLocalizedInteractText("Interact/UnableToOpen");
+            return LocalizationHelper.GetLocalizedText("Interact/UnableToOpen");
         if (!_isComplete)
-            return LocalizationHelper.GetLocalizedInteractText("Interact/Open", "E");
+            return LocalizationHelper.GetLocalizedText("Interact/Open", "E");
         else
             return "";
     }

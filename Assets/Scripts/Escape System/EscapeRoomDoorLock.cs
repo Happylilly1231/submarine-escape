@@ -7,6 +7,7 @@ using UnityEngine.InputSystem;
 public class EscapeRoomDoorLock : InteractableBase, IAbilityInteractable
 {
     public bool CanDestroy => true;
+    public string OBJECT_KEY => "Object/EscapeRoomDoorLock";
 
     [SerializeField] private Item escapeRoomDoorKeyItem; // 탈출실 문 열쇠 아이템
     [SerializeField] private Transform lockPartTransform;
@@ -21,12 +22,15 @@ public class EscapeRoomDoorLock : InteractableBase, IAbilityInteractable
     /// </summary>
     public override string GetInteractText()
     {
-        if (PlayerManager.Instance.CheckMonsterTransformation()) return $"파괴 가능: 탈출실 문 자물쇠";
+        if (PlayerManager.Instance.CheckMonsterTransformation())
+        {
+            return LocalizationHelper.GetLocalizedTextWithParameter("Interact/Destructible", LocalizationHelper.GetLocalizedText(OBJECT_KEY));
+        }
 
         if (IsRequiredItemSelected())
-            return LocalizationHelper.GetLocalizedInteractText("Interact/Unlock", "E");
+            return LocalizationHelper.GetLocalizedText("Interact/Unlock", "E");
         else
-            return LocalizationHelper.GetLocalizedInteractText("Interact/LockedKeyRequired");
+            return LocalizationHelper.GetLocalizedText("Interact/LockedKeyRequired");
     }
 
     /// <summary>
@@ -48,7 +52,7 @@ public class EscapeRoomDoorLock : InteractableBase, IAbilityInteractable
 
     public void InteractWithAbility()
     {
-        PlayerManager.Instance.playerAbility.TryDestroy(lockedObj, "탈출실 문 자물쇠");
+        PlayerManager.Instance.playerAbility.TryDestroy(lockedObj, LocalizationHelper.GetLocalizedText(OBJECT_KEY));
         escapeRoomDoor.isLocked = false;
     }
 

@@ -330,8 +330,8 @@ public class PlayerMutation : MonoBehaviour
         IsCured = true;
         if (GameManager.instance.IsAbilityActive) // 만약 능력 사용 게임 중이었으면
         {
-            PlayerManager.Instance.playerAbility.TransformOff(); // 일반 플레이어 모습으로 돌아오기
             GameManager.instance.SetAbilityActive(false); //  능력 사용 불가(금지) 게임으로 변경
+            PlayerManager.Instance.playerAbility.OnChangeAbilityActive(false);
         }
         GameTime.Instance.CancelEvent(_mutationTimerReservation); // 괴물화 타이머 이벤트 취소(괴물화 종료)
 

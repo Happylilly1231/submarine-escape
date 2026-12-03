@@ -28,9 +28,9 @@ public class Drawer : MonoBehaviour, IInteractable
     public string GetInteractText()
     {
         if (_isOpen)
-            return LocalizationHelper.GetLocalizedInteractText("Interact/Close", "E");
+            return LocalizationHelper.GetLocalizedText("Interact/Close", "E");
         else
-            return LocalizationHelper.GetLocalizedInteractText("Interact/Open", "E");
+            return LocalizationHelper.GetLocalizedText("Interact/Open", "E");
     }
 
     /// <summary>

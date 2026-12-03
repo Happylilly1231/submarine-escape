@@ -15,11 +15,19 @@ namespace DeepSeaMonsterStates
             owner.monsterGeo.SetActive(false);
             _isDetectingMovement = false;
 
+            // 괴물이 플레이어 바라보도록 회전
+            Vector3 dirToPlayer = owner.underwaterPlayerMove.BasePosition - owner.transform.position; // 스폰 위치에서 플레이어를 향하는 방향 벡터 계산
+            if (dirToPlayer.sqrMagnitude > 0.001f)
+            {
+                Quaternion lookRot = Quaternion.LookRotation(dirToPlayer);
+                owner.transform.rotation = lookRot;
+            }
+
             _seq = DOTween.Sequence();
             _seq.AppendInterval(2f);
             _seq.AppendCallback(() =>
             {
-                owner.heartBeatAudioSource.volume = 0.5f;
+                owner.heartBeatAudioSource.volume = 0.7f;
                 owner.heartBeatAudioSource.Play();
             });
             _seq.Append(owner.heartBeatAudioSource.DOFade(1f, 5f));
@@ -27,7 +35,7 @@ namespace DeepSeaMonsterStates
             {
                 _isDetectingMovement = true;
             });
-            _seq.Append(owner.heartBeatAudioSource.DOFade(0.5f, 3f));
+            _seq.Append(owner.heartBeatAudioSource.DOFade(0.5f, 2.5f));
             _seq.OnComplete(() =>
             {
                 owner.heartBeatAudioSource.Stop();
@@ -61,7 +69,8 @@ namespace DeepSeaMonsterStates
             {
                 _seq.Kill();
             }
-            owner.heartBeatAudioSource.Stop();
+            if (owner.heartBeatAudioSource != null)
+                owner.heartBeatAudioSource.Stop();
         }
     }
 }

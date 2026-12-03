@@ -41,10 +41,10 @@ public class InteractableKeypad : PuzzleController, IInteractable
     public string GetInteractText()
     {
         if (isBroken)
-            return LocalizationHelper.GetLocalizedInteractText("Interact/PermanentFailure");
+            return LocalizationHelper.GetLocalizedText("Interact/PermanentFailure");
 
         if (!_isUnlocked)
-            return LocalizationHelper.GetLocalizedInteractText("Interact/EnterPassword", "E");
+            return LocalizationHelper.GetLocalizedText("Interact/EnterPassword", "E");
 
         return "";
     }

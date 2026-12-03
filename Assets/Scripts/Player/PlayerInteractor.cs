@@ -52,6 +52,8 @@ public class PlayerInteractor : MonoBehaviour
 
         if (PlayerManager.Instance.CheckMonsterTransformation() && PlayerManager.Instance.playerAbility.IsUsingAttackAbility) return; // 능력 있고 괴물인데 차징 중일 때 감지 X
 
+        if (FocusManager.Instance.CurrentFocusState == GameFocusState.InGameUI) return; // 인게임 UI를 보고 있는 중이면 감지 X
+
         DetectObject();
     }
 

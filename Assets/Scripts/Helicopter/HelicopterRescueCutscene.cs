@@ -44,8 +44,19 @@ public class HelicopterRescueCutscene : MonoBehaviour
 
         InputManager.instance.DisableAllInputs(); // 모든 인풋 비활성화
 
+        // 인벤토리 사용 불가능 설정
+        DeepSeaInventoryManager.Instance.SetInventoryUnavailable();
+
         // HUD 비활성화
         DeepSeaUIManager.Instance?.gameObject.SetActive(false);
+
+        // 능력 게임일 때 -> 스탯 UI, 능력 UI 끄기 (더 이상 Stat은 필요 없으므로)
+        if (GameManager.instance.IsAbilityActive)
+        {
+            DeepSeaUIManager.Instance.StatUI.SetActive(false); // 스탯 UI 끄기 (더 이상 Stat은 필요 없으므로)
+            PlayerManager.Instance.playerAbility.AddTransformLock(); // 변신 금지 락
+            PlayerManager.Instance.playerAbility.abilityUI.SetShowAbilityUI(false); // 능력 UI 끄기
+        }
 
         // 카메라 입력 막기
         cameraController.SetInputEnabled(false);
@@ -398,7 +409,7 @@ public class HelicopterRescueCutscene : MonoBehaviour
         if (choicesUI != null)
             choicesUI.SetActive(true);
 
-        FocusManager.Instance.PushFocusState(GameFocusState.DeepSeaUI);
+        FocusManager.Instance.PushFocusState(GameFocusState.InGameUI);
         PlayerManager.Instance.playerInput.actions.FindAction("DeepSea/SlotKeyPress")?.Enable();
     }
 }

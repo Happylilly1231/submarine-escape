@@ -36,19 +36,19 @@ public class Cabinet : InteractableBase
     /// </summary>
     public override string GetInteractText()
     {
-        if (_isOpen) return LocalizationHelper.GetLocalizedInteractText("Interact/Close", "E");
+        if (_isOpen) return LocalizationHelper.GetLocalizedText("Interact/Close", "E");
 
         switch (lockType)
         {
             case CabinetLockType.None:
-                return LocalizationHelper.GetLocalizedInteractText("Interact/Open", "E");
+                return LocalizationHelper.GetLocalizedText("Interact/Open", "E");
             case CabinetLockType.KeyRequired:
                 if (IsRequiredItemSelected())
-                    return LocalizationHelper.GetLocalizedInteractText("Interact/Open", "E");
+                    return LocalizationHelper.GetLocalizedText("Interact/Open", "E");
                 else
-                    return LocalizationHelper.GetLocalizedInteractText("Interact/LockedKeyRequired");
+                    return LocalizationHelper.GetLocalizedText("Interact/LockedKeyRequired");
             case CabinetLockType.Locked:
-                return LocalizationHelper.GetLocalizedInteractText("Interact/Locked");
+                return LocalizationHelper.GetLocalizedText("Interact/Locked");
         }
 
         return "";

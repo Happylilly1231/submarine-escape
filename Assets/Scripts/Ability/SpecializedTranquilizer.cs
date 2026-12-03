@@ -5,6 +5,7 @@ using UnityEngine;
 public class SpecializedTranquilizer : InteractableBase, IAbilityInteractable
 {
     public bool CanDestroy => false;
+    public string OBJECT_KEY => "";
 
     public override bool CanInteractwithSelectedItem(Item item)
     {
@@ -13,7 +14,7 @@ public class SpecializedTranquilizer : InteractableBase, IAbilityInteractable
 
     public override string GetInteractText()
     {
-        if (PlayerManager.Instance.CheckMonsterTransformation()) return "사용 [E]";
+        if (PlayerManager.Instance.CheckMonsterTransformation()) return LocalizationHelper.GetLocalizedText("Action/Item/Use", "E");
         return "";
     }
 

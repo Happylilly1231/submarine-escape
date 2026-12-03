@@ -22,9 +22,9 @@ public class EscapeRoomHydraulicSystemPanel : MonoBehaviour, IInteractable
     public string GetInteractText()
     {
         if (_isBroken)
-            return LocalizationHelper.GetLocalizedInteractText("Interact/EscpaeDoorHydraulicPanelBroken");
+            return LocalizationHelper.GetLocalizedText("Interact/EscpaeDoorHydraulicPanelBroken");
         else
-            return LocalizationHelper.GetLocalizedInteractText("Interact/EscapeDoorHydraulicPanel");
+            return LocalizationHelper.GetLocalizedText("Interact/EscapeDoorHydraulicPanel");
     }
 
     public void Interact()

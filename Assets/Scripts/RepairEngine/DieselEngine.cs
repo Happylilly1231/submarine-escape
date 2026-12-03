@@ -31,9 +31,9 @@ public class DieselEngine : InteractableBase
     #region 상호작용 인터페이스 구현
     public override string GetInteractText()
     {
-        if (IsBrokenWithJumpscare) return LocalizationHelper.GetLocalizedInteractText("Interact/PermanentFailure");
+        if (IsBrokenWithJumpscare) return LocalizationHelper.GetLocalizedText("Interact/PermanentFailure");
         if (IsComplete) return "";
-        if (IsRequiredItemSelected()) return LocalizationHelper.GetLocalizedInteractText("Interact/RepairEngine", "E");
+        if (IsRequiredItemSelected()) return LocalizationHelper.GetLocalizedText("Interact/RepairEngine", "E");
         else return LocalizationHelper.GetLocalizedTextWithParameter("Interact/ItemRequired", _engineController.hammerItem.LocalizedDisplayName);
     }
 

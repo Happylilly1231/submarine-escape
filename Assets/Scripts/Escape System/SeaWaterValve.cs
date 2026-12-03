@@ -53,9 +53,9 @@ public class SeaWaterValve : InteractableBase
     public override string GetInteractText()
     {
         if (!escapeRoomDoor.gameObject.activeSelf)
-            return LocalizationHelper.GetLocalizedInteractText("Interact/DoorBroken");
+            return LocalizationHelper.GetLocalizedText("Interact/DoorBroken");
         if (!_isActivated)
-            return LocalizationHelper.GetLocalizedInteractText("Interact/FloodEscapeRoom", "E"); // 탈출실 물 채우기
+            return LocalizationHelper.GetLocalizedText("Interact/FloodEscapeRoom", "E"); // 탈출실 물 채우기
         else
             return "";
     }

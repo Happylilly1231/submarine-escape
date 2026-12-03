@@ -5,6 +5,7 @@ using UnityEngine;
 public class EmergencyGenerator : InteractableBase, IAbilityInteractable
 {
     public bool CanDestroy => false;
+    public string OBJECT_KEY => "";
 
     [SerializeField] private PowerSwitch powerSwitch;
 
@@ -26,10 +27,10 @@ public class EmergencyGenerator : InteractableBase, IAbilityInteractable
     {
         if (!IsActivated)
         {
-            if (PlayerManager.Instance.CheckMonsterTransformation()) return "작동 [E]";
-            else return "작동시킬 충분한 힘이 없습니다...";
+            if (PlayerManager.Instance.CheckMonsterTransformation()) return LocalizationHelper.GetLocalizedText("Interact/Activate", "E");
+            else return LocalizationHelper.GetLocalizedText("Interact/NotEnoughStrengthToActivate");
         }
-        return "작동 중";
+        return LocalizationHelper.GetLocalizedText("Interact/Activating");
     }
 
     public override void Interact()
