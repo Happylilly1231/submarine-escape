@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.Controls;
 
 public class UnderwaterInput : MonoBehaviour
 {
@@ -63,6 +64,8 @@ public class UnderwaterInput : MonoBehaviour
         _holdGunAction.performed += OnHoldGun;
         _holdGunAction.canceled += OnHoldGun;
         _fireAction.performed += OnFire;
+
+        // InputSystem.onActionChange += OnActionChange;
     }
 
     private void OnDisable()
@@ -80,7 +83,44 @@ public class UnderwaterInput : MonoBehaviour
         _holdGunAction.performed -= OnHoldGun;
         _holdGunAction.canceled -= OnHoldGun;
         _fireAction.performed -= OnFire;
+
+        // InputSystem.onActionChange -= OnActionChange;
     }
+
+    // private void OnActionChange(object obj, InputActionChange change)
+    // {
+    //     if (change == InputActionChange.ActionMapEnabled)
+    //     {
+    //         StartCoroutine(CheckStopAfterFrame());
+    //     }
+    // }
+
+    // private IEnumerator CheckStopAfterFrame()
+    // {
+    //     yield return null;
+
+    //     InputAction activeStopAction = _playerInput.currentActionMap?.FindAction("Stop");
+    //     Debug.Log(_stopAction + " / " + activeStopAction + " / " + (_stopAction == activeStopAction) + " / " + activeStopAction.IsPressed());
+    //     if (activeStopAction != null && IsHardwareButtonPressed(activeStopAction))
+    //     {
+    //         IsStopping = true;
+    //         stopEvent?.Invoke();
+    //         Debug.Log("하드웨어 키 눌림 감지 -> 정지 상태 유지 성공!");
+    //     }
+    // }
+
+    // // 액션에 바인딩된 '실제 키보드/마우스 버튼'이 물리적으로 눌려있는지 확인하는 함수
+    // private bool IsHardwareButtonPressed(InputAction action)
+    // {
+    //     foreach (var control in action.controls)
+    //     {
+    //         if (control is ButtonControl button && button.isPressed)
+    //         {
+    //             return true;
+    //         }
+    //     }
+    //     return false;
+    // }
 
     private void OnHorizontalDodge(InputAction.CallbackContext context)
     {
@@ -98,11 +138,13 @@ public class UnderwaterInput : MonoBehaviour
         {
             IsStopping = true;
             stopEvent?.Invoke();
+            Debug.Log("정지");
         }
         else if (context.canceled)
         {
             IsStopping = false;
             stopCancelEvent?.Invoke();
+            Debug.Log("정지 해제");
         }
     }
 

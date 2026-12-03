@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using DG.Tweening;
 using TMPro;
 using UnityEngine;
+using UnityEngine.Localization;
+using UnityEngine.Localization.Settings;
 using UnityEngine.UI;
 
 /// <summary>
@@ -36,17 +38,36 @@ public class AbilityUI : MonoBehaviour
     [SerializeField] private GameObject attackUnavailableImage;
     [SerializeField] private GameObject transformUnavailableImage;
 
+    [SerializeField] private LocalizedString stablizeSanityKey;
+    [SerializeField] private LocalizedString switchUnavailableKey;
+
     // 쿨타임
     private bool _isCoolDownUIUpdating = false;
     private int _lastDisplayedSeconds = -1; // 쿨타임 텍스트 갱신 최적화용
 
+    private void OnEnable()
+    {
+        // 언어 변경 이벤트 구독
+        LocalizationSettings.SelectedLocaleChanged += OnLanguageChanged;
+    }
+
+    /// <summary>
+    /// 언어가 바뀌면 자동으로 호출되는 콜백
+    /// </summary>
+    private void OnLanguageChanged(Locale newLocale)
+    {
+        UpdateTransformLockReasonText();
+    }
+
+    private void OnDisable()
+    {
+        LocalizationSettings.SelectedLocaleChanged -= OnLanguageChanged;
+    }
+
     private void Start()
     {
-        // 잠수함 씬에서만 -> 능력 UI를 현재 능력 사용 여부에 따라 활성화/비활성화 / 심해 씬 -> 꺼놓기
-        if (SubmarineInGameManager.instance != null)
-            SetShowAbilityUI(GameManager.instance.IsAbilityActive);
-        else
-            SetShowAbilityUI(false);
+        // 능력 UI 꺼놓기
+        SetShowAbilityUI(false);
 
         // 현재 능력 사용 여부에 따라 이 컴포넌트 활성화 여부 결정
         enabled = GameManager.instance.IsAbilityActive; // 능력 사용하지 않으면 이 컴포넌트 비활성화
@@ -65,14 +86,8 @@ public class AbilityUI : MonoBehaviour
         {
             transformLockReasonText = transformLockUI.transform.GetChild(2).GetComponent<TextMeshProUGUI>();
         }
-        if (SubmarineInGameManager.instance != null)
-        {
-            transformLockReasonText.text = "(정신 안정 필요)";
-        }
-        else
-        {
-            transformLockReasonText.text = "(현재 전환 불가)";
-        }
+        UpdateTransformLockReasonText();
+
         transformUI.SetActive(false);
 
         if (abilityInfoUI != null)
@@ -86,6 +101,18 @@ public class AbilityUI : MonoBehaviour
     {
         UpdateAttackCooldownUI(); // 공격 쿨타임 UI 업데이트
         UpdateSkillUnavailableUI(); // 스킬 불가능 UI 업데이트
+    }
+
+    private void UpdateTransformLockReasonText()
+    {
+        if (SubmarineInGameManager.instance != null)
+        {
+            transformLockReasonText.text = stablizeSanityKey.GetLocalizedString();
+        }
+        else
+        {
+            transformLockReasonText.text = switchUnavailableKey.GetLocalizedString();
+        }
     }
 
     public void SetShowAbilityUI(bool isShow)
@@ -169,7 +196,7 @@ public class AbilityUI : MonoBehaviour
     /// </summary>
     public void ShowAbilityInfoUI()
     {
-        FocusManager.Instance.PushFocusState(GameFocusState.Diary);
+        FocusManager.Instance.PushFocusState(GameFocusState.InGameUI);
         SubmarineInGameManager.instance.SetActiveInGameUI(false); // 인게임 UI 끄기
         abilityInfoUI.SetActive(true);
     }

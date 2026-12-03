@@ -26,10 +26,12 @@ namespace DeepSeaMonsterStates
                 {
                     Debug.Log("플레이어 뒤에서 공격!");
                     owner.IsBehindPlayer = true;
-                    currentSpawnOffset.z = -currentSpawnOffset.z;
+                    // currentSpawnOffset.z = -currentSpawnOffset.z;
                 }
             }
-            Vector3 worldOffset = owner.PlayerTransform.rotation * currentSpawnOffset; // 플레이어 로컬 기준 오프셋을 월드 기준 오프셋으로 변환
+            Debug.Log("currentSpawnOffset: " + currentSpawnOffset);
+            Quaternion playerRot = owner.IsBehindPlayer ? owner.PlayerTransform.rotation * owner.underwaterCameraController.HeadTurnYaw : owner.PlayerTransform.rotation;
+            Vector3 worldOffset = playerRot * currentSpawnOffset; // 플레이어 로컬 기준 오프셋을 월드 기준 오프셋으로 변환
             Vector3 spawnPos = owner.underwaterPlayerMove.BasePosition + worldOffset; // 스폰 위치 월드 좌표
             owner.transform.position = spawnPos; // 스폰 위치에 괴물 위치
 
@@ -49,7 +51,7 @@ namespace DeepSeaMonsterStates
             currentSpeed = owner.currentPattern.MoveSpeed;
             if (owner.IsBehindPlayer)
             {
-                currentTargetOffset.z = -currentTargetOffset.z;
+                // currentTargetOffset.z = -currentTargetOffset.z;
                 currentSpeed *= 0.7f; // 조금 느리게
             }
 
@@ -69,7 +71,8 @@ namespace DeepSeaMonsterStates
         public void FixedUpdate(DeepSeaMonsterController owner)
         {
             // 목표 위치를 플레이어의 BasePosition 기준으로 계속 갱신
-            Vector3 worldOffset = owner.PlayerTransform.rotation * currentTargetOffset; // 오프셋을 월드 기준으로 변환
+            Quaternion playerRot = owner.IsBehindPlayer ? owner.PlayerTransform.rotation * owner.underwaterCameraController.HeadTurnYaw : owner.PlayerTransform.rotation;
+            Vector3 worldOffset = playerRot * currentTargetOffset; // 오프셋을 월드 기준으로 변환
             Vector3 targetPos = owner.underwaterPlayerMove.BasePosition + worldOffset; // 플레이어의 BasePosition에 월드 오프셋 더한 것을 목표 위치로 갱신
 
             // 이동 방향과 남은 거리 계산
@@ -126,6 +129,7 @@ namespace DeepSeaMonsterStates
         public void Exit(DeepSeaMonsterController owner)
         {
             owner.currentPattern = null;
+            owner.IsAmbush = false;
 
             if (owner.IsBehindPlayer)
             {
@@ -144,20 +148,77 @@ namespace DeepSeaMonsterStates
         /// </summary>
         private void DecideCurrentAttackPattern(DeepSeaMonsterController monster)
         {
-            if (monster.IsExecutingFinalPattern) // 최종 패턴의 일반 공격일 때 -> 최종 패턴 일반 공격만 있는 풀에서 랜덤 선택
+            // 기습 공격 플래그가 있는데 최종 패턴이 아닐 때 -> 기습 공격
+            if (monster.IsAmbush && !monster.IsExecutingFinalPattern)
             {
-                monster.currentPattern = monster.AllPatternList[Random.Range(0, monster.AllPatternList.Count)];
-            }
-            else
-            {
-                // 현재 패턴 결정
-                if (monster.IsAmbush)
-                    monster.currentPattern = new AmbushAttack(monster);
-                else
-                    monster.currentPattern = monster.AllPatternList[Random.Range(0, monster.AllPatternList.Count)];
+                monster.currentPattern = new AmbushAttack(monster);
+                Debug.Log("현재 공격 패턴: " + monster.currentPattern);
+                return;
             }
 
+            var pool = monster.AllPatternList;
+            if (pool == null || pool.Count == 0) return;
+
+            // 패턴 풀이 1개뿐이면 그대로 선택
+            if (pool.Count == 1)
+            {
+                monster.currentPattern = pool[0];
+                RecordAttackPattern(monster, monster.currentPattern);
+                return;
+            }
+
+            // 2연 제한
+            bool shouldExcludeLast = monster.LastAttackPatternType != null && monster.ConsecutiveAttackCount >= monster.MaxConsecutive; // 이전 공격 제외 여부 검사
+
+            if (shouldExcludeLast) // 이전 공격을 제외해야 하면
+            {
+                // 이전 공격을 풀에서 제외한 후보군을 만들음
+                List<DeepSeaMonsterAttackBase> candidates = new List<DeepSeaMonsterAttackBase>();
+                for (int i = 0; i < pool.Count; i++)
+                {
+                    if (pool[i].GetType() != monster.LastAttackPatternType)
+                    {
+                        candidates.Add(pool[i]);
+                    }
+                }
+
+                // 후보군이 남아있으면 후보군 안에서 랜덤으로 공격 선택
+                monster.currentPattern = (candidates.Count > 0)
+                    ? candidates[Random.Range(0, candidates.Count)]
+                    : pool[Random.Range(0, pool.Count)];
+            }
+            else // 이전 공격을 제외하지 않아도 되면
+            {
+                // 풀에서 랜덤으로 공격 선택
+                monster.currentPattern = pool[Random.Range(0, pool.Count)];
+            }
+
+            // 현재 공격 패턴 기록
+            RecordAttackPattern(monster, monster.currentPattern);
             Debug.Log("현재 공격 패턴: " + monster.currentPattern);
+        }
+
+        /// <summary>
+        /// 현재 나온 공격 패턴 기록
+        /// </summary>
+        /// <param name="monster"></param>
+        /// <param name="pattern"></param>
+        private void RecordAttackPattern(DeepSeaMonsterController monster, DeepSeaMonsterAttackBase pattern)
+        {
+            System.Type currentType = pattern.GetType();
+
+            // 이전 공격 타입과 동일한 공격 타입이 현재 공격으로 설정된 경우
+            if (monster.LastAttackPatternType == currentType)
+            {
+                // 연속 횟수 증가
+                monster.ConsecutiveAttackCount++;
+            }
+            else // 이전과 다른 공격이 나왔으면
+            {
+                // 이전 공격 타입을 현재 공격으로 기록 & 연속 횟수 1로 초기화
+                monster.LastAttackPatternType = currentType;
+                monster.ConsecutiveAttackCount = 1;
+            }
         }
     }
 }

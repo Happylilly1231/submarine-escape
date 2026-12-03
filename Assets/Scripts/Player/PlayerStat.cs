@@ -134,8 +134,8 @@ public class PlayerStat : MonoBehaviour
         }
         UpdateHpSlider();
 
-        // 심해일 때는 대미지 효과, 슬로우 효과 적용 X (심해에서는 대미지 볼륨 따로 있음)
-        if (FocusManager.Instance.CurrentFocusState != GameFocusState.DeepSea)
+        // 심해가 아닐 때만 -> 대미지 효과, 슬로우 효과 적용 (심해에서는 대미지 볼륨 따로 있음)
+        if (DeepSeaUIManager.Instance == null)
         {
             StartCoroutine(DamageEffect());
             StartCoroutine(_playerStatus.SlowEffect());

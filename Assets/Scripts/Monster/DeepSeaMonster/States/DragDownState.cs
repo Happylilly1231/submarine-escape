@@ -68,12 +68,14 @@ namespace DeepSeaMonsterStates
 
         public void Exit(DeepSeaMonsterController owner)
         {
-            owner.underwaterPlayerMove.SetMoveable(true); // 플레이어 이동 가능
+            if (owner.underwaterPlayerMove != null) owner.underwaterPlayerMove.SetMoveable(true); // 플레이어 이동 가능
             if (underwaterCameraController != null) underwaterCameraController.SetInputEnabled(true); // 카메라 조작 가능
 
-            _monster.dragDownUI.SetActive(false); // UI 비활성화
+            if (_monster.dragDownUI != null)
+                _monster.dragDownUI.SetActive(false); // UI 비활성화
 
-            owner.underwaterInput.upwardDashEvent -= OnUpwardDash; // 입력 이벤트 구독 해제
+            if (owner.underwaterInput != null)
+                owner.underwaterInput.upwardDashEvent -= OnUpwardDash; // 입력 이벤트 구독 해제
 
             // 최종 패턴 예약 중 -> 현재 상태가 끝났으므로 최종 패턴 실행
             if (owner.IsFinalPatternPending)

@@ -12,7 +12,9 @@ public class SwallowAttack : DeepSeaMonsterAttackBase
     public override bool CanAttackFromBehind => false;
     public override float DamageAmount => 100f;
 
-    private Sequence _waitSequence;
+    private Sequence _waitSequence = null;
+
+    private bool _isResolved = false; // 결과 결정되었는지 플래그
 
     public SwallowAttack(DeepSeaMonsterController monster) : base(monster)
     {
@@ -20,6 +22,7 @@ public class SwallowAttack : DeepSeaMonsterAttackBase
 
     public override void OnSpawned()
     {
+        _isResolved = false;
         // FocusManager.Instance.PushFocusState(GameFocusState.DeepSeaSwallow);
         // Camera.main.transform.DORotateQuaternion(monster.PlayerTransform.rotation, 0.2f).SetEase(Ease.OutExpo).SetUpdate(true); // 정면 보기
 
@@ -36,8 +39,16 @@ public class SwallowAttack : DeepSeaMonsterAttackBase
 
     public override void OnAnimationAttack()
     {
+        if (_isResolved) return;
+
         monster.animator.speed = 0f;
-        _waitSequence = DOTween.Sequence();
+        monster.vignetteImage.gameObject.SetActive(true);
+        monster.vignetteImage.rectTransform.localScale = new Vector3(6f, 6f, 1f);
+        _waitSequence = DOTween.Sequence().SetUpdate(true);
+        _waitSequence.AppendCallback(() =>
+        {
+            monster.vignetteImage.rectTransform.DOScale(new Vector3(2f, 2f, 1f), 0.7f);
+        });
         _waitSequence.AppendInterval(0.1f);
         _waitSequence.AppendCallback(() => monster.animator.speed = 0.1f);
         _waitSequence.AppendInterval(0.3f);
@@ -45,6 +56,9 @@ public class SwallowAttack : DeepSeaMonsterAttackBase
         _waitSequence.AppendInterval(0.3f);
         _waitSequence.OnComplete(() =>
         {
+            if (_isResolved) return;
+            _isResolved = true;
+
             monster.audioSource.volume = 0f;
             monster.StartCoroutine(monster.GameOverSequenceCoroutine());
         });
@@ -57,7 +71,18 @@ public class SwallowAttack : DeepSeaMonsterAttackBase
 
     public override void OnAttackMiss()
     {
-        _waitSequence?.Kill();
+        if (_isResolved) return;
+        _isResolved = true;
+
+        if (_waitSequence != null)
+        {
+            _waitSequence?.Kill();
+            monster.vignetteImage.rectTransform.DOKill();
+            _waitSequence = null;
+            monster.vignetteImage.rectTransform.localScale = new Vector3(6f, 6f, 1f);
+        }
+        monster.vignetteImage.gameObject.SetActive(false);
+
         monster.animator.speed = 1f;
         float currentTimeScale = Time.timeScale;
         Time.timeScale = 0.05f;

@@ -24,7 +24,6 @@ namespace DeepSeaMonsterStates
         private float _maxLightIntensity = 1.2f; // 가장 밝을 때 밝기 (은은한 발광)
         private float _originalLightIntensity;   // 은신 종료 후 복구할 원래 밝기
 
-        private bool _isWaitingForPlayerAtCenter = false;
         private Coroutine _waitCoroutine = null;
 
         private DeepSeaMonsterController _monster;
@@ -33,6 +32,7 @@ namespace DeepSeaMonsterStates
         {
             _monster = owner;
             owner.monsterGeo.SetActive(false);
+            owner.animator.SetTrigger("Swim");
 
             // 발광 라이트는 켜두고 원래 밝기 저장
             if (owner.monsterLight != null)
@@ -54,7 +54,6 @@ namespace DeepSeaMonsterStates
             _direction = UnityEngine.Random.value > 0.5f ? 1 : -1;
             _dirChangeTimer = UnityEngine.Random.Range(1.5f, 3.0f);
             _cooldownTimer = 0f;
-            _isWaitingForPlayerAtCenter = false;
 
             // 이동 소리 재생
             owner.audioSource.clip = owner.moveSound;
@@ -111,7 +110,19 @@ namespace DeepSeaMonsterStates
 
             Vector3 targetPos = owner.underwaterPlayerMove.BasePosition + offset;
 
-            Vector3 nextPos = Vector3.MoveTowards(owner.Rb.position, targetPos, _moveFollowSpeed * Time.fixedDeltaTime);
+            // 1. 이동 전 현재 위치 저장
+            Vector3 currentPos = owner.Rb.position;
+            Vector3 nextPos = Vector3.MoveTowards(currentPos, targetPos, _moveFollowSpeed * Time.fixedDeltaTime);
+
+            // 2. 진행 방향(유영 방향)으로 부드럽게 회전 추가!
+            Vector3 moveDir = nextPos - currentPos;
+            if (moveDir.sqrMagnitude > 0.0001f)
+            {
+                Quaternion targetRot = Quaternion.LookRotation(moveDir.normalized);
+                owner.Rb.MoveRotation(Quaternion.Slerp(owner.Rb.rotation, targetRot, 5f * Time.fixedDeltaTime));
+            }
+
+            // 3. 위치 이동
             owner.Rb.MovePosition(nextPos);
         }
 
@@ -127,12 +138,14 @@ namespace DeepSeaMonsterStates
             if (owner.monsterLight != null)
             {
                 owner.monsterLight.intensity = _originalLightIntensity;
+
+                if (owner.IsExecutingFinalPattern)
+                    owner.monsterLight.enabled = true;
             }
 
-            if (owner.IsExecutingFinalPattern)
-                owner.monsterLight.enabled = true;
-
             owner.audioSource.Stop(); // 이동 소리 정지
+
+            owner.animator.ResetTrigger("Swim");
         }
 
         /// <summary>
@@ -164,11 +177,26 @@ namespace DeepSeaMonsterStates
                 return;
             }
 
-            bool isAmbushReady = UnityEngine.Random.value <= 0.3f;
-            if (isAmbushReady)
-                _monster.ChangeState(new AmbushReadyState());
-            else
+            // 기습 공격은 직전에 나왔으면 하지 않음
+            if (_monster.isLastAmbushReady)
+            {
+                _monster.isLastAmbushReady = false;
                 _monster.ChangeState(new AttackState());
+            }
+            else
+            {
+                bool isAmbushReady = UnityEngine.Random.value <= 0.3f; // 기습 공격 가능하면 0.3 확률로 결정됨
+                if (isAmbushReady)
+                {
+                    _monster.isLastAmbushReady = true;
+                    _monster.ChangeState(new AmbushReadyState());
+                }
+                else
+                {
+                    _monster.isLastAmbushReady = false;
+                    _monster.ChangeState(new AttackState());
+                }
+            }
         }
     }
 }

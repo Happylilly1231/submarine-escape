@@ -122,7 +122,9 @@ public class PlayerAbility : MonoBehaviour
             PlayerManager.Instance.playerStat.InitSanityInDeepSea(); // 정신 안정 상태로 시작 (최대 수치에서)
             AddTransformLock(); // 변신 막기
 
-            // 심해 씬에서 아직 조작이 바뀌기 전이라서 미리 개선된 조작에서도 괴물 카메라 위치로 할당
+            // 심해 씬에서 아직 조작이 바뀌기 전이라서 
+            // 미리 개선된 조작에서도 괴물 애니메이터로 변경, 괴물 카메라 위치로 할당
+            FindAnyObjectByType<UnderwaterPlayerMove>().SetAnimator(monsterAnimator);
             FindAnyObjectByType<UnderwaterCameraController>().SetCameraPos(monsterCameraPos);
 
             // 공격 잘 맞도록 수치 변경
@@ -282,7 +284,6 @@ public class PlayerAbility : MonoBehaviour
 
         // 애니메이터 설정
         _playerMoveBase.SetAnimator(monsterAnimator);
-        _playerMoveBase.animator = monsterAnimator;
 
         PlayerManager.Instance.playerCameraControllerBase.SetCameraPos(monsterCameraPos); // 카메라 위치 설정
         PlayerManager.Instance.playerStat.SetMonsterStatUI(true); // 괴물 스탯 UI로 변경
@@ -319,7 +320,6 @@ public class PlayerAbility : MonoBehaviour
 
         // 애니메이터 설정
         _playerMoveBase.SetAnimator(playerAnimator);
-        _playerMoveBase.animator = playerAnimator;
         if (SubmarineInGameManager.instance != null)
         {
             _playerMoveBase.animator.SetLayerWeight(1, 0f); // 인트로 레이어 끄기
@@ -417,9 +417,15 @@ public class PlayerAbility : MonoBehaviour
         }
 
         if (currentDestroyObj == null)
-            abilityUI.UpdateChargingActionText("공격 차징 중");
+        {
+            string attackText = LocalizationHelper.GetLocalizedText("Ability/ChargingAttack");
+            abilityUI.UpdateChargingActionText(attackText);
+        }
         else
-            abilityUI.UpdateChargingActionText($"[ {currentDestroyObjName} ] 파괴 차징 중");
+        {
+            string destroyText = LocalizationHelper.GetLocalizedTextWithParameter("Ability/ChargingDestroy", currentDestroyObjName);
+            abilityUI.UpdateChargingActionText(destroyText);
+        }
 
         // 기존 FOV 연출이 있다면 종료하고 초기화
         _fovTween?.Kill();
@@ -537,10 +543,11 @@ public class PlayerAbility : MonoBehaviour
         // 카메라 위치를 공격 시 카메라 위치로 설정 (좀 더 앞)
         PlayerManager.Instance.playerCameraControllerBase.SetCameraPos(monsterAttackCameraPos);
 
-        // 잠수함 내부 -> 카메라 아래 보도록 회전 (타격감을 위해)
-        PlayerCameraController playerCameraController = PlayerManager.Instance.playerCameraController;
         float originalXRotation = 0f;
         float originalPlayerYAngle = 0f;
+
+        // 잠수함 내부 -> 카메라 아래 보도록 회전 (타격감을 위해)
+        PlayerCameraController playerCameraController = PlayerManager.Instance.playerCameraController;
         if (playerCameraController != null)
         {
             originalXRotation = playerCameraController.xRotation;
@@ -621,16 +628,24 @@ public class PlayerAbility : MonoBehaviour
             }
         }
 
-        // 고개 들도록 카메라 회전 
-        yield return new WaitForSeconds(1f);
-        if (playerCameraController != null) playerCameraController.RotateToYAngle(originalPlayerYAngle, 1f, originalXRotation, Ease.InQuad);
-        yield return new WaitForSeconds(1f);
+        if (playerCameraController != null)
+        {
+            // 고개 들도록 카메라 회전 
+            yield return new WaitForSeconds(1f);
+            if (playerCameraController != null) playerCameraController.RotateToYAngle(originalPlayerYAngle, 1f, originalXRotation, Ease.InQuad);
+            yield return new WaitForSeconds(1f);
+        }
 
         // 초기화
         IsUsingAttackAbility = false; // 공격 능력 사용 중 아님으로 설정
         RemoveTransformLock(); // 변신 금지 해제
-        PlayerManager.Instance.playerMoveBase.SetMoveable(true); // 플레이어 이동 가능
-        PlayerManager.Instance.playerCameraControllerBase.SetInputEnabled(true); // 플레이어 카메라 조작 가능
+
+        // 본씬이거나 최종 패턴 실행 중이 아닐 때만 -> 조작 금지 해제
+        if (SubmarineInGameManager.instance != null || (_deepSeaMonsterController != null && !_deepSeaMonsterController.IsExecutingFinalPattern))
+        {
+            PlayerManager.Instance.playerMoveBase.SetMoveable(true); // 플레이어 이동 가능
+            PlayerManager.Instance.playerCameraControllerBase.SetInputEnabled(true); // 플레이어 카메라 조작 가능
+        }
         if (PlayerManager.Instance.playerInteractor != null)
             PlayerManager.Instance.playerInteractor.SetActiveInteractorUI(true); // 상호작용 UI 활성화
 

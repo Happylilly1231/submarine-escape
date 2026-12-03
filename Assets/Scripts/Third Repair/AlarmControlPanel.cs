@@ -10,6 +10,7 @@ using UnityEngine.UI;
 public class AlarmControlPanel : PuzzleController, IInteractable, IAbilityInteractable
 {
     public bool CanDestroy => true;
+    public string OBJECT_KEY => "Object/AlarmControlPanel";
 
     protected override bool IsHoverRequired => false;
 
@@ -79,12 +80,15 @@ public class AlarmControlPanel : PuzzleController, IInteractable, IAbilityIntera
 
     public string GetInteractText()
     {
-        if (PlayerManager.Instance.CheckMonsterTransformation()) return "파괴 가능: 경보 관리 시스템 패널";
+        if (PlayerManager.Instance.CheckMonsterTransformation())
+        {
+            return LocalizationHelper.GetLocalizedTextWithParameter("Interact/Destructible", LocalizationHelper.GetLocalizedText(OBJECT_KEY));
+        }
 
         if (!LightingManager.instance.IsPowerOn) // 전력 없을 때 -> 전력 필요
-            return LocalizationHelper.GetLocalizedInteractText("Interact/PowerRestorationRequired");
+            return LocalizationHelper.GetLocalizedText("Interact/PowerRestorationRequired");
 
-        return LocalizationHelper.GetLocalizedInteractText("Interact/AccessAlarmControlPanel", "E");
+        return LocalizationHelper.GetLocalizedText("Interact/AccessAlarmControlPanel", "E");
     }
 
     public void Interact()
@@ -104,7 +108,7 @@ public class AlarmControlPanel : PuzzleController, IInteractable, IAbilityIntera
 
     public void InteractWithAbility()
     {
-        PlayerManager.Instance.playerAbility.TryDestroy(gameObject, "경보 관리 시스템 패널");
+        PlayerManager.Instance.playerAbility.TryDestroy(gameObject, LocalizationHelper.GetLocalizedText(OBJECT_KEY));
         SubmarineInGameManager.instance.CanAlert = false; // 이제 어떤 상황에서도 경보 울리지 않도록 변경
     }
 

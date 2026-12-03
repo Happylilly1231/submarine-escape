@@ -14,7 +14,7 @@ public enum GameFocusState
     Diary,           // 다이어리 포커스
     UIScene,        // UI만 있고, 플레이어 없는 씬 - EndingScene 전용 포커스
     DeepSea,        // 심해 전용
-    DeepSeaUI,      // 심해 UI 전용
+    InGameUI,      // 심해 UI 전용 -> 인게임에서 UI를 봐야될 때 사용하는 걸로 변경 (메뉴 보기 가능)
     DeepSeaControlAim, // 심해 에임 조작
     DeepSeaSwallow, // 심해 괴물한테 삼켜질 때
 }
@@ -216,9 +216,11 @@ public class FocusManager : MonoBehaviour
                 PlayerManager.Instance.SetPlayerCanMoveAndCameraEnable(true); // 플레이어 이동/회전 가능
                 GameManager.instance.SetCursorVisible(false); // 커서 안 보이게
                 break;
-            case GameFocusState.DeepSeaUI: // 심해 ui
+            case GameFocusState.InGameUI: // 심해 ui
                 PlayerManager.Instance.SetPlayerCanMoveAndCameraEnable(false); // 플레이어 이동/회전 불가능
                 GameManager.instance.SetCursorVisible(true); // 커서 보이게
+                if (SubmarineInGameManager.instance != null) // 본씬일 때는 
+                    SetCenterUIActive(false); // 가운데 UI 요소 끄기
                 break;
             case GameFocusState.DeepSeaControlAim:
                 // PlayerManager.Instance.playerMoveBase.SetMoveable(false);
@@ -244,6 +246,9 @@ public class FocusManager : MonoBehaviour
     /// <param name="oldState">이전 상태</param>
     private void HandleInput(GameFocusState oldState)
     {
+        // 만약 심해 조준 모드였으면 -> 인풋 복구 필요 X
+        if (oldState == GameFocusState.DeepSeaControlAim) return;
+
         switch (CurrentFocusState)
         {
             case GameFocusState.None:
@@ -302,14 +307,18 @@ public class FocusManager : MonoBehaviour
                 InputManager.instance.SwitchActionMapWithPermanent("DeepSea"); // 심해 전용 액션 맵으로 변환
                 break;
 
-            case GameFocusState.DeepSeaUI:
+            case GameFocusState.InGameUI:
                 InputManager.instance.DisableAllInputs(); // 모든 인풋 비활성화
+                // ESC키는 활성화하여 메뉴 볼 수 있게 함
+                if (PlayerManager.Instance.playerMoveBase is DeepSeaPlayerMove or UnderwaterPlayerMove)
+                    PlayerManager.Instance.playerInput.actions["DeepSea_ToggleMenu"].Enable(); // ESC 메뉴 토글 액션 활성화
+                else
+                {
+                    PlayerManager.Instance.playerInput.actions["ToggleMenu"].Enable(); // ESC 메뉴 토글 액션 활성화
+                }
                 break;
 
             case GameFocusState.DeepSeaControlAim:
-                // InputManager.instance.DisableAllInputs(); // 모든 인풋 비활성화
-                // PlayerManager.Instance.playerInput.actions["HoldGun"].Enable();
-                // PlayerManager.Instance.playerInput.actions["Fire"].Enable();
                 break;
 
             case GameFocusState.DeepSeaSwallow:

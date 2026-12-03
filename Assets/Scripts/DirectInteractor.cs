@@ -11,6 +11,7 @@ public class DirectInteractor : MonoBehaviour
 
     private RaycastHit _sphereCastHit; // SphereCast로 감지된 오브젝트 정보
     private IInteractable _currentFurniture; // 현재 감지된 가구
+    public IInteractable CurrentFurniture => _currentFurniture;
 
     void Update()
     {

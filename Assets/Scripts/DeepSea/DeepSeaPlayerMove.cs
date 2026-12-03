@@ -164,8 +164,11 @@ public class DeepSeaPlayerMove : PlayerMoveBase
         }
         else // 능력 사용 게임일 때
         {
-            // 정신력 업데이트
-            PlayerManager.Instance.playerStat.UpdateSanityInDeapSea(_underwaterPlayerStat.SurvivalTime);
+            if (!_underwaterPlayerStat.IsSurvivalUpdateStopped) // 생존 스탯 업데이트 중단 상태가 아닐 때만
+            {
+                // 정신력 업데이트
+                PlayerManager.Instance.playerStat.UpdateSanityInDeapSea(_underwaterPlayerStat.SurvivalTime);
+            }
         }
 
         // 생존 경고 상태 전달

@@ -35,7 +35,7 @@ public class TorpedoTubeScrew : MonoBehaviour, IInteractable
 
         // 조이지 않았으면 - 드라이버가 선택되어있을 때 -> 나사 조이기 / 선택 안됨 -> 드라이버 필요 메시지
         if (IsDriverSelected())
-            return LocalizationHelper.GetLocalizedInteractText("Interact/TightenScrew", "E");
+            return LocalizationHelper.GetLocalizedText("Interact/TightenScrew", "E");
         else
             return LocalizationHelper.GetLocalizedTextWithParameter("Interact/ItemRequired", driverItem.LocalizedDisplayName);
     }

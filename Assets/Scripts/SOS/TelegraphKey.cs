@@ -105,12 +105,12 @@ public class TelegraphKey : PuzzleController, IInteractable
 
     public string GetInteractText()
     {
-        if (IsBrokenWithJumpscare) return LocalizationHelper.GetLocalizedInteractText("Interact/PermanentFailure");
+        if (IsBrokenWithJumpscare) return LocalizationHelper.GetLocalizedText("Interact/PermanentFailure");
 
         if (!LightingManager.instance.IsPowerOn) // 전력 없을 때 -> 전력 필요
-            return LocalizationHelper.GetLocalizedInteractText("Interact/PowerRestorationRequired");
+            return LocalizationHelper.GetLocalizedText("Interact/PowerRestorationRequired");
 
-        return LocalizationHelper.GetLocalizedInteractText("Interact/UseMorseRadio", "E");
+        return LocalizationHelper.GetLocalizedText("Interact/UseMorseRadio", "E");
     }
 
     public void Interact()

@@ -17,6 +17,7 @@ namespace DeepSeaMonsterStates
             _monster = owner;
             owner.monsterGeo.SetActive(false); // 괴물 외형 비활성화
             owner.currentPattern = new SwallowAttack(owner); // 현재 공격을 삼키기 공격으로 설정
+            owner.currentPattern.OnSpawned(); // 삼키기 공격의 초기화 로직 실행
 
             PlaySwallowAttackSequence();
         }
@@ -47,8 +48,8 @@ namespace DeepSeaMonsterStates
             // 게임 시간 정지 연출 포커스 (입력 불가)
             FocusManager.Instance.PushFocusState(GameFocusState.GameTimePauseSequence);
 
-            // 큰 공격 소리 재생
-            _monster.audioSource.PlayOneShot(_monster.bigAttackSound);
+            // // 큰 공격 소리 재생
+            // _monster.audioSource.PlayOneShot(_monster.bigAttackSound);
 
             // 연출 시작
             _spawnSequence = DOTween.Sequence().SetLink(_monster.gameObject);
@@ -56,7 +57,9 @@ namespace DeepSeaMonsterStates
             // 카메라 정면 보기 (뒤돌기 상태였으면 종료)
             _spawnSequence.AppendCallback(() =>
             {
-                _monster.underwaterCameraController.ResetToFrontView(true);
+                // _monster.underwaterCameraController.ResetToFrontView(true);
+                _monster.underwaterCameraController.SnapToFrontImmediate();
+                Debug.Log("???: " + Camera.main.transform.position);
             });
             _spawnSequence.AppendInterval(0.5f); // 정면 보는 회전 시간. 정면 이미 보고 있었으면 조금 기다림
 
@@ -81,9 +84,9 @@ namespace DeepSeaMonsterStates
                 {
                     // 에너지 건 삼키기 상태일 때의 빠른 충전 상태로 전환, 약점 2개 생성 (괴물 입 벌릴 때 드러남)
                     // -> 딱 들면 바로 0부터 완전히 빠르게 채워지는 걸 볼 수 있음
-                    _monster.energyGunController.BeginSwallowWeakPoints();
+                    _monster.energyGunController.BeginSwallowMode();
                 });
-                _spawnSequence.AppendInterval(2.3f); // 게이지 확인 후 내려놓을 때까지 기다림
+                _spawnSequence.AppendInterval(1.8f); // 게이지 확인 후 내려놓을 때까지 기다림
             }
             // else
             // {
@@ -110,14 +113,15 @@ namespace DeepSeaMonsterStates
                     _monster.Rb.MoveRotation(lookRot);
                 }
 
+                Debug.Log("???: " + Camera.main.transform.position + " / " + _monster.transform.position.y);
                 _monster.Rb.DOMove(Camera.main.transform.TransformPoint(new Vector3(0f, 0f, 10f)), 0.5f).SetEase(Ease.InCubic);
             });
             _spawnSequence.AppendInterval(0.5f);
 
-            // 약화 전부 완료했을 때 or 능력 게임일 때 -> 본격적인 삼키기(느리게) 시작, 반격 가능 / 약화 미완료 시 -> 그대로 죽고 게임 오버
+            // 약화 전부 완료했을 때 -> 본격적인 삼키기(느리게) 시작, 반격 가능 / 약화 미완료 시 -> 그대로 죽고 게임 오버
             _spawnSequence.OnComplete(() =>
             {
-                if (_monster.IsWeakenFully || GameManager.instance.IsAbilityActive)
+                if (_monster.IsWeakenFully)
                 {
                     FocusManager.Instance.PopFocusState(); // 게임 시간 정지 연출 포커스 해제
                     FocusManager.Instance.PushFocusState(GameFocusState.DeepSeaSwallow); // 삼키기 포커스
@@ -125,6 +129,18 @@ namespace DeepSeaMonsterStates
                     if (!GameManager.instance.IsAbilityActive)
                         _monster.energyGunController.IsMouseOpen = true; // 입 이제 열린 걸로 설정
                 }
+                else
+                {
+                    // UI 끄기
+                    DeepSeaUIManager.Instance?.gameObject.SetActive(false); // 헬멧 UI 끄기
+                    if (GameManager.instance.IsAbilityActive) // 능력 게임일 때 -> 스탯 UI, 능력 UI 끄기
+                    {
+                        DeepSeaUIManager.Instance.StatUI.SetActive(false); // 스탯 UI 끄기
+                        PlayerManager.Instance.playerAbility.abilityUI.SetShowAbilityUI(false); // 능력 UI 끄기
+                    }
+                }
+
+                Debug.Log("!!!: " + Camera.main.transform.position + " / " + _monster.transform.position.y);
 
                 // 애니메이션 재생
                 _monster.animator.SetTrigger("SwallowAttack");

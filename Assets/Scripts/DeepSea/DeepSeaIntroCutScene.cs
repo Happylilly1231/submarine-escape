@@ -39,6 +39,7 @@ public class DeepSeaIntroCutScene : MonoBehaviour
 
     private void Start()
     {
+        // SkipCutScene(); // 테스트용 스킵
         StartCutScene();
     }
 
@@ -446,6 +447,29 @@ public class DeepSeaIntroCutScene : MonoBehaviour
         Debug.Log("심해 인트로 컷씬 종료");
 
         DeepSeaUIManager.Instance.SetDeepSeaGuide();
-        FocusManager.Instance.PushFocusState(GameFocusState.DeepSeaUI);
+        FocusManager.Instance.PushFocusState(GameFocusState.InGameUI);
+    }
+
+    /// <summary>
+    /// 컷씬 스킵
+    /// </summary>
+    public void SkipCutScene()
+    {
+        audioSource.Stop();
+
+        player.position = playerMovePoint.position;
+        Vector3 dir = playerMovePoint.position - player.position;
+        dir.y = 0f;
+        if (dir.sqrMagnitude > 0.001f)
+        {
+            player.rotation = Quaternion.LookRotation(dir);
+        }
+
+        submarine.position = submarineFallPoint.position;
+        submarine.gameObject.SetActive(false);
+
+        IsCutScene = false;
+        cameraController.EndCutScene();
+        EndCutScene();
     }
 }

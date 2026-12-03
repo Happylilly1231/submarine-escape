@@ -21,6 +21,7 @@ public class UnderwaterCameraController : PlayerCameraControllerBase
     [SerializeField] private Vector3 headLookBackOffset = new Vector3(0.1f, 0.1f, -0.25f); // 뒤 볼 때 카메라 위치 오프셋
     private Vector3 headLookBackMutationOffset = new Vector3(0.1f, 0.1f, -0.7f); // 괴물화 시 뒤 볼 때 카메라 위치 오프셋
     [SerializeField] private Quaternion headTurnYaw = Quaternion.Euler(0f, 160f, 0f);
+    public Quaternion HeadTurnYaw => headTurnYaw;
     [SerializeField] private Quaternion headTiltOffset = Quaternion.Euler(10f, 0f, 6f);
 
     [Header("조명")]
@@ -67,17 +68,31 @@ public class UnderwaterCameraController : PlayerCameraControllerBase
         enabled = false;
     }
 
+    private void StopLookEffect()
+    {
+        if (_lookEffectTween != null)
+        {
+            _lookEffectTween.Kill();
+            _lookEffectTween = null;
+        }
+
+        _isPlayingLookEffect = false;
+        _effectLocalPosition = Vector3.zero;
+    }
+
     public override void SetInputEnabled(bool isEnabled)
     {
         if (isEnabled) // 조작 활성화
         {
-            // 만약 연출을 보는 중이었다면 -> 연출 강제 종료
-            if (_isPlayingLookEffect)
-            {
-                _lookEffectTween?.Kill();
-                _isPlayingLookEffect = false;
-                _effectLocalPosition = Vector3.zero;
-            }
+            StopLookEffect();
+
+            // // 만약 연출을 보는 중이었다면 -> 연출 강제 종료
+            // if (_isPlayingLookEffect)
+            // {
+            //     _lookEffectTween?.Kill();
+            //     _isPlayingLookEffect = false;
+            //     _effectLocalPosition = Vector3.zero;
+            // }
 
             // 조작 불가 상태였었다면 -> 현재 회전 각도 동기화
             if (!_canControlInput)
@@ -104,6 +119,10 @@ public class UnderwaterCameraController : PlayerCameraControllerBase
         float sensitivity = GameManager.instance.MouseSensitivity;
         _mouseX = underwaterInput.LookInput.x * sensitivity;
         _mouseY = underwaterInput.LookInput.y * sensitivity;
+
+        // 괴물이 아닐 때만(능력 사용 안 할 때) -> 손 리그 타겟 업데이트
+        if (!GameManager.instance.IsAbilityActive && IsTurningHead)
+            DeepSeaInventoryManager.Instance.UpdatePlayerHandTarget(IsTurningHead);
     }
 
     private void LateUpdate()
@@ -122,11 +141,11 @@ public class UnderwaterCameraController : PlayerCameraControllerBase
         if (_canControlInput) // 조작 활성화 시
         {
             // 회전 값 누적
-            _yaw += _mouseX;
+            // _yaw += _mouseX;
             _pitch -= _mouseY;
 
             // 범위에 맞게 조정
-            _yaw = Mathf.Clamp(_yaw, minYaw, maxYaw);
+            // _yaw = Mathf.Clamp(_yaw, minYaw, maxYaw);
             float currentMaxPitch = IsLookingBack ? lookBackMaxPitch : maxPitch;
             _pitch = Mathf.Clamp(_pitch, minPitch, currentMaxPitch);
 
@@ -154,8 +173,8 @@ public class UnderwaterCameraController : PlayerCameraControllerBase
         //     DeepSeaInventoryManager.Instance.UpdatePlayerHandTarget();
 
         // 괴물이 아닐 때만(능력 사용 안 할 때) -> 손 리그 타겟 업데이트
-        if (!GameManager.instance.IsAbilityActive)
-            DeepSeaInventoryManager.Instance.UpdatePlayerHandTarget();
+        if (!GameManager.instance.IsAbilityActive && !IsTurningHead)
+            DeepSeaInventoryManager.Instance.UpdatePlayerHandTarget(IsLookingBack);
     }
 
     #region 뒤/정면 보기 (Q키)
@@ -182,6 +201,7 @@ public class UnderwaterCameraController : PlayerCameraControllerBase
         IsLookingBack = true;
         SetInputEnabled(false);
         _yaw = 0f;
+        // DeepSeaInventoryManager.Instance.UnselectSlot();
 
         _pitch = Mathf.Clamp(_pitch, minPitch, lookBackMaxPitch);
         Quaternion mouseRot = Quaternion.Euler(_pitch, 0f, 0f);
@@ -254,6 +274,7 @@ public class UnderwaterCameraController : PlayerCameraControllerBase
         bool originalInputEnabled = _canControlInput;
         SetInputEnabled(false);
         _yaw = 0f;
+        // DeepSeaInventoryManager.Instance.UnselectSlot();
 
         if (resetPitch)
         {
@@ -298,12 +319,13 @@ public class UnderwaterCameraController : PlayerCameraControllerBase
 
         // 유니티에 맞게 -180 ~ 180으로 변환
         _pitch = (euler.x > 180f) ? euler.x - 360f : euler.x;
-        _yaw = (euler.y > 180f) ? euler.y - 360f : euler.y;
+        // _yaw = (euler.y > 180f) ? euler.y - 360f : euler.y;
+        _yaw = 0f;
 
         // 범위에 맞게 조정
         float currentMaxPitch = IsLookingBack ? lookBackMaxPitch : maxPitch;
         _pitch = Mathf.Clamp(_pitch, minPitch, currentMaxPitch);
-        _yaw = Mathf.Clamp(_yaw, minYaw, maxYaw);
+        // _yaw = Mathf.Clamp(_yaw, minYaw, maxYaw);
 
         // LateUpdate의 Slerp가 튀지 않도록 현재 로컬 회전값도 일치시킴 (Z축 롤 제거)
         _currentLocalRotation = Quaternion.Euler(_pitch, _yaw, 0f);
@@ -316,6 +338,11 @@ public class UnderwaterCameraController : PlayerCameraControllerBase
     /// <param name="duration">시간</param>
     public void LookDown(float downAngle = 60f, float duration = 0.5f)
     {
+        if (IsLookingBack || IsTurningHead)
+        {
+            SnapToFrontImmediate();
+        }
+
         // 입력 잠금
         if (_canControlInput)
             SetInputEnabled(false);
@@ -330,14 +357,54 @@ public class UnderwaterCameraController : PlayerCameraControllerBase
         transform.DORotateQuaternion(targetWorldRotation, duration).SetEase(Ease.OutQuad);
     }
 
+    /// <summary>
+    /// 트윈 없이 즉시 정면 기준 상태/위치로 복귀
+    /// </summary>
+    public void SnapToFrontImmediate()
+    {
+        _lookSequence?.Kill();
+        _lookSequence = null;
+
+        if (_lookEffectTween != null)
+        {
+            _lookEffectTween.Kill();
+            _lookEffectTween = null;
+        }
+
+        transform.DOKill();
+
+        _isPlayingLookEffect = false;
+        _effectLocalPosition = Vector3.zero;
+        _effectLocalRotation = Quaternion.identity;
+
+        IsTurningHead = false;
+        IsLookingBack = false;
+
+        _pitch = 0f;
+        _yaw = 0f;
+        _currentLocalRotation = Quaternion.identity;
+
+        if (cameraPos != null)
+        {
+            transform.position = cameraPos.position;
+            transform.rotation = cameraPos.rotation;
+        }
+
+        if (DeepSeaUIManager.Instance != null)
+        {
+            DeepSeaUIManager.Instance.SetActiveBackViewUI(false);
+        }
+    }
+
     public void PlayActionLook(float targetPitch, float targetYaw, float outDuration, float holdDuration, float returnDuration)
     {
         IsTurningHead = false;
         transform.DOKill();
+        StopLookEffect();
 
         _isPlayingLookEffect = true;
         SetInputEnabled(false);
-        _lookEffectTween?.Kill();
+        // _lookEffectTween?.Kill();
 
         _effectLocalRotation = Quaternion.Inverse(cameraPos.rotation) * transform.rotation;
         _effectLocalPosition = Vector3.zero;
@@ -361,6 +428,12 @@ public class UnderwaterCameraController : PlayerCameraControllerBase
         {
             _effectLocalRotation = baseLocalRot;
             _isPlayingLookEffect = false;
+
+            if (!IsLookingBack)
+            {
+                _currentLocalRotation = Quaternion.Euler(_pitch, 0f, 0f);
+            }
+
             SetInputEnabled(true); // 이제 IsLookingBack 상태와 실제 회전 각도가 100% 일치함!
         });
 
