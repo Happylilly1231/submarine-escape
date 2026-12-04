@@ -108,5 +108,6 @@ public enum ESavePointType
     TorpedoFirstLaunch, // 어뢰 1차 발사
     TorpedoSecondLaunch, // 어뢰 2차 발사
     TorpedoThirdLaunch, // 어뢰 3차 발사
-    CureInjected // 치료제 투여
+    CureInjected, // 치료제 투여
+    Escape, // 잠수함 탈출
 }

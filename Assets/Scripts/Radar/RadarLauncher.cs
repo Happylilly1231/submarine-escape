@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using System;
 
 public enum FireMode { Real, Animation } // 발사 모드 - 실제 / 애니메이션
 public enum ExplosionTarget { DeepSeaMonster, Submarine2 } // 폭발 타겟 - 심해 괴물, 다른 잠수함
@@ -268,6 +269,16 @@ public class RadarLauncher : MonoBehaviour
     /// </summary>
     private void HitMonster()
     {
+        // 어뢰 발사 횟수에 따른 세이브 포인트 저장
+        ESavePointType savePointType = _radarController.CurrentTorpedoIndex switch
+        {
+            1 => ESavePointType.TorpedoFirstLaunch,
+            2 => ESavePointType.TorpedoSecondLaunch,
+            3 => ESavePointType.TorpedoThirdLaunch,
+            _ => throw new ArgumentOutOfRangeException()
+        };
+        SavePointManager.Instance.UpdateSavePoint(savePointType, GameTime.Instance.TimeSinceStart);
+
         SubmarineInGameManager.instance.DeepSeaMonsterController.OnTorpedoHit(); // 심해 괴물 어뢰 맞았을 때 함수 호출
         SubmarineInGameManager.instance.IsFireSuccess = true;
         _radarController.MonsterAudioSource.Stop();

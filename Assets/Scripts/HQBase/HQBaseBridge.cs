@@ -12,7 +12,7 @@ public enum HQArrivalChoice
 public class HQBaseBridge : MonoBehaviour
 {
     public static HQBaseBridge Instance { get; private set; }
-    public HQArrivalChoice ArrivalChoice { get; private set; } = HQArrivalChoice.None;
+    public HQArrivalChoice ArrivalChoice { get; private set; } = HQArrivalChoice.WaitForTiming; // 기본값은 '타이밍을 기다린다'로 설정
 
     /// <summary>
     /// '타이밍을 기다린다'를 선택해 본부 복도 이동 중 폭탄 QTE가 떠야 하는지 여부

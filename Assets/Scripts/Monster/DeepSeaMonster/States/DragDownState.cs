@@ -95,7 +95,7 @@ namespace DeepSeaMonsterStates
         public void OnPlayerQTEFailed()
         {
             Debug.Log("탈출 실패! 게임 오버");
-            GameManager.instance.GameOver(EEndingType.MonsterDeath);
+            GameManager.instance.GameOver(EEndingType.DeepSeaMonsterDeath);
         }
 
         #region 붙잡힘 (탈출 QTE)

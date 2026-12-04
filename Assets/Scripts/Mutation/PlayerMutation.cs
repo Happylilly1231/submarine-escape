@@ -289,7 +289,7 @@ public class PlayerMutation : MonoBehaviour
     /// <param name="isSuccess">성공(치료) 여부</param>
     public void InjectSerum(bool isSuccess)
     {
-        //SaveSystemManager.Instance.UpdateSavePoint(ESavePointType.CureInjected, GameTime.Instance.TimeSinceStart);
+        SavePointManager.Instance.UpdateSavePoint(ESavePointType.CureInjected, GameTime.Instance.TimeSinceStart);
 
         // 포커스
         FocusManager.Instance.PushFocusState(GameFocusState.GameTimePauseSequence); // 게임 시간 정지 포커스 상태로 변경

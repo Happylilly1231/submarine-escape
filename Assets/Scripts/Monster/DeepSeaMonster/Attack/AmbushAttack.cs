@@ -33,7 +33,7 @@ public class AmbushAttack : DeepSeaMonsterAttackBase
     public override void OnAnimationAttack()
     {
         // monster.audioSource.volume = 0f;
-        // GameManager.instance.GameOver(EEndingType.MonsterDeath);
+        // GameManager.instance.GameOver(EEndingType.DeepSeaMonsterDeath);
 
         Debug.Log("공격 성공 - 대미지");
         monster.DamagePlayer(DamageAmount); // 대미지
