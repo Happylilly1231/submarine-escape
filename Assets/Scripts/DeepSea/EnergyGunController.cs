@@ -307,6 +307,7 @@ public class EnergyGunController : MonoBehaviour
         // PlayerManager.Instance.playerInput.actions["ToggleMenu"].Disable(); // ESC 키 비활성화 (다른 포커스로 넘어가지 않게)
 
         Time.timeScale = 0.3f; // 슬로우 시작
+        Time.fixedDeltaTime = 0.02f * Time.timeScale; // 물리 주기도 슬로우 적용 
         SetAimZoom(true);
 
         underwaterInput.holdGunCancelEvent += ExitAimMode;
@@ -336,6 +337,7 @@ public class EnergyGunController : MonoBehaviour
         // PlayerManager.Instance.playerInput.actions["ToggleMenu"].Enable(); // ESC 키 활성화
 
         Time.timeScale = 1f; // 슬로우 끝
+        Time.fixedDeltaTime = 0.02f;
         SetAimZoom(false);
 
         underwaterInput.holdGunCancelEvent -= ExitAimMode;
