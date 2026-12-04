@@ -243,7 +243,11 @@ public class HelicopterRescueCutscene : MonoBehaviour
         // 플레이어 애니메이션 비활성화
         Animator playerAnimator = player.GetComponentInChildren<Animator>();
         if (playerAnimator != null)
-            playerAnimator.enabled = false;
+        {
+            playerAnimator.enabled = true;
+            playerAnimator.applyRootMotion = false;
+            playerAnimator.SetBool("IsSitting", true);
+        }
 
         if (ladder != null)
             ladder.SetActive(false);
@@ -326,7 +330,7 @@ public class HelicopterRescueCutscene : MonoBehaviour
         // 위쪽 + 앞쪽으로 비스듬하게 상승
         Vector3 helicopterRisePosition =
             helicopterStartPosition
-            + Vector3.up * 8f
+            + Vector3.up * 20f
             + forwardDirection * 6f;
 
         // 상승한 높이를 유지하며 앞으로 전진
@@ -483,7 +487,7 @@ public class HelicopterRescueCutscene : MonoBehaviour
 
         // 6. 구조 요원과 플레이어 위치 조정
         Vector3 targetPosition = rescuer.position;
-        targetPosition.z = -135f;
+        targetPosition.y += 0.5f;
         player.position = targetPosition;
         player.rotation = Quaternion.Euler(0f, rescuer.eulerAngles.y, 0f);
         cameraController.SetCutSceneRotation(rescuer.rotation);
@@ -535,48 +539,53 @@ public class HelicopterRescueCutscene : MonoBehaviour
     {
         Debug.Log("헬기 탈취 비행 시작");
 
-        Vector3 startPosition = helicopter.transform.position;
-
         // 헬기의 수평 전진 방향
-        Vector3 forwardDirection = helicopter.transform.forward;
+        Vector3 forwardDirection = player.forward;
         forwardDirection.y = 0f;
         forwardDirection.Normalize();
 
         Quaternion baseCameraRotation = player.rotation;
 
-        float duration = Mathf.Max(5f, 0.1f);
-        float fadeDuration = Mathf.Min(2f, duration);
+        float duration = 5f;
+        float fadeDuration = 1f;
         float fadeStartTime = duration - fadeDuration;
 
         float elapsedTime = 0f;
-        float escapeSpeed = 15f;
+
+        float startSpeed = 5f;
+        float escapeSpeed = 30f;
 
         fadeCanvasGroup.gameObject.SetActive(true);
         fadeCanvasGroup.alpha = 0f;
 
         while (elapsedTime < duration)
         {
-            elapsedTime = Mathf.Min(
-                elapsedTime + Time.deltaTime,
-                duration
+            float deltaTime = Mathf.Min(
+                Time.deltaTime,
+                duration - elapsedTime
             );
 
-            // =====================================
-            // 헬기 전진
-            // =====================================
+            elapsedTime += deltaTime;
 
-            // 서서히 가속
-            float moveDistance =
-                escapeSpeed * elapsedTime * elapsedTime /
-                (2f * duration);
+            // 헬기 전진 - 부드러운 가속
+            float progress = Mathf.Clamp01(
+                elapsedTime / duration
+            );
 
-            helicopter.transform.position =
-                startPosition + forwardDirection * moveDistance;
+            float smoothProgress = Mathf.SmoothStep(
+                0f, 1f, progress
+            );
 
-            // =====================================
+            float currentSpeed = Mathf.Lerp(
+                startSpeed,
+                escapeSpeed,
+                smoothProgress
+            );
+
+            helicopter.transform.position +=
+                forwardDirection * currentSpeed * deltaTime;
+
             // 카메라 진동
-            // =====================================
-
             float shakeAmount = 0.5f;
             float shakeSpeed = 12f;
 
@@ -598,6 +607,7 @@ public class HelicopterRescueCutscene : MonoBehaviour
 
             cameraController.SetCutSceneRotation(shakeRotation);
 
+            // 페이드 아웃
             if (elapsedTime >= fadeStartTime)
             {
                 float fadeT = Mathf.Clamp01(
@@ -617,13 +627,5 @@ public class HelicopterRescueCutscene : MonoBehaviour
         Debug.Log("헬기 탈취 비행 완료");
         Debug.Log("Game Over - 헬기 탈취 엔딩");
         GameManager.instance.GameOver(EEndingType.StunAndEscape);
-    }
-
-    [ContextMenu("Test Move To Rescuer")]
-    public void TestMoveToRescuer()
-    {
-        player.position = rescuer.position;
-        player.rotation = Quaternion.Euler(0f, rescuer.eulerAngles.y, 0f);
-        cameraController.SetCutSceneRotation(rescuer.rotation);
     }
 }

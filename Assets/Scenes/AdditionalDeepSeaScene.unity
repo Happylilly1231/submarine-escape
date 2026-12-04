@@ -27397,6 +27397,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6435238bb041f1d47845346d738ab10d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  playerCamera: {fileID: 1500282724}
+  surfaceSkybox: {fileID: 2100000, guid: 2409aa51ed0b4ce4e80ca7c48c7a184e, type: 2}
   playerTransform: {fileID: 2057469415}
   audioReverbFilter: {fileID: 1500282720}
   lowPassFilter: {fileID: 1500282719}
@@ -27404,6 +27406,9 @@ MonoBehaviour:
   deepSeaPlayerMove: {fileID: 2057469414}
   underwaterCameraController: {fileID: 1500282725}
   deepSeaCameraController: {fileID: 1500282721}
+  audioSource: {fileID: 0}
+  waveAudioSource: {fileID: 0}
+  waveAudiolowPassFilter: {fileID: 0}
   mapCenter: {x: 0, y: 0, z: 0}
   maxRadius: 250
   shallowSeaY: 500
@@ -40877,36 +40882,42 @@ MonoBehaviour:
   underwaterInput: {fileID: 2057469424}
   underwaterPlayerStat: {fileID: 2057469423}
   underwaterCameraController: {fileID: 1500282725}
-  shockwaveTrigger: {fileID: 1758341822}
+  playerTransform: {fileID: 2057469415}
+  monsterGeo: {fileID: 600830560}
+  monsterLight: {fileID: 1917537086}
+  animator: {fileID: 600830556}
+  energyGunController: {fileID: 2057469426}
+  helicopterRotor: {fileID: 63204266}
   dragDownUI: {fileID: 235354343}
   leftTimeImage: {fileID: 1389953309}
   spaceCountText: {fileID: 1208673192}
   targetSpaceCountText: {fileID: 735409543}
-  monsterLight: {fileID: 1917537086}
-  energyGunController: {fileID: 2057469426}
-  topBlackScreen: {fileID: 637562174}
-  bottomBlackScreen: {fileID: 1606360116}
-  finalPatternVolume: {fileID: 1408158841}
-  shockwaveDuration: 1
-  deepSeaCameraController: {fileID: 1500282721}
-  playerTransform: {fileID: 2057469415}
-  deepSeaPlayerMove: {fileID: 2057469414}
   playerGrabPos: {fileID: 1963986147}
   obstacleLayerMask:
     serializedVersion: 2
     m_Bits: 1
-  monsterGeo: {fileID: 600830560}
-  animator: {fileID: 600830556}
-  helicopterRotor: {fileID: 63204266}
+  shockwaveTrigger: {fileID: 1758341822}
+  shockwaveDuration: 1
+  topBlackScreen: {fileID: 637562174}
+  bottomBlackScreen: {fileID: 1606360116}
+  finalPatternVolume: {fileID: 1408158841}
   audioSource: {fileID: 751640210}
   heartBeatAudioSource: {fileID: 751640215}
   finalPatternAudioSource: {fileID: 751640216}
   spawnSound: {fileID: 8300000, guid: f96379f363026994ea5860353fd77f3c, type: 3}
+  dragDownAttackCloseSound: {fileID: 0}
   moveSound: {fileID: 8300000, guid: 9d44767793c623a40976c20c8401138b, type: 3}
   shockwaveSound: {fileID: 8300000, guid: 405344fcafa1be549a6d207912193fd3, type: 3}
   bigAttackSound: {fileID: 8300000, guid: a8723f9983a509149a88ef38b12bba50, type: 3}
   behindPlayerSound: {fileID: 8300000, guid: f96379f363026994ea5860353fd77f3c, type: 3}
-  IsFSMPause: 0
+  weakenSound: {fileID: 0}
+  deadSound: {fileID: 0}
+  hideSound: {fileID: 0}
+  vignetteImage: {fileID: 0}
+  blackImage: {fileID: 0}
+  weakenUI: {fileID: 0}
+  weakenCountImgs: []
+  deathImage: {fileID: 0}
 --- !u!54 &751640213
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -44290,25 +44301,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 228cd821971877546a6f18216347a9dd, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  deepSeaPlayerMove: {fileID: 2057469414}
-  monsterGeo: {fileID: 600830560}
-  deepSeaCameraController: {fileID: 1500282721}
-  playerHandRig: {fileID: 398767858}
-  playerMonsterSpikeRig: {fileID: 1776099605}
-  helicopterRotor: {fileID: 63204266}
-  panicCrosshair: {fileID: 848974075}
-  finalPatternUI: {fileID: 676235671}
-  topBlackScreen: {fileID: 637562174}
-  bottomBlackScreen: {fileID: 1606360116}
-  finalPatternVolume: {fileID: 1408158841}
-  fireAvailableTimeSlider: {fileID: 105841789}
-  monsterTransform: {fileID: 751640214}
-  monsterAnimator: {fileID: 600830556}
-  monsterFarPos: {fileID: 880917569}
-  monsterAttackPos: {fileID: 1752341940}
-  bubbleVFX: {fileID: 924283084}
-  startSound: {fileID: 8300000, guid: f96379f363026994ea5860353fd77f3c, type: 3}
-  appearSound: {fileID: 8300000, guid: a8723f9983a509149a88ef38b12bba50, type: 3}
 --- !u!4 &848974077
 Transform:
   m_ObjectHideFlags: 0
@@ -77299,8 +77291,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   cameraPos: {fileID: 621709307}
   playerMove: {fileID: 2057469414}
-  minPitch: -90
-  maxPitch: 80
   cameraLight: {fileID: 1353356066}
 --- !u!114 &1500282722
 MonoBehaviour:
@@ -107781,8 +107771,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   animator: {fileID: 1651460001}
-  modelTransform: {fileID: 1140374119}
   capsuleCollider: {fileID: 1651460002}
+  modelTransform: {fileID: 1140374119}
   deepSeaAreaController: {fileID: 531133870}
   cameraDashBubbleFX: {fileID: 924283084}
   deepSeaCameraController: {fileID: 1500282721}
@@ -107790,16 +107780,12 @@ MonoBehaviour:
   dashVolume: {fileID: 1841238298}
   normalSpeed: 5
   sprintSpeed: 7
-  dragDownSpeed: 4
   meshRotationSpeed: 8
   dashForce: 36
   dashDuration: 0.3
   sprintOxygenCostPerSec: 0.8
   dashOxygenCost: 6
-  dragDownUI: {fileID: 235354343}
-  leftTimeImage: {fileID: 1389953309}
-  spaceCountText: {fileID: 1208673192}
-  targetSpaceCountText: {fileID: 735409543}
+  swimAudioSource: {fileID: 0}
 --- !u!4 &2057469415
 Transform:
   m_ObjectHideFlags: 0
@@ -108322,6 +108308,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 81968a57092f7d7409a37bb6812b9249, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  abilityUI: {fileID: 78107209}
   monsterAbilityVolume: {fileID: 1244206162}
   monsterVolumeColorAdjustments: {fileID: 0}
   playerGeo: {fileID: 1651460000}
@@ -108332,22 +108319,10 @@ MonoBehaviour:
   monsterAttackCameraPos: {fileID: 1605886188}
   playerAnimator: {fileID: 1651460001}
   monsterAnimator: {fileID: 2040770403}
-  abilityUI: {fileID: 78107209}
-  chargingUI: {fileID: 796908496}
-  chargingGaugeImage: {fileID: 1756596053}
-  chargingActionText: {fileID: 112123163}
   explosionParticle: {fileID: 490300965}
   monsterTransform: {fileID: 751640214}
   shockwaveTrigger: {fileID: 1758341822}
   destroySound: {fileID: 8300000, guid: 6a847776cf43e004786b109fcf845d71, type: 3}
-  attackCoolDownText: {fileID: 1620242460}
-  attackIconImage: {fileID: 963318316}
-  transformLockUI: {fileID: 1401857335}
-  transformUI: {fileID: 1268012259}
-  monsterImage: {fileID: 1868819653}
-  humanImage: {fileID: 705619193}
-  attackUnavailableImage: {fileID: 1175667442}
-  transformUnavailableImage: {fileID: 1306393176}
 --- !u!114 &2057469421
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -108427,13 +108402,18 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   animator: {fileID: 1651460001}
-  modelTransform: {fileID: 1140374119}
   capsuleCollider: {fileID: 1651460002}
+  modelTransform: {fileID: 1140374119}
   underwaterCameraController: {fileID: 1500282725}
   deepSeaAreaController: {fileID: 531133870}
-  audioSource: {fileID: 2057469418}
+  turnSpeed: 10
+  maxYawOffset: 60
+  suitMotorAudioSource: {fileID: 0}
   suitMotorSound: {fileID: 8300000, guid: 878c327f619c450489ea506a49a825a8, type: 3}
   fastMovingOxygenCost: 6
+  upEffectParticle: {fileID: 0}
+  baseAscentSpeed: 2
+  baseFallVelocity: -10
 --- !u!114 &2057469426
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -108468,9 +108448,11 @@ MonoBehaviour:
   swallowWeakPoints:
   - point: {fileID: 0}
     circleUI: {fileID: 1696138614}
+    circleUIImage: {fileID: 0}
     isDestroyed: 0
   - point: {fileID: 0}
     circleUI: {fileID: 372312084}
+    circleUIImage: {fileID: 0}
     isDestroyed: 0
 --- !u!1 &2062497150
 GameObject:

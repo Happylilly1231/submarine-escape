@@ -8,6 +8,9 @@ public enum SeaZone { DeepSea, ShallowSea, Surface }
 public class DeepSeaAreaController : MonoBehaviour
 {
     [Header("=== References ===")]
+    [Header("Environment")]
+    [SerializeField] private Camera playerCamera;
+    [SerializeField] private Material surfaceSkybox;
     [SerializeField] private Transform playerTransform;
     [SerializeField] private AudioReverbFilter audioReverbFilter;
     [SerializeField] private AudioLowPassFilter lowPassFilter;
@@ -220,22 +223,17 @@ public class DeepSeaAreaController : MonoBehaviour
         // 수면 도달 시
         if (zone == SeaZone.Surface)
         {
-            // 개선된 조작 비활성화 -> 예전 조작 활성화
-            UnderwaterPlayerMove underwaterPlayerMove = FindAnyObjectByType<UnderwaterPlayerMove>();
-            underwaterPlayerMove.enabled = false;
-            UnderwaterCameraController underwaterCameraController = FindAnyObjectByType<UnderwaterCameraController>();
-            underwaterCameraController.enabled = false;
-            if (PlayerManager.Instance.playerMoveBase is DeepSeaPlayerMove deepSeaPlayerMove)
-            {
-                deepSeaPlayerMove.enabled = true;
-                PlayerManager.Instance.playerMoveBase = deepSeaPlayerMove;
-            }
-            if (PlayerManager.Instance.playerCameraControllerBase is DeepSeaCameraController deepSeaCameraController)
-            {
-                deepSeaCameraController.enabled = true;
-                PlayerManager.Instance.playerCameraControllerBase = deepSeaCameraController;
-            }
-            Debug.Log("개선된 조작 비활성화 -> 예전 조작 활성화");
+            // 카메라 배경을 Skybox로 변경
+            playerCamera.clearFlags = CameraClearFlags.Skybox;
+
+            // 수면 전용 Skybox 적용
+            RenderSettings.skybox = surfaceSkybox;
+
+            // 환경 조명 갱신
+            DynamicGI.UpdateEnvironment();
+
+            // 기존 심해 조작으로 전환
+            SwitchToDeepSeaController();
 
             if (floatingParticles != null)
                 floatingParticles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear); // 부유물 파티클 중지
