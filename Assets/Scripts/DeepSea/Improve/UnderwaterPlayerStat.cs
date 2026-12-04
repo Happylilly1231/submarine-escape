@@ -10,6 +10,8 @@ using UnityEngine.Rendering;
 /// </summary>
 public class UnderwaterPlayerStat : MonoBehaviour
 {
+    [SerializeField] private UnderwaterPlayerMove underwaterPlayerMove;
+
     [Header("체온")]
     [SerializeField] private float thermalProtectorDuration = 90f; // 열 보호 장치 지속 시간(초)
 
@@ -24,6 +26,7 @@ public class UnderwaterPlayerStat : MonoBehaviour
     public float MaxTemperature { get; private set; } = 100f; // 최대 체온
     public float CurrentTemperature { get; private set; } = 100f; // 현재 체온
     public float OxygenCostPerSec = 0.1f; // 기본 초당 산소 소모량
+    public float MaxTemperatureLossMultiplier = 2f; // 수심에 따른 체온 감소 배율
     public bool IsOxygenLow => CurrentOxygen <= 30f; // 산소 부족 상태인지 여부
     public bool IsTemperatureLow => CurrentTemperature <= 30f; // 체온 부족
     public bool IsSurvivalUpdateStopped = false; // 체온, 산소 업데이트 중단 여부
@@ -41,8 +44,8 @@ public class UnderwaterPlayerStat : MonoBehaviour
         CurrentOxygen = Mathf.Max(0f, CurrentOxygen - amount);
         if (CurrentOxygen == 0f)
         {
-            Debug.Log("=== Game Over ===");
-            GameManager.instance.GameOver(EEndingType.MonsterDeath); // 임시로 괴물한테 죽음 엔딩으로 해놓음
+            Debug.Log("Game Over - 산소 부족으로 사망");
+            GameManager.instance.GameOver(EEndingType.Hypoxia);
         }
     }
 
@@ -104,12 +107,23 @@ public class UnderwaterPlayerStat : MonoBehaviour
     #region 체온
     /// <summary>
     /// 체온 업데이트
+    /// <para> - 수심이 깊을수록 체온 감소 속도 증가 </para>
     /// <para> - 열 보호 장치가 장착되어 있고, 사용 중이라면 90초동안 체온 감소 X </para>
     /// <para> - 열 보호 장치가 장착되지 않았거나, 사용 중이 아니라면 체온 감소 </para>
     /// </summary>
     public void UpdateTemperature()
     {
-        float temperatureLossPerSec = MaxTemperature / SurvivalTime; // 체온 감소율 계산
+        // 기본 체온 감소율 계산
+        float temperatureLossPerSec = MaxTemperature / SurvivalTime;
+
+        // 현재 수심을 0 ~ 1 범위로 정규화
+        float normalizedDepth = Mathf.InverseLerp(0f, 350f, underwaterPlayerMove.DisplayDepth);
+
+        // 수심이 깊을수록 체온 감소 배율 증가
+        float depthMultiplier = Mathf.Lerp(1f, MaxTemperatureLossMultiplier, normalizedDepth);
+
+        // 수심에 따른 체온 감소율 적용
+        temperatureLossPerSec *= depthMultiplier;
 
         // 열 보호 장치가 장착되어 있고, 사용 중이라면 90초동안 체온 감소 X
         if (DeepSeaInventoryManager.Instance.HasThermalProtector && DeepSeaInventoryManager.Instance.IsThermalProtectorActive)
@@ -128,8 +142,8 @@ public class UnderwaterPlayerStat : MonoBehaviour
             if (CurrentTemperature <= 0f)
             {
                 CurrentTemperature = 0f;
-                Debug.Log("체온 0도 도달 - 저체온증으로 사망");
-                // GameManager.instance.GameOver(EEndingType.Hypothermia); // 저체온증으로 사망
+                Debug.Log("Game Over - 저체온증으로 사망");
+                GameManager.instance.GameOver(EEndingType.Hypothermia);
             }
         }
     }

@@ -8,9 +8,16 @@ public enum SeaZone { DeepSea, ShallowSea, Surface }
 public class DeepSeaAreaController : MonoBehaviour
 {
     [Header("=== References ===")]
+    [Header("Environment")]
+    [SerializeField] private Camera playerCamera;
+    [SerializeField] private Material surfaceSkybox;
     [SerializeField] private Transform playerTransform;
     [SerializeField] private AudioReverbFilter audioReverbFilter;
     [SerializeField] private AudioLowPassFilter lowPassFilter;
+    [SerializeField] private UnderwaterPlayerMove underwaterPlayerMove;
+    [SerializeField] private DeepSeaPlayerMove deepSeaPlayerMove;
+    [SerializeField] private UnderwaterCameraController underwaterCameraController;
+    [SerializeField] private DeepSeaCameraController deepSeaCameraController;
     [SerializeField] private AudioSource audioSource;
     [SerializeField] private AudioSource waveAudioSource;
     [SerializeField] private AudioLowPassFilter waveAudiolowPassFilter;
@@ -216,25 +223,17 @@ public class DeepSeaAreaController : MonoBehaviour
         // 수면 도달 시
         if (zone == SeaZone.Surface)
         {
-            // 파도 소리 재생
-            waveAudioSource.Play();
+            // 카메라 배경을 Skybox로 변경
+            playerCamera.clearFlags = CameraClearFlags.Skybox;
 
-            // 개선된 조작 비활성화 -> 예전 조작 활성화
-            // 개선된 조작 비활성화
-            if (PlayerManager.Instance.playerMoveBase is UnderwaterPlayerMove underwaterPlayerMove)
-                underwaterPlayerMove.enabled = false;
-            UnderwaterCameraController underwaterCameraController = PlayerManager.Instance.playerCameraControllerBase as UnderwaterCameraController;
-            if (underwaterCameraController != null)
-                underwaterCameraController.enabled = false;
-            // 예전 조작 활성화 
-            DeepSeaPlayerMove deepSeaPlayerMove = FindAnyObjectByType<DeepSeaPlayerMove>();
-            DeepSeaCameraController deepSeaCameraController = FindAnyObjectByType<DeepSeaCameraController>();
-            deepSeaPlayerMove.enabled = true;
-            PlayerManager.Instance.playerMoveBase = deepSeaPlayerMove;
-            deepSeaCameraController.enabled = true;
-            PlayerManager.Instance.playerCameraControllerBase = deepSeaCameraController;
-            deepSeaCameraController.SetXRotation(underwaterCameraController.Pitch); // pitch 동기화
-            Debug.Log("개선된 조작 비활성화 -> 예전 조작 활성화");
+            // 수면 전용 Skybox 적용
+            RenderSettings.skybox = surfaceSkybox;
+
+            // 환경 조명 갱신
+            DynamicGI.UpdateEnvironment();
+
+            // 기존 심해 조작으로 전환
+            SwitchToDeepSeaController();
 
             if (floatingParticles != null)
                 floatingParticles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear); // 부유물 파티클 중지
@@ -263,6 +262,38 @@ public class DeepSeaAreaController : MonoBehaviour
     {
         if (waveAudioSource.isPlaying)
             waveAudioSource.Stop();
+    }
+
+    /// <summary>
+    /// 개선된 심해 조작에서 기존 심해 조작으로 전환
+    /// </summary>
+    private void SwitchToDeepSeaController()
+    {
+        if (underwaterPlayerMove == null ||
+            underwaterCameraController == null ||
+            deepSeaPlayerMove == null ||
+            deepSeaCameraController == null)
+        {
+            Debug.LogError("컨트롤러 참조 누락");
+            return;
+        }
+
+        // 개선된 조작 비활성화
+        underwaterPlayerMove.enabled = false;
+        underwaterCameraController.enabled = false;
+
+        // PlayerManager 참조 변경
+        PlayerManager.Instance.playerMoveBase = deepSeaPlayerMove;
+        PlayerManager.Instance.playerCameraControllerBase = deepSeaCameraController;
+
+        // 기존 조작 활성화
+        deepSeaPlayerMove.enabled = true;
+        deepSeaCameraController.enabled = true;
+
+        Debug.Log("개선된 조작 비활성화 -> 예전 조작 활성화");
+
+        Debug.Log($"DeepSeaPlayerMove: {deepSeaPlayerMove.isActiveAndEnabled}");
+        Debug.Log($"DeepSeaCameraController: {deepSeaCameraController.isActiveAndEnabled}");
     }
 
     /// <summary>

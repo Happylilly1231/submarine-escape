@@ -26,6 +26,11 @@ public class EndingChoices : MonoBehaviour
     [Header("Unlock States")]
     [SerializeField] private bool[] isChoiceUnlocked = new bool[4] { true, false, false, false }; // 선택지 잠금 상태
 
+    [Header("Sleeping Gas Ending")]
+    [SerializeField] private Animator rescuerAnimator;
+    [SerializeField] private ParticleSystem sleepingGasParticle;
+    [SerializeField] private AudioSource sleepingGasAudio;
+
     private int _currentSelectedIdx = -1;
     private bool _isChoiceConfirmed = false; // 중복 선택 방지 플래그
 
@@ -152,6 +157,9 @@ public class EndingChoices : MonoBehaviour
                 break;
             case 2: // 구조 요원을 기절시킨다
                 Debug.Log("선택지 - 구조 요원을 기절시킨다.");
+                GameManager.instance.SetCursorVisible(false); // 커서 안 보이게
+                PlayerManager.Instance.SetCameraControllerEnable(true); // 카메라 컨트롤러 활성화
+                yield return StartCoroutine(rescueCutscene.PlaySleepingGasEnding());
                 break;
             case 3: // 구조 요원을 죽인다
                 Debug.Log("선택지 - 구조 요원을 죽인다.");

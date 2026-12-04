@@ -517,7 +517,7 @@ public class DeepSeaMonsterController : MonoBehaviour, IStateMachineOwner<DeepSe
 
         // 게임 오버
         Debug.Log("게임 오버! 플레이어가 괴물에게 삼켜졌습니다.");
-        GameManager.instance.GameOver(EEndingType.MonsterDeath);
+        GameManager.instance.GameOver(EEndingType.DeepSeaMonsterDeath);
         yield break;
     }
 

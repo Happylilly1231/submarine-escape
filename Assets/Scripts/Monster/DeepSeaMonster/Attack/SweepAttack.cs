@@ -53,7 +53,7 @@ public class SweepAttack : DeepSeaMonsterAttackBase
         monster.DamagePlayer(DamageAmount); // 대미지
         monster.underwaterPlayerMove.ApplyKnockback(monster.IsBehindPlayer); // 넉백 적용
         if (monster.IsExecutingFinalPattern)
-            GameManager.instance.GameOver(EEndingType.MonsterDeath);
+            GameManager.instance.GameOver(EEndingType.DeepSeaMonsterDeath);
         else if (monster.currentPattern == this)
         {
             monster.ChangeState(new RetreatState());

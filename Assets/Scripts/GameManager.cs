@@ -133,8 +133,7 @@ public class GameManager : MonoBehaviour
     public void SetAbilityActive(bool active)
     {
         Debug.Log("능력 사용 여부: " + active);
-        // IsAbilityActive = active && CheckAbililtyUnlocked(); // 능력 잠금 해제 된 경우에만 사용으로 설정 가능 (나중에 주석 해제해야 하고 아랫줄 지워야 함)
-        IsAbilityActive = active; // 테스트용 (필요한 엔딩 안 봤어도 되게)
+        IsAbilityActive = active && CheckAbililtyUnlocked();
     }
 
     /// <summary>
