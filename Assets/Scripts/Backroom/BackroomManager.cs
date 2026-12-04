@@ -48,6 +48,8 @@ public class BackroomManager : MonoBehaviour
 
     [Header("기타")]
     public Image waterSurfaceImg; // 수면 이미지 - 가라앉은 해골에서 사용
+    public GameObject spaceUI; // 가라앉은 해골에서 사용할 스페이스 UI
+    public AudioClip sunkenSkullSpawnSound;
 
     public bool isPlayingBackroom { get; private set; } = false; // 백룸 플레이 중 여부
     private Door[] _allDoors; // 모든 문 배열
@@ -96,6 +98,7 @@ public class BackroomManager : MonoBehaviour
         SetAppearLongCorridorDoor(false);
 
         waterSurfaceImg.gameObject.SetActive(false);
+        spaceUI.gameObject.SetActive(false);
 
         _allDoors = totalBackroom.GetComponentsInChildren<Door>(true);
     }
@@ -139,6 +142,7 @@ public class BackroomManager : MonoBehaviour
     private void SelectRandomEntity()
     {
         _currentEntityId = Random.Range(0, 2);
+        _currentEntityId = 0;
         switch (_currentEntityId)
         {
             case 0:

@@ -29,8 +29,8 @@ public abstract class PlayerMoveBase : MonoBehaviour
         CanMove = isMoveable;
     }
 
-    public virtual void SetMoveable(bool isMoveable, bool isApplingGravity = true)
-    {
-        SetMoveable(isMoveable);
-    }
+    // public virtual void SetMoveable(bool isMoveable, bool isApplingGravity = true)
+    // {
+    //     SetMoveable(isMoveable);
+    // }
 }

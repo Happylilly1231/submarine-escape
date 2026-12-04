@@ -18,6 +18,7 @@ public class AmbushAttack : DeepSeaMonsterAttackBase
 
     public override void OnSpawned()
     {
+        monster.energyGunController.ExitAimMode(); // 연출 전에 조준 중이었을 때를 대비해 조준 종료
         FocusManager.Instance.PushFocusState(GameFocusState.GameTimePauseSequence);
         monster.underwaterCameraController.SnapToFrontImmediate();
         // Camera.main.transform.DORotateQuaternion(monster.PlayerTransform.rotation, 0.2f).SetEase(Ease.OutExpo); // 정면 보기
