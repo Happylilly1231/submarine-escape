@@ -232,6 +232,9 @@ public class SeaWaterValve : InteractableBase
                     }
                 }
             }
+
+            SavePointManager.Instance.UpdateSavePoint(ESavePointType.Escape, GameTime.Instance.TimeSinceStart);
+
             PlayerItemStates playerItemStates = new PlayerItemStates
             {
                 IsDivingsuitEquipped = isDivingSuitEquipped,

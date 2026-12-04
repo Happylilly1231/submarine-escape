@@ -1241,6 +1241,34 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
                     ""isPartOfComposite"": false
                 }
             ]
+        },
+        {
+            ""name"": ""HQBase"",
+            ""id"": ""6f5f5d24-2f7d-4e3d-b63c-dea1fcea1260"",
+            ""actions"": [
+                {
+                    ""name"": ""KeyE"",
+                    ""type"": ""Button"",
+                    ""id"": ""79b88b79-5998-4d23-a011-9cbeb8066b2f"",
+                    ""expectedControlType"": """",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false
+                }
+            ],
+            ""bindings"": [
+                {
+                    ""name"": """",
+                    ""id"": ""4e9327eb-ba70-4781-9d6d-1700903437e6"",
+                    ""path"": ""<Keyboard>/e"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""KeyE"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                }
+            ]
         }
     ],
     ""controlSchemes"": [
@@ -1314,6 +1342,9 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
         m_DeepSea_HoldGun = m_DeepSea.FindAction("HoldGun", throwIfNotFound: true);
         m_DeepSea_Fire = m_DeepSea.FindAction("Fire", throwIfNotFound: true);
         m_DeepSea_Interact = m_DeepSea.FindAction("Interact", throwIfNotFound: true);
+        // HQBase
+        m_HQBase = asset.FindActionMap("HQBase", throwIfNotFound: true);
+        m_HQBase_KeyE = m_HQBase.FindAction("KeyE", throwIfNotFound: true);
     }
 
     ~@PlayerInputActions()
@@ -1322,6 +1353,7 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
         UnityEngine.Debug.Assert(!m_Puzzle.enabled, "This will cause a leak and performance issues, PlayerInputActions.Puzzle.Disable() has not been called.");
         UnityEngine.Debug.Assert(!m_Permanent.enabled, "This will cause a leak and performance issues, PlayerInputActions.Permanent.Disable() has not been called.");
         UnityEngine.Debug.Assert(!m_DeepSea.enabled, "This will cause a leak and performance issues, PlayerInputActions.DeepSea.Disable() has not been called.");
+        UnityEngine.Debug.Assert(!m_HQBase.enabled, "This will cause a leak and performance issues, PlayerInputActions.HQBase.Disable() has not been called.");
     }
 
     /// <summary>
@@ -2217,6 +2249,102 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
     /// Provides a new <see cref="DeepSeaActions" /> instance referencing this action map.
     /// </summary>
     public DeepSeaActions @DeepSea => new DeepSeaActions(this);
+
+    // HQBase
+    private readonly InputActionMap m_HQBase;
+    private List<IHQBaseActions> m_HQBaseActionsCallbackInterfaces = new List<IHQBaseActions>();
+    private readonly InputAction m_HQBase_KeyE;
+    /// <summary>
+    /// Provides access to input actions defined in input action map "HQBase".
+    /// </summary>
+    public struct HQBaseActions
+    {
+        private @PlayerInputActions m_Wrapper;
+
+        /// <summary>
+        /// Construct a new instance of the input action map wrapper class.
+        /// </summary>
+        public HQBaseActions(@PlayerInputActions wrapper) { m_Wrapper = wrapper; }
+        /// <summary>
+        /// Provides access to the underlying input action "HQBase/KeyE".
+        /// </summary>
+        public InputAction @KeyE => m_Wrapper.m_HQBase_KeyE;
+        /// <summary>
+        /// Provides access to the underlying input action map instance.
+        /// </summary>
+        public InputActionMap Get() { return m_Wrapper.m_HQBase; }
+        /// <inheritdoc cref="UnityEngine.InputSystem.InputActionMap.Enable()" />
+        public void Enable() { Get().Enable(); }
+        /// <inheritdoc cref="UnityEngine.InputSystem.InputActionMap.Disable()" />
+        public void Disable() { Get().Disable(); }
+        /// <inheritdoc cref="UnityEngine.InputSystem.InputActionMap.enabled" />
+        public bool enabled => Get().enabled;
+        /// <summary>
+        /// Implicitly converts an <see ref="HQBaseActions" /> to an <see ref="InputActionMap" /> instance.
+        /// </summary>
+        public static implicit operator InputActionMap(HQBaseActions set) { return set.Get(); }
+        /// <summary>
+        /// Adds <see cref="InputAction.started"/>, <see cref="InputAction.performed"/> and <see cref="InputAction.canceled"/> callbacks provided via <param cref="instance" /> on all input actions contained in this map.
+        /// </summary>
+        /// <param name="instance">Callback instance.</param>
+        /// <remarks>
+        /// If <paramref name="instance" /> is <c>null</c> or <paramref name="instance"/> have already been added this method does nothing.
+        /// </remarks>
+        /// <seealso cref="HQBaseActions" />
+        public void AddCallbacks(IHQBaseActions instance)
+        {
+            if (instance == null || m_Wrapper.m_HQBaseActionsCallbackInterfaces.Contains(instance)) return;
+            m_Wrapper.m_HQBaseActionsCallbackInterfaces.Add(instance);
+            @KeyE.started += instance.OnKeyE;
+            @KeyE.performed += instance.OnKeyE;
+            @KeyE.canceled += instance.OnKeyE;
+        }
+
+        /// <summary>
+        /// Removes <see cref="InputAction.started"/>, <see cref="InputAction.performed"/> and <see cref="InputAction.canceled"/> callbacks provided via <param cref="instance" /> on all input actions contained in this map.
+        /// </summary>
+        /// <remarks>
+        /// Calling this method when <paramref name="instance" /> have not previously been registered has no side-effects.
+        /// </remarks>
+        /// <seealso cref="HQBaseActions" />
+        private void UnregisterCallbacks(IHQBaseActions instance)
+        {
+            @KeyE.started -= instance.OnKeyE;
+            @KeyE.performed -= instance.OnKeyE;
+            @KeyE.canceled -= instance.OnKeyE;
+        }
+
+        /// <summary>
+        /// Unregisters <param cref="instance" /> and unregisters all input action callbacks via <see cref="HQBaseActions.UnregisterCallbacks(IHQBaseActions)" />.
+        /// </summary>
+        /// <seealso cref="HQBaseActions.UnregisterCallbacks(IHQBaseActions)" />
+        public void RemoveCallbacks(IHQBaseActions instance)
+        {
+            if (m_Wrapper.m_HQBaseActionsCallbackInterfaces.Remove(instance))
+                UnregisterCallbacks(instance);
+        }
+
+        /// <summary>
+        /// Replaces all existing callback instances and previously registered input action callbacks associated with them with callbacks provided via <param cref="instance" />.
+        /// </summary>
+        /// <remarks>
+        /// If <paramref name="instance" /> is <c>null</c>, calling this method will only unregister all existing callbacks but not register any new callbacks.
+        /// </remarks>
+        /// <seealso cref="HQBaseActions.AddCallbacks(IHQBaseActions)" />
+        /// <seealso cref="HQBaseActions.RemoveCallbacks(IHQBaseActions)" />
+        /// <seealso cref="HQBaseActions.UnregisterCallbacks(IHQBaseActions)" />
+        public void SetCallbacks(IHQBaseActions instance)
+        {
+            foreach (var item in m_Wrapper.m_HQBaseActionsCallbackInterfaces)
+                UnregisterCallbacks(item);
+            m_Wrapper.m_HQBaseActionsCallbackInterfaces.Clear();
+            AddCallbacks(instance);
+        }
+    }
+    /// <summary>
+    /// Provides a new <see cref="HQBaseActions" /> instance referencing this action map.
+    /// </summary>
+    public HQBaseActions @HQBase => new HQBaseActions(this);
     private int m_PCSchemeIndex = -1;
     /// <summary>
     /// Provides access to the input control scheme.
@@ -2569,5 +2697,20 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
         /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
         /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
         void OnInteract(InputAction.CallbackContext context);
+    }
+    /// <summary>
+    /// Interface to implement callback methods for all input action callbacks associated with input actions defined by "HQBase" which allows adding and removing callbacks.
+    /// </summary>
+    /// <seealso cref="HQBaseActions.AddCallbacks(IHQBaseActions)" />
+    /// <seealso cref="HQBaseActions.RemoveCallbacks(IHQBaseActions)" />
+    public interface IHQBaseActions
+    {
+        /// <summary>
+        /// Method invoked when associated input action "KeyE" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+        /// </summary>
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+        void OnKeyE(InputAction.CallbackContext context);
     }
 }

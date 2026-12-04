@@ -1,0 +1,1 @@
+Refined archive props. OBJ + MTL + 1024px base colors. Y up, meters. Rounded component edges, explicit normals. URP/Lit: painted metal metallic 0.2–0.4 smoothness 0.45; bare metal 0.75 smoothness 0.5; paper metallic 0 smoothness 0.15. No Unity runtime test. No normal maps. Existing component layout retained.

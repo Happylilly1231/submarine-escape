@@ -348,6 +348,13 @@ public class SavePointManager : MonoBehaviour
     /// </summary>
     public void UpdateSavePoint(ESavePointType type, float playTime)
     {
+        // 히든 플레이에서는 세이브 포인트 저장 불가능
+        if (GameManager.instance.IsAbilityActive)
+        {
+            Debug.Log("[세이브 시스템] 히든 플레이에서는 저장할 수 없습니다.");
+            return;
+        }
+
         if (dataCollection == null) LoadAllSavePoints();
 
         string todayDate = DateTime.Now.ToString("yyyy-MM-dd HH:mm");
