@@ -16,7 +16,7 @@ public class PowerSwitch : InteractableBase
     [SerializeField] private Material redMaterial;
     [SerializeField] private Material orangeMaterial;
     [SerializeField] private DieselEngine[] dieselEngines;
-    [SerializeField] private EmergencyGenerator emergencyGenerator;
+    private EmergencyGenerator _emergencyGenerator;
 
     private bool _isPowerOn = false;
     private bool _isFirst = false;
@@ -28,6 +28,7 @@ public class PowerSwitch : InteractableBase
     {
         _engineController = FindAnyObjectByType<EngineController>();
         _powerController = FindAnyObjectByType<PowerController>();
+        _emergencyGenerator = FindAnyObjectByType<EmergencyGenerator>();
 
         debugPowerToggle = _isPowerOn;
     }
@@ -58,7 +59,7 @@ public class PowerSwitch : InteractableBase
     public override string GetInteractText()
     {
         if (_isPowerOn) return LocalizationHelper.GetLocalizedText("Interact/TurnOffPower", "E");
-        else if (IsAllConditionsMet() || emergencyGenerator.IsActivated) return LocalizationHelper.GetLocalizedText("Interact/RestorePower", "E");
+        else if (IsAllConditionsMet() || _emergencyGenerator.IsActivated) return LocalizationHelper.GetLocalizedText("Interact/RestorePower", "E");
         else if (_engineController != null && _engineController.currentRepairCount == -1) return LocalizationHelper.GetLocalizedText("Interact/PermanentFailure"); // 점프스케어로 인한 고장 시 영구적으로 전력 고장
         else if (_engineController != null && _engineController.currentRepairCount >= 3) return LocalizationHelper.GetLocalizedText("Interact/SwitchboardWireConnectionRequired");
         else if (_powerController != null && _powerController.IsComplete) return LocalizationHelper.GetLocalizedText("Interact/EngineRepairRequired");
@@ -71,7 +72,7 @@ public class PowerSwitch : InteractableBase
     public override void Interact()
     {
         if (_isPowerOn) TogglePower(false); // 전력 끄기
-        else if (IsAllConditionsMet() || emergencyGenerator.IsActivated) TogglePower(true); // 전력 키기
+        else if (IsAllConditionsMet() || _emergencyGenerator.IsActivated) TogglePower(true); // 전력 키기
     }
 
     public override bool CanInteractwithSelectedItem(Item item)

@@ -86,6 +86,7 @@ public class SwallowAttack : DeepSeaMonsterAttackBase
         monster.animator.speed = 1f;
         float currentTimeScale = Time.timeScale;
         Time.timeScale = 0.05f;
+        Time.fixedDeltaTime = 0.02f * Time.timeScale;
         Sequence seq = DOTween.Sequence().SetLink(monster.gameObject).SetUpdate(true);
         seq.AppendInterval(0.1f);
         seq.AppendCallback(() => Time.timeScale = currentTimeScale);

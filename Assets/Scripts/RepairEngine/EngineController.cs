@@ -20,6 +20,11 @@ public class EngineController : PuzzleController
     [SerializeField] private GameObject inventoryUI; // 인벤토리 UI
     [SerializeField] private GameObject inateractorUI; // 상호작용 UI
 
+    [Header("Audio")]
+    [SerializeField] private AudioClip hammerSound;
+    [SerializeField] private AudioClip hammerFailSound;
+    [SerializeField] private AudioClip hitHardSound;
+
     public int currentRepairCount = 0; // 현재 수리 횟수 (-1: 영구 고장)
 
     private RepairEngineQTE _repairEngineQTE; // 수리 QTE 참조
@@ -154,14 +159,16 @@ public class EngineController : PuzzleController
         swingSeq.Append(itemViewRoot.DOLocalRotate(new Vector3(-15, 0, 0), 0.1f).SetRelative()) // 살짝 들기
                       .Append(itemViewRoot.DOLocalRotate(new Vector3(20, 0, 0), 0.05f).SetRelative().SetEase(Ease.InQuad)) // 툭!
                       .AppendCallback(() => Camera.main.transform.DOShakePosition(0.05f, 0.03f)) // 미세 흔들림
-                      .Append(itemViewRoot.DOLocalRotate(originalRot, 0.1f)); // 복구
+                      .Append(itemViewRoot.DOLocalRotate(originalRot, 0.1f)) // 복구
+                      .AppendCallback(() => AudioManager.Instance.PlayGlobalOneShot(hammerSound, 0.7f));
 
         // --- 2회차 타격 (톡!) ---
         swingSeq.AppendInterval(0.05f) // 타격 사이 아주 짧은 간격
                       .Append(itemViewRoot.DOLocalRotate(new Vector3(-15, 0, 0), 0.1f).SetRelative())
                       .Append(itemViewRoot.DOLocalRotate(new Vector3(20, 0, 0), 0.05f).SetRelative().SetEase(Ease.InQuad)) // 툭!
                       .AppendCallback(() => Camera.main.transform.DOShakePosition(0.05f, 0.03f))
-                      .Append(itemViewRoot.DOLocalRotate(originalRot, 0.1f));
+                      .Append(itemViewRoot.DOLocalRotate(originalRot, 0.1f))
+                      .AppendCallback(() => AudioManager.Instance.PlayGlobalOneShot(hammerSound, 0.7f));
 
         // --- 3회차 타격 (콰앙!) ---
         swingSeq.AppendInterval(0.1f) // 마지막 타격 전 약간의 딜레이로 강조
@@ -170,6 +177,7 @@ public class EngineController : PuzzleController
                       .Join(itemViewRoot.DOLocalMoveZ(0.25f, 0.05f).SetRelative()) // 앞으로 깊게 찌르기
                       .OnComplete(() =>
                       {
+                          AudioManager.Instance.PlayGlobalOneShot(hitHardSound);
                           // 강한 흔들림 및 최종 복구
                           Camera.main.transform.DOShakePosition(0.15f, 0.1f);
                           itemViewRoot.DOLocalRotate(originalRot, 0.2f);
@@ -190,6 +198,8 @@ public class EngineController : PuzzleController
         Camera.main.transform.DOShakePosition(0.4f, 0.2f, 20); // 실패 시 카메라 흔들림
 
         _targetEngine.PlayFailureEffect();
+
+        AudioManager.Instance.PlayGlobalOneShot(hammerFailSound);
 
         _isActionProcessing = false;
 

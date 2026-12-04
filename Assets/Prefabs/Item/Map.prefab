@@ -81,7 +81,7 @@ SpriteRenderer:
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
-  m_Size: {x: 1, y: 1}
+  m_Size: {x: 19.2, y: 10.8}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
@@ -121,6 +121,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   item: {fileID: 11400000, guid: 58a9a016ec8be974a86942045500040e, type: 2}
+  uniqueID: 
+  isDropped: 0
 --- !u!114 &48730272837581183
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -133,3 +135,4 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 41b87225b60a4dc40be431197b4ea637, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  spriteRenderer: {fileID: 0}

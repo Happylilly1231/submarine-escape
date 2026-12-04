@@ -66,9 +66,9 @@ public class AudioManager : MonoBehaviour
     /// 전역 오디오 한 번만 재생
     /// </summary>
     /// <param name="clip"></param>
-    public void PlayGlobalOneShot(AudioClip clip)
+    public void PlayGlobalOneShot(AudioClip clip, float volumeScale = 1f)
     {
-        sfxSource.PlayOneShot(clip); // 한 번만 재생
+        sfxSource.PlayOneShot(clip, volumeScale); // 한 번만 재생
     }
 
     /// <summary>

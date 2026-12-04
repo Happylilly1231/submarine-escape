@@ -549,16 +549,44 @@ public class PlayerMove : PlayerMoveBase
         Debug.Log("사다리 그만 타기!");
     }
 
+    // /// <summary>
+    // /// 이동 가능 여부 설정
+    // /// </summary>
+    // public override void SetMoveable(bool isMoveable, bool isApplingGravity = true)
+    // {
+    //     base.SetMoveable(isMoveable, isApplingGravity);
+    //     if (isMoveable)
+    //         _isApplingGravity = true;
+    //     else
+    //         _isApplingGravity = isApplingGravity;
+
+    //     // 이동 불가 경우
+    //     if (!isMoveable)
+    //     {
+    //         // 애니메이션 가만히 있는 걸로 초기화
+    //         moveSpeed = _walkSpeed * _playerStatus.SpeedScale;
+    //         animator.SetFloat("Speed", 0f);
+    //         animator.SetBool("isRunning", false);
+    //         if (_isJumping) // 점프 중이면 -> 점프 하강
+    //         {
+    //             _isJumpingDown = true;
+    //             animator.SetBool("isJumpingDown", true);
+    //         }
+
+    //         // 소리 멈추기
+    //         audioSource.Stop();
+    //         Debug.Log("플레이어 애니메이션 초기화 완료");
+    //     }
+    // }
+
     /// <summary>
     /// 이동 가능 여부 설정
     /// </summary>
-    public override void SetMoveable(bool isMoveable, bool isApplingGravity = true)
+    public override void SetMoveable(bool isMoveable)
     {
-        base.SetMoveable(isMoveable, isApplingGravity);
-        if (isMoveable)
-            _isApplingGravity = true;
-        else
-            _isApplingGravity = isApplingGravity;
+        base.SetMoveable(isMoveable);
+
+        _isApplingGravity = true; // 중력 적용으로 설정
 
         // 이동 불가 경우
         if (!isMoveable)
@@ -575,6 +603,7 @@ public class PlayerMove : PlayerMoveBase
 
             // 소리 멈추기
             audioSource.Stop();
+            Debug.Log("[PlayerMove] 이동 불가 - 플레이어 가만히 있게 변경");
         }
     }
 
