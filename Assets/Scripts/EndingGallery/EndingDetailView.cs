@@ -5,65 +5,105 @@ using UnityEngine.UI;
 using TMPro;
 using UnityEngine.Localization;
 using UnityEngine.Localization.Settings;
+using System;
 
 public class EndingDetailView : MonoBehaviour
 {
-    [SerializeField] private Button closeBtn;
-    [Header("UI Components")]
-    [SerializeField] private GameObject detailPanel; // 엔딩 확대 패널
-    [SerializeField] private Image endingIamge; // 엔딩 이미지
-    [SerializeField] private TextMeshProUGUI description; // 엔딩 설명
-    [SerializeField] private TextMeshProUGUI firstTimeText; // 최초 기록
-    [SerializeField] private TextMeshProUGUI bestTimeText;  // 최단 기록
+    [Header("Panel")]
+    [SerializeField] private GameObject detailPanel;
 
-    void Awake()
-    {
-        CloseDetail();
-        closeBtn.onClick.AddListener(CloseDetail);
-    }
+    [Header("Ending Information")]
+    [SerializeField] private Image endingImage;
+    [SerializeField] private TextMeshProUGUI endingNumberText;
+    [SerializeField] private TextMeshProUGUI endingTitleText;
+    [SerializeField] private TextMeshProUGUI endingDescriptionText;
 
-    private void OnEnable()
+    [Header("Ending Records")]
+    [SerializeField] private TextMeshProUGUI firstTimeText;
+    [SerializeField] private TextMeshProUGUI bestTimeText;
+
+    public bool IsOpened { get; private set; }
+
+    private void Awake()
     {
-        // 언어 변경 이벤트 구독
-        LocalizationSettings.SelectedLocaleChanged += OnLanguageChanged;
+        detailPanel.SetActive(false);
     }
 
     /// <summary>
-    /// 언어가 바뀌면 자동으로 호출되는 콜백
+    /// 엔딩 자료 열람
     /// </summary>
-    private void OnLanguageChanged(Locale newLocale)
+    public void ShowDetail(EndingBinderData data)
     {
-        CloseDetail();
-    }
+        if (IsOpened) return;
 
-    private void OnDisable()
-    {
-        // 이벤트 해제 (메모리 누수 방지)
-        LocalizationSettings.SelectedLocaleChanged -= OnLanguageChanged;
+        RefreshDetail(data);
 
-        AudioManager.Instance.StopBGM(); // 브금 종료
-    }
-
-    public void ShowDetail(Sprite image, string info, float firstTime, float bestTime)
-    {
-        endingIamge.sprite = image;
-        description.text = info;
-
-        firstTimeText.text = FormatTime(firstTime);
-        bestTimeText.text = FormatTime(bestTime);
-
+        IsOpened = true;
         detailPanel.SetActive(true);
     }
 
-    private string FormatTime(float time)
+    /// <summary>
+    /// 엔딩 자료 내용 갱신
+    /// </summary>
+    public void RefreshDetail(EndingBinderData data)
     {
-        int minutes = Mathf.FloorToInt(time / 60);
-        int seconds = Mathf.FloorToInt(time % 60);
-        return string.Format("{0:00}:{1:00}", minutes, seconds);
+        endingImage.sprite = data.endingImage;
+
+        endingNumberText.text = data.endingNumber.ToString("D2");
+
+        endingTitleText.text =
+            data.LocalizedEndingTitle;
+
+        endingDescriptionText.text =
+            data.LocalizedEndingDescription;
+
+        firstTimeText.text =
+            FormatTime(data.firstClearTime, data.firstClearDate);
+
+        bestTimeText.text =
+            FormatTime(data.bestClearTime, data.bestClearDate);
     }
 
+    /// <summary>
+    /// 엔딩 자료 닫기
+    /// </summary>
     public void CloseDetail()
     {
+        if (!IsOpened) return;
+
+        IsOpened = false;
         detailPanel.SetActive(false);
+    }
+
+    /// <summary>
+    /// 달성 날짜 및 시간을 yy/MM/dd | HH:MM:SS 형식으로 변환
+    /// </summary>
+    private string FormatTime(float seconds, string date)
+    {
+        TimeSpan time = TimeSpan.FromSeconds(
+            Mathf.Max(0f, seconds)
+        );
+
+        string formattedTime =
+            $"{(int)time.TotalHours:D2}:" +
+            $"{time.Minutes:D2}:" +
+            $"{time.Seconds:D2}";
+
+        string formattedDate = "--/--/--";
+
+        if (DateTime.TryParseExact(
+            date,
+            "yyyy-MM-dd",
+            System.Globalization.CultureInfo.InvariantCulture,
+            System.Globalization.DateTimeStyles.None,
+            out DateTime parsedDate))
+        {
+            formattedDate = parsedDate.ToString(
+                "yy/MM/dd",
+                System.Globalization.CultureInfo.InvariantCulture
+            );
+        }
+
+        return $"{formattedDate} | {formattedTime}";
     }
 }

@@ -137,25 +137,15 @@ public class GameManager : MonoBehaviour
     }
 
     /// <summary>
-    /// 능력 잠금 해제 여부 검사 (흑화 or 도주 엔딩 클리어 시 능력 잠금 해제)
+    /// 능력 잠금 해제 여부 검사 (일반 엔딩들 중 한개라도 클리어 시 능력 잠금 해제)
     /// </summary>
     public bool CheckAbililtyUnlocked()
     {
-        // 흑화 엔딩 검사
-        EndingRecord darkEndingRecord = EndingSaveManager.Instance.GetEndingRecord(EEndingType.EscapeSuccess); // 임시 -> 나중에 흑화 엔딩 타입으로 변경
-        if (darkEndingRecord != null && darkEndingRecord.isUnlocked)
-        {
-            return true;
-        }
+        EndingSaveManager saveManager = EndingSaveManager.Instance;
 
-        // 도주 엔딩 검사
-        EndingRecord runAwayEndingRecord = EndingSaveManager.Instance.GetEndingRecord(EEndingType.EscapeSuccess); // 임시 -> 나중에 도주 엔딩 타입으로 변경
-        if (runAwayEndingRecord != null && runAwayEndingRecord.isUnlocked)
-        {
-            return true;
-        }
-
-        return false;
+        return saveManager.GetEndingRecord(EEndingType.Silenced)?.isUnlocked == true
+                || saveManager.GetEndingRecord(EEndingType.GasBombDetonation)?.isUnlocked == true
+                || saveManager.GetEndingRecord(EEndingType.StunAndEscape)?.isUnlocked == true;
     }
 
     /// <summary>

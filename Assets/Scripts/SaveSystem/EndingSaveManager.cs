@@ -13,7 +13,9 @@ public class EndingRecord
     public EEndingType endingType;      // 엔딩 종류
     public bool isUnlocked;             // 해금 여부
     public float firstTime;             // 최초 달성 시간
+    public string firstDate;           // 최초 달성 날짜
     public float bestTime;              // 최단 달성 시간
+    public string bestDate;            // 최단 달성 날짜
 }
 
 /// <summary>
@@ -72,7 +74,9 @@ public class EndingSaveManager : MonoBehaviour
                 endingType = type,
                 isUnlocked = false,
                 firstTime = 0f,
-                bestTime = float.MaxValue
+                firstDate = "",
+                bestTime = float.MaxValue,
+                bestDate = ""
             });
         }
 
@@ -193,6 +197,8 @@ public class EndingSaveManager : MonoBehaviour
         if (currentSaveData == null) LoadEndingData();
 
         float currentTime = GameTime.Instance.TimeSinceStart;
+        string currentDate = DateTime.Now.ToString(
+            "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
         currentSaveData.latestEnding = ending; // 최신 달성 엔딩 갱신
 
         // 기존에 수집된 엔딩이 있는지 확인
@@ -207,7 +213,9 @@ public class EndingSaveManager : MonoBehaviour
                 endingType = ending,
                 isUnlocked = false,
                 firstTime = 0f,
-                bestTime = float.MaxValue
+                firstDate = "",
+                bestTime = float.MaxValue,
+                bestDate = ""
             };
             currentSaveData.records.Add(record);
         }
@@ -216,7 +224,9 @@ public class EndingSaveManager : MonoBehaviour
         {
             record.isUnlocked = true;
             record.firstTime = currentTime;
+            record.firstDate = currentDate;
             record.bestTime = currentTime;
+            record.bestDate = currentDate;
         }
         else // 이미 해금됨
         {
@@ -224,6 +234,7 @@ public class EndingSaveManager : MonoBehaviour
             if (currentTime < record.bestTime)
             {
                 record.bestTime = currentTime;
+                record.bestDate = currentDate;
             }
         }
 
@@ -247,7 +258,9 @@ public class EndingSaveManager : MonoBehaviour
                     endingType = type,
                     isUnlocked = false,
                     firstTime = 0f,
-                    bestTime = float.MaxValue
+                    firstDate = "",
+                    bestTime = float.MaxValue,
+                    bestDate = ""
                 });
                 isUpdated = true;
             }
@@ -297,4 +310,19 @@ public class EndingSaveManager : MonoBehaviour
         if (currentSaveData == null) LoadEndingData();
         return currentSaveData.records.Find(r => r.endingType == ending);
     }
+
+#if UNITY_EDITOR
+    [ContextMenu("Reset Ending Data")]
+    private void ResetEndingData()
+    {
+        if (File.Exists(saveFilePath))
+        {
+            File.Delete(saveFilePath);
+        }
+
+        currentSaveData = CreateDefaultEndingData();
+
+        Debug.Log("엔딩 데이터 초기화 완료");
+    }
+#endif
 }

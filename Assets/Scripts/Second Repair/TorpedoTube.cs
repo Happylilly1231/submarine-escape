@@ -63,7 +63,7 @@ public class TorpedoTube : MonoBehaviour
                         .OnComplete(() =>
                         {
                             // 폭발 사망 엔딩
-                            GameManager.instance.GameOver(EEndingType.KeypadExplosion); // 일단 키패드 폭발 엔딩으로 함
+                            GameManager.instance.GameOver(EEndingType.PuzzleExplosion); // 일단 키패드 폭발 엔딩으로 함
                             return;
                         });
                         break;
