@@ -38,7 +38,7 @@ public class EscapePasswordPuzzleController : MonoBehaviour
     {
         int id;
 
-        id = Random.Range(0, 2);
+        id = Random.Range(0, bigObjects.Length);
         for (int i = 0; i < bigObjects.Length; i++)
         {
             bigObjects[i].SetActive(i == id);
