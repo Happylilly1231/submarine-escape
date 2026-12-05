@@ -642,7 +642,7 @@ public class TorpedoLoadPanel : PuzzleController, IInteractable
                 else if (torpedo.transform.localPosition.z > 4f) // 1f 더 갔을 때 -> 폭발
                 {
                     // 폭발 사망 엔딩
-                    GameManager.instance.GameOver(EEndingType.KeypadExplosion); // 일단 키패드 폭발 엔딩으로 함
+                    GameManager.instance.GameOver(EEndingType.PuzzleExplosion); // 일단 키패드 폭발 엔딩으로 함
                     yield break;
                 }
             }
