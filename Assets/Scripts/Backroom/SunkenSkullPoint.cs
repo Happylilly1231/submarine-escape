@@ -11,6 +11,7 @@ public class SunkenSkullPoint : BackroomEntity
     [SerializeField] private GameObject sunkenSkull; // 가라앉은 해골
 
     private Image _waterSurfaceImg; // 수면 이미지
+    private GameObject _spaceUI;
 
     private InputAction _spaceAction;
 
@@ -20,6 +21,7 @@ public class SunkenSkullPoint : BackroomEntity
     {
         _spaceAction = SubmarineInGameManager.instance.playerInput.actions.FindAction("Puzzle/Space");
         _waterSurfaceImg = BackroomManager.Instance.waterSurfaceImg;
+        _spaceUI = BackroomManager.Instance.spaceUI;
     }
 
     private void OnTriggerEnter(Collider other)
@@ -50,6 +52,10 @@ public class SunkenSkullPoint : BackroomEntity
         seq.Append(sunkenSkull.transform.DOMoveY(1.5f, 1f)
             .SetRelative());
         seq.Join(sunkenSkull.transform.DOLookAt(SubmarineInGameManager.instance.player.transform.position + Vector3.up * 1f, 1f));
+        seq.JoinCallback(() =>
+        {
+            AudioManager.Instance.PlayGlobalOneShot(BackroomManager.Instance.sunkenSkullSpawnSound);
+        });
         seq.Append(sunkenSkull.transform.DOMoveY(-1.5f, 1f)
             .SetRelative());
 
@@ -83,6 +89,7 @@ public class SunkenSkullPoint : BackroomEntity
         float timer = 3f;
 
         _waterSurfaceImg.gameObject.SetActive(true);
+        _spaceUI.gameObject.SetActive(true);
 
         // float t = 0f;
         // while (t < 0.5f)
@@ -133,6 +140,7 @@ public class SunkenSkullPoint : BackroomEntity
     private void Success()
     {
         _waterSurfaceImg.gameObject.SetActive(false);
+        _spaceUI.gameObject.SetActive(false);
         GetComponent<Collider>().enabled = false;
 
         SubmarineInGameManager.instance.player.GetComponent<PlayerMove>().enabled = true;
@@ -154,6 +162,7 @@ public class SunkenSkullPoint : BackroomEntity
         UpdateDrawnEffects(1f); // 초기화
         puddle.SetActive(false); // 물 웅덩이 비활성화
         _waterSurfaceImg.gameObject.SetActive(false);
+        _spaceUI.gameObject.SetActive(false);
 
         _spaceAction.Disable();
         KillPlayer(); // 플레이어 죽이기

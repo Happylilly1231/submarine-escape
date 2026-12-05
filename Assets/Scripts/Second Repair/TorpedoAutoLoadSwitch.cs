@@ -34,7 +34,7 @@ public class TorpedoAutoLoadSwitch : MonoBehaviour, IInteractable
     public string GetInteractText()
     {
         if (!LightingManager.instance.IsPowerOn) // 전력 없을 때 -> 전력 필요
-            return LocalizationHelper.GetLocalizedText("Interact/PowerResotrationRequired");
+            return LocalizationHelper.GetLocalizedText("Interact/PowerRestorationRequired");
 
         if (IsSwitchOn) // 스위치 켜져 있으면 -> 현재 어뢰 탑재 모드 자동임을 알려주기
             return LocalizationHelper.GetLocalizedText("Interact/CurrentTorpedoLoadModeAuto");

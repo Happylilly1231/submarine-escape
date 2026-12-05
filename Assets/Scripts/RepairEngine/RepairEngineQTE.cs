@@ -13,6 +13,7 @@ public class RepairEngineQTE : MonoBehaviour
 
     [Header("Movement Settings")]
     [SerializeField] private float speed = 600f; // 포인터 이동 속도
+
     private float _minX = -288f;
     private float _maxX = 288f;
     private bool _movingRight = true;
