@@ -13,7 +13,7 @@ public enum EEndingType
     MonsterDeath,           // 내부 괴물에게 죽음
     SubmarineExplode,       // 잠수함 폭발
     FallingDeath,           // 낙사
-    KeypadExplosion,        // 키패드 폭발 대미지로 죽음
+    PuzzleExplosion,        // 키패드 폭발 대미지로 죽음
     Mutation,               // 괴물화
 
     /// === 심해 엔딩 === ///
@@ -37,21 +37,21 @@ public enum EEndingType
 }
 
 [System.Serializable]
-public class EndingFrameData
+public class EndingBinderData
 {
     public EEndingType type;      // 엔딩 종류
-    public Image displayImage;    // UI 상의 Image 컴포넌트
-    public Sprite lockedSprite;   // 잠겨있을 때 보일 이미지
-    public Sprite unlockedSprite; // 해금되었을 때 보일 실제 엔딩 이미지
-    public Button clickButton; // 확대 버튼
-    public EndingFrame endingFrame; // 엔딩
+    public EndingBinder binder;     // 바인더
+    public Sprite endingImage;      // 엔딩 이미지
     public string endingTitle; // 엔딩 제목
     [TextArea]
     public string endingDescription; // 엔딩 설명
     // 해당 엔딩을 클리어하는 데 걸린 시간
-    [HideInInspector] public float firstClearTime; // 최초 기록
-    [HideInInspector] public float bestClearTime;  // 최단 기록
     public bool isUnlocked; // 해금 여부
+    [HideInInspector] public float firstClearTime; // 최초 기록
+    [HideInInspector] public string firstClearDate; // 최초 기록
+    [HideInInspector] public float bestClearTime;  // 최단 기록
+    [HideInInspector] public string bestClearDate; // 최단 기록
+    [HideInInspector] public int endingNumber; // 엔딩 자료 번호
 
     /// <summary>
     /// 번역된 엔딩 타이틀
@@ -66,13 +66,13 @@ public class EndingFrameData
             string tableKey = $"Ending/{cleanEndingType}/Title";
             string localizedEndingTitle = LocalizationSettings.StringDatabase.GetLocalizedString("ST_UI", tableKey);
 
-            // 테이블에 키가 없거나 할 경우 -> 기존 displayName 반환
+            // 테이블에 키가 없거나 할 경우 -> 기존 endingTitle 반환
             return string.IsNullOrEmpty(localizedEndingTitle) ? endingTitle : localizedEndingTitle;
         }
     }
 
     /// <summary>
-    /// 번역된 엔딩 타이틀
+    /// 번역된 엔딩 설명
     /// </summary>
     public string LocalizedEndingDescription
     {
@@ -84,7 +84,7 @@ public class EndingFrameData
             string tableKey = $"Ending/{cleanEndingType}/Description";
             string localizedEndingDescription = LocalizationSettings.StringDatabase.GetLocalizedString("ST_UI", tableKey);
 
-            // 테이블에 키가 없거나 할 경우 -> 기존 displayName 반환
+            // 테이블에 키가 없거나 할 경우 -> 기존 endingDescription 반환
             return string.IsNullOrEmpty(localizedEndingDescription) ? endingDescription : localizedEndingDescription;
         }
     }
@@ -92,89 +92,99 @@ public class EndingFrameData
 
 public class EndingGallery : MonoBehaviour
 {
-    [SerializeField] private List<EndingFrameData> endingFrames;
-    [SerializeField] private Button ReturnToTitleBtn;
+    [Header("Ending Data")]
+    [SerializeField] private List<EndingBinderData> endingBinders;
+
+    [Header("UI")]
     [SerializeField] private EndingDetailView detailView;
+
+    [Header("Audio")]
     [SerializeField] private AudioClip bgmSound;
 
-    void Awake()
-    {
-        ReturnToTitleBtn.onClick.AddListener(GameManager.instance.ReturnToTitle);
-    }
+    private EndingBinderData currentOpenedBinder;
 
     void Start()
     {
-        GameManager.instance.SetCursorVisible(true); // 커서 보이게
+        //GameManager.instance.SetCursorVisible(true); // 커서 보이게
         UpdateGallery();
-        SetupClickEvents();
         AudioManager.Instance.PlayBGM(bgmSound); // 브금 재생
     }
 
     private void OnEnable()
     {
-        // 언어 변경 이벤트 구독
         LocalizationSettings.SelectedLocaleChanged += OnLanguageChanged;
-    }
-
-    /// <summary>
-    /// 언어가 바뀌면 자동으로 호출되는 콜백
-    /// </summary>
-    private void OnLanguageChanged(Locale newLocale)
-    {
-        UpdateGallery();
     }
 
     private void OnDisable()
     {
-        // 이벤트 해제 (메모리 누수 방지)
         LocalizationSettings.SelectedLocaleChanged -= OnLanguageChanged;
 
-        AudioManager.Instance.StopBGM(); // 브금 종료
+        if (AudioManager.Instance != null)
+            AudioManager.Instance.StopBGM();
     }
 
     /// <summary>
-    /// 엔딩 갤러리 관리
-    /// <para> - 엔딩별 최초/최단 기록 및 UI 상태 업데이트 </para>
+    /// 엔딩 데이터 및 바인더 상태 업데이트
     /// </summary>
     public void UpdateGallery()
     {
-        foreach (var frame in endingFrames)
+        for (int i = 0; i < endingBinders.Count; i++)
         {
-            EndingRecord record = EndingSaveManager.Instance.GetEndingRecord(frame.type);
+            var data = endingBinders[i];
 
-            frame.isUnlocked = record != null && record.isUnlocked;
+            data.endingNumber = i + 1;
 
-            if (frame.isUnlocked)
+            EndingRecord record = EndingSaveManager.Instance.GetEndingRecord(data.type);
+
+            data.isUnlocked = record != null && record.isUnlocked;
+
+            data.firstClearTime = data.isUnlocked ? record.firstTime : 0f;
+            data.firstClearDate = data.isUnlocked ? record.firstDate : "";
+
+            data.bestClearTime = data.isUnlocked ? record.bestTime : 0f;
+            data.bestClearDate = data.isUnlocked ? record.bestDate : "";
+
+            if (data.binder != null)
             {
-                frame.firstClearTime = record.firstTime;
-                frame.bestClearTime = record.bestTime;
+                data.binder.Initialize(this, data.type, data.isUnlocked);
             }
-
-            frame.displayImage.sprite = frame.isUnlocked ? frame.unlockedSprite : frame.lockedSprite;
-            frame.clickButton.gameObject.SetActive(frame.isUnlocked);
-            frame.endingFrame.SetTitle(frame.LocalizedEndingTitle);
         }
     }
 
-
-    private void SetupClickEvents()
+    /// <summary>
+    /// 특정 엔딩 자료 열람
+    /// </summary>
+    public void OpenEndingDetail(EEndingType type)
     {
-        foreach (var frame in endingFrames)
-        {
-            // 각 프레임의 버튼에 클릭 이벤트 할당
-            frame.clickButton.onClick.AddListener(() =>
-            {
-                OnFrameClick(frame);
-            });
-        }
+        if (detailView.IsOpened) return;
+
+        EndingBinderData data = endingBinders.Find(b => b.type == type);
+
+        if (data == null || !data.isUnlocked)
+            return;
+
+        currentOpenedBinder = data;
+
+        detailView.ShowDetail(data);
     }
 
-    private void OnFrameClick(EndingFrameData frame)
+    /// <summary>
+    /// 엔딩 자료 닫기
+    /// </summary>
+    public void CloseEndingDetail()
     {
-        if (frame.isUnlocked)
+        detailView.CloseDetail();
+        currentOpenedBinder = null;
+    }
+
+    /// <summary>
+    /// 언어 변경 시 현재 열람 중인 자료 갱신
+    /// </summary>
+    private void OnLanguageChanged(Locale newLocale)
+    {
+        if (detailView.IsOpened && currentOpenedBinder != null)
         {
-            // 해금된 경우 상세 설명창 띄우기
-            detailView.ShowDetail(frame.unlockedSprite, frame.LocalizedEndingDescription, frame.firstClearTime, frame.bestClearTime);
+            detailView.RefreshDetail(currentOpenedBinder);
         }
     }
 }

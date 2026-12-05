@@ -281,7 +281,7 @@ public class KeyPadController : PuzzleController
 
         foreach (var slot in batterySlots) { slot.StopAllEffects(); slot.EjectBattery(); }
 
-        SubmarineInGameManager.instance.player.GetComponent<PlayerStat>().Damage(10, EEndingType.KeypadExplosion);
+        SubmarineInGameManager.instance.player.GetComponent<PlayerStat>().Damage(10, EEndingType.PuzzleExplosion);
 
         Camera.main.transform.DOLocalMoveX(Camera.main.transform.localPosition.x + 0.7f, 0.1f)
             .SetLoops(2, LoopType.Yoyo) // 갔다가 다시 제자리로 살짝 돌아옴

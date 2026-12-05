@@ -241,8 +241,6 @@ public class DeepSeaUIManager : MonoBehaviour
             temperatureFillImg.fillAmount = 1f;
 
             SetItemSlotUI();
-
-            helicopterImg.enabled = DeepSeaBridge.Instance.HasContactedHQ;
         }
 
         FocusManager.Instance.PushFocusState(GameFocusState.DeepSea);
@@ -276,6 +274,15 @@ public class DeepSeaUIManager : MonoBehaviour
     // #endregion
 
     #region 헬멧 HUD(체온, 산소, 수심, 아이템 슬롯) UI 업데이트
+    /// <summary>
+    /// 헬기 HUD 이미지 활성화 여부 설정
+    /// </summary>
+    /// <param name="isActive">활성화 여부</param>
+    public void SetHelicopterUI(bool isActive)
+    {
+        helicopterImg.enabled = isActive;
+    }
+
     /// <summary>
     /// 산소 UI 업데이트
     /// </summary>
