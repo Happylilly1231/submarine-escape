@@ -118,7 +118,9 @@ public class SavePointManager : MonoBehaviour
                 playerPosition = new SerializableVector3(new Vector3(9.2f, 0.12f, 4.5f)),
                 playerStats = new PlayerStatsData(),
                 mutationStage = 0,
-                isCureInjected = false
+                isCureInjected = false,
+                hasContactedHQ = false,
+                hqContactTime = 0f
             };
 
             newData.savePointList.Add(defaultPoint);
@@ -297,6 +299,15 @@ public class SavePointManager : MonoBehaviour
             GameTime.Instance.SetTime(data.playTime);
         }
 
+        // [본부 통신 데이터 복구]
+        if (DeepSeaBridge.Instance != null)
+        {
+            DeepSeaBridge.Instance.RestoreHQContactState(
+                data.hasContactedHQ,
+                data.hqContactTime
+            );
+        }
+
         // [ 목표 복구 ]
         if (objectiveManager != null && data.mainObjectives != null && data.mainObjectives.Count > 0)
         {
@@ -419,6 +430,16 @@ public class SavePointManager : MonoBehaviour
         {
             targetData.mutationStage = playerMutation.CurrentStage;
             targetData.isCureInjected = playerMutation.IsCured;
+        }
+
+        // [본부 통신 데이터 저장]
+        if (DeepSeaBridge.Instance != null)
+        {
+            targetData.hasContactedHQ =
+                DeepSeaBridge.Instance.HasContactedHQ;
+
+            targetData.hqContactTime =
+                DeepSeaBridge.Instance.HQContactTime;
         }
 
         SetPlayerInventory(targetData);

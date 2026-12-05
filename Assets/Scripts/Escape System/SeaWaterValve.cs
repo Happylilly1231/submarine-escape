@@ -245,8 +245,7 @@ public class SeaWaterValve : InteractableBase
             };
             DeepSeaBridge.Instance.SetPlayerItemStates(playerItemStates);
             _audioSource.Stop();
-            SceneManager.LoadScene("DeepSeaItemScene");
-            //GameManager.instance.GameClear(); // 탈출 성공
+            SceneManager.LoadScene("DeepSeaScene");
         });
     }
 

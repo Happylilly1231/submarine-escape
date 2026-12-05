@@ -29,6 +29,11 @@ public class SavePointData
     public SerializableVector3 outsideMonsterPosition; // 외부 괴물 위치
     public bool isInsideMonsterBerserk;                // 내부 괴물 폭주 여부
 
+    [Header("[ Helicopter States ]")]
+    public bool hasContactedHQ;                         // 본부와 통신 여부
+    public float hqContactTime;                         // 본부와 연락한 시간
+
+    [Header("[ World Item States ]")]
     public List<WorldItemSaveData> worldItems = new List<WorldItemSaveData>(); // 아이템 오브젝트들
 
     [Header("[ Objective States ]")]

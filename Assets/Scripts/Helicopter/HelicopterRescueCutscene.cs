@@ -10,9 +10,12 @@ public class HelicopterRescueCutscene : MonoBehaviour
     [Header("Player")]
     [SerializeField] private DeepSeaPlayerMove playerMove;
 
+    [Header("Helicopter")]
+    [SerializeField] private GameObject helicopter;
+    [SerializeField] private HelicopterController helicopterController;
+
     [Header("Obj")]
     [SerializeField] private Transform player;
-    [SerializeField] private GameObject helicopter;
     [SerializeField] private GameObject ladder;
     [SerializeField] private BoxCollider ladderCollider;
 
@@ -36,18 +39,13 @@ public class HelicopterRescueCutscene : MonoBehaviour
 
     public bool IsCutScene { get; private set; } = false;
 
-    private void Start()
-    {
-        bool hasContactedHQ = DeepSeaBridge.Instance != null && DeepSeaBridge.Instance.HasContactedHQ;
-
-        if (!hasContactedHQ) helicopter.SetActive(false);
-    }
-
     public void StartCutscene()
     {
         Debug.Log("헬리콥터 구조 컷씬 시작");
 
         IsCutScene = true;
+
+        helicopterController.StartRescue();
 
         DeepSeaInventoryManager.Instance.UnselectSlot(); // 슬롯 장착 해제
 
