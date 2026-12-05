@@ -37,13 +37,6 @@ public class HelicopterRescueCutscene : MonoBehaviour
     [SerializeField] private AudioSource sleepingGasAudio;
     [SerializeField] private GameObject divingHelmet;
 
-    [Header("Sleeping Gas Ending")]
-    [SerializeField] private Transform rescuer;
-    [SerializeField] private Animator rescuerAnimator;
-    [SerializeField] private ParticleSystem sleepingGasParticle;
-    [SerializeField] private AudioSource sleepingGasAudio;
-    [SerializeField] private GameObject divingHelmet;
-
     public bool IsCutScene { get; private set; } = false;
 
     public void StartCutscene()
