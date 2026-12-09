@@ -6,10 +6,25 @@ using UnityEngine;
 
 /// <summary>
 /// 스팀 도전 과제 API 이름 목록 (API 이름과 똑같이 씀. Enum을 그대로 문자열로 변경해서 사용)
+/// <para>- 스토브와 동일한데 앞에 ACH_ 접두사만 있음</para>
 /// </summary>
 public enum SteamAchievementID
 {
     ACH_ESCAPE_CREW_ROOM,
+    ACH_TORPEDO_HIT_MONSTER,
+    ACH_TORPEDO_HIT_HQ,
+    ACH_BACKROOM_ESCAPE,
+    ACH_CURE_INJECTED,
+    ACH_HQ_CONTACTED,
+    ACH_SUBMARINE_ESCAPE,
+    ACH_DEEPSEA_ESCAPE,
+    ACH_MUTATION_ABILITY,
+    ACH_INSIDE_MONSTER_KILLED,
+    ACH_DEEPSEA_MONSTER_KILLED,
+    ACH_SACRIFICED,
+    ACH_GAS_BOMB_DETONATED,
+    ACH_HELICOPTER_HIJACKED,
+    ACH_VANISHED_WITHOUT_TRACE
 }
 
 /// <summary>
