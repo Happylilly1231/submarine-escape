@@ -608,8 +608,7 @@ public class TelegraphKey : PuzzleController, IInteractable
             SavePointManager.Instance.UpdateSavePoint(ESavePointType.HQContacted, GameTime.Instance.TimeSinceStart);
 
             // 본부와 SOS 통신 업적 달성
-            StovePCSDK3Manager.Instance.UnlockAchievement(StoveStatID.HQContacted);
-            SteamManager.Instance.UnlockAchievement(SteamAchievementID.ACH_HQ_CONTACTED);
+            AchievementManager.UnlockAchievement(GameAchievementID.HQ_CONTACTED);
             yield return StartCoroutine(SuccessResponse());
             // 모스부호 입력 막은 걸 풀어주지 않음 (이제 더 이상 입력할 일이 없으므로)
         }

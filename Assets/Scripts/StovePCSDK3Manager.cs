@@ -1,3 +1,4 @@
+#if PLATFORM_STOVE
 using System;
 using System.Text;
 using System.Collections;
@@ -7,30 +8,39 @@ using UnityEngine;
 using static Stove.PCSDK.Base;
 using static Stove.PCSDK.GameSupport;
 
-public static class StoveStatID
+// public static class StoveStatID
+// {
+//     // 잠수함 내부
+//     public const string CrewRoomEscape = "CREW_ROOM_ESCAPE";
+//     public const string TorpedoHitMonster = "TORPEDO_HIT_MONSTER";
+//     public const string TorpedoHitHQ = "TORPEDO_HIT_HQ";
+//     public const string BackroomEscape = "BACKROOM_ESCAPE";
+//     public const string CureInjected = "CURE_INJECTED";
+//     public const string HQContacted = "HQ_CONTACTED";
+//     public const string SubmarineEscape = "SUBMARINE_ESCAPE";
+
+//     // 심해
+//     public const string DeepSeaEscape = "DEEPSEA_ESCAPE";
+
+//     // 히든 능력
+//     public const string MutationAbilityUnlocked = "MUTATION_ABILITY";
+//     public const string InsideMonsterKilled = "INSIDE_MONSTER_KILLED";
+//     public const string DeepSeaMonsterKilled = "DEEPSEA_MONSTER_KILLED";
+
+//     // 엔딩
+//     public const string Sacrificed = "SACRIFICED";
+//     public const string GasBombDetonated = "GAS_BOMB_DETONATED";
+//     public const string HelicopterHijacked = "HELICOPTER_HIJACKED";
+//     public const string VanishedWithoutTrace = "VANISHED_WITHOUT_TRACE";
+// }
+
+// JSON 파싱용 데이터 클래스
+[System.Serializable]
+public class StoveConfigData
 {
-    // 잠수함 내부
-    public const string CrewRoomEscape = "CREW_ROOM_ESCAPE";
-    public const string TorpedoHitMonster = "TORPEDO_HIT_MONSTER";
-    public const string TorpedoHitHQ = "TORPEDO_HIT_HQ";
-    public const string BackroomEscape = "BACKROOM_ESCAPE";
-    public const string CureInjected = "CURE_INJECTED";
-    public const string HQContacted = "HQ_CONTACTED";
-    public const string SubmarineEscape = "SUBMARINE_ESCAPE";
-
-    // 심해
-    public const string DeepSeaEscape = "DEEPSEA_ESCAPE";
-
-    // 히든 능력
-    public const string MutationAbilityUnlocked = "MUTATION_ABILITY";
-    public const string InsideMonsterKilled = "INSIDE_MONSTER_KILLED";
-    public const string DeepSeaMonsterKilled = "DEEPSEA_MONSTER_KILLED";
-
-    // 엔딩
-    public const string Sacrificed = "SACRIFICED";
-    public const string GasBombDetonated = "GAS_BOMB_DETONATED";
-    public const string HelicopterHijacked = "HELICOPTER_HIJACKED";
-    public const string VanishedWithoutTrace = "VANISHED_WITHOUT_TRACE";
+    public string environment;
+    public string gameId;
+    public string applicationKey;
 }
 
 public class StovePCSDK3Manager : MonoBehaviour
@@ -39,7 +49,7 @@ public class StovePCSDK3Manager : MonoBehaviour
     private bool _isInitialized;
 
     // 코루틴 실행 주기를 저장하기 위한 변수
-    private float _runCallbackInterval = 1.0f;
+    private float _runCallbackInterval = 0.1f; // 팝업 지연을 줄이기 위해 0.1초로 단축
 
     // RunCallbackLoop 코루틴을 저장하기 위한 변수
     private Coroutine _runCallbackCoroutine;
@@ -63,7 +73,8 @@ public class StovePCSDK3Manager : MonoBehaviour
 
                     if (_instance == null)
                     {
-                        _instance = new GameObject().AddComponent<StovePCSDK3Manager>();
+                        GameObject go = new GameObject();
+                        _instance = go.AddComponent<StovePCSDK3Manager>();
                         _instance.name = "StovePCSDK3Manager";
                     }
                 }
@@ -78,51 +89,94 @@ public class StovePCSDK3Manager : MonoBehaviour
     // DontDestroyOnLoad 처리를 진행
     private void Awake()
     {
+        // DontDestroyOnLoad(gameObject);
+
+        // Initialize();
+
+        // 싱글톤 중복 방어
+        if (_instance != null && _instance != this)
+        {
+            Destroy(gameObject);
+            return;
+        }
+
+        _instance = this;
         DontDestroyOnLoad(gameObject);
 
+        // 콜백 델리게이트를 Start가 아닌 Awake에서 미리 등록 (초기화 직후 호출 대비)
+        RegisterCallbacks();
+
         Initialize();
+    }
+
+    private void RegisterCallbacks()
+    {
+        _onStatOnFinished = (CallbackResult callbackResult, StovePCStat stat) =>
+        {
+            if (callbackResult.result.IsSuccessful())
+                Debug.Log($"[STOVE] Stat 조회 성공: {stat}");
+            else
+                Debug.LogWarning($"[STOVE] Stat 조회 실패: {callbackResult.result.resultCode}");
+        };
+
+        _onModifyStatFinished = (CallbackResult callbackResult, StovePCModifyStatValue stat) =>
+        {
+            if (callbackResult.result.IsSuccessful())
+                Debug.Log($"[STOVE] Stat 수정 성공: {stat}");
+            else
+                Debug.LogWarning($"[STOVE] Stat 수정 실패: {callbackResult.result.resultCode}");
+        };
+    }
+
+    private void OnApplicationQuit()
+    {
+        if (_instance == this && _isInitialized)
+        {
+            UnInitialize();
+        }
     }
 
     // OnDestroy 에서 UnInitialize 호출
     // 초기화 여부에 따라 SDK 모듈을 자동 정리
     private void OnDestroy()
     {
-        if (_isInitialized)
+        // 본인 인스턴스일 때만 종료 처리
+        if (_instance == this && _isInitialized)
         {
             UnInitialize();
         }
     }
 
-    private void Start()
-    {
-        _onStatOnFinished = (
-            CallbackResult callbackResult,
-            StovePCStat stat) =>
-        {
-            if (callbackResult.result.IsSuccessful())
-            {
-                Debug.Log($"Stat finished successfully. statId: {stat.ToString()}");
-            }
-            else
-            {
-                Debug.Log($"Stat finished with error.");
-            }
-        };
+    // private void Start()
+    // {
+    //     _onStatOnFinished = (
+    //         CallbackResult callbackResult,
+    //         StovePCStat stat) =>
+    //     {
+    //         if (callbackResult.result.IsSuccessful())
+    //         {
+    //             Debug.Log($"Stat finished successfully. statId: {stat.ToString()}");
+    //         }
+    //         else
+    //         {
+    //             Debug.Log($"Stat finished with error.");
+    //         }
+    //     };
 
-        _onModifyStatFinished = (
-            CallbackResult callbackResult,
-            StovePCModifyStatValue stat) =>
-        {
-            if (callbackResult.result.IsSuccessful())
-            {
-                Debug.Log($"Modify stat finished successfully. statId: {stat.ToString()}");
-            }
-            else
-            {
-                Debug.Log($"Modify stat finished with error.");
-            }
-        };
-    }
+    //     _onModifyStatFinished = (
+    //         CallbackResult callbackResult,
+    //         StovePCModifyStatValue stat) =>
+    //     {
+    //         if (callbackResult.result.IsSuccessful())
+    //         {
+    //             Debug.Log($"Modify stat finished successfully. statId: {stat.ToString()}");
+    //         }
+    //         else
+    //         {
+    //             Debug.Log($"Modify stat finished with error.");
+    //         }
+    //     };
+    // }
 
     #endregion        
 
@@ -134,7 +188,7 @@ public class StovePCSDK3Manager : MonoBehaviour
     /// <returns></returns>
     private IEnumerator RunCallbackCoroutine()
     {
-        var wfs = new WaitForSeconds(_runCallbackInterval);
+        var wfs = new WaitForSecondsRealtime(_runCallbackInterval); // 일시정지(TimeScale=0) 중에도 콜백이 돌도록 Realtime 권장
 
         while (true)
         {
@@ -187,13 +241,23 @@ public class StovePCSDK3Manager : MonoBehaviour
     /// </summary>
     public void Initialize()
     {
+        // Resources 폴더에서 StoveConfig.json 읽기
+        TextAsset configText = Resources.Load<TextAsset>("StoveConfig");
+        if (configText == null)
+        {
+            Debug.LogError("[STOVE] Resources/StoveConfig.json 파일이 없습니다! 키 설정 파일을 생성해 주세요.");
+            return;
+        }
+
+        StoveConfigData config = JsonUtility.FromJson<StoveConfigData>(configText.text);
+
         StartRunCallbackLoop();
 
         var initParam = new StovePCInitializeParamEx2
         {
-            environment = "LIVE",
-            gameId = "GM-2A61-6A50E4C8_IND",
-            applicationKey = "38bf1f7f50e8087a616d425587d1a582ec03416384eb2216d40490e4f2e29dc3",
+            environment = config.environment,
+            gameId = config.gameId,
+            applicationKey = config.applicationKey,
             waitTimeMillisec = 60000,
             launchLauncher = true
         };
@@ -221,11 +285,15 @@ public class StovePCSDK3Manager : MonoBehaviour
                     Result result = GameSupport_Initialize();
                     PrintResult(result);
 
-                    _isInitialized = true;
+                    if (result.IsSuccessful())
+                    {
+                        _isInitialized = true;
+                        Debug.Log("[STOVE] 초기화 완료");
+                    }
                 }
                 else // Base SDK 초기화 실패
                 {
-                    Debug.Log("Fail to initialize Base SDK");
+                    Debug.LogError("[STOVE] Base SDK 초기화 실패");
                 }
             });
         });
@@ -236,17 +304,31 @@ public class StovePCSDK3Manager : MonoBehaviour
     /// </summary>
     public void UnInitialize()
     {
-        Result result;
+        if (!_isInitialized) return;
 
-        this.StopRunCallbackLoop();
+        StopRunCallbackLoop();
+
+        // 초기화의 역순으로 종료 진행 (GameSupport -> Base)
+        Result result = GameSupport_UnInitialize();
+        PrintResult(result);
 
         result = Base_UnInitialize();
         PrintResult(result);
 
-        result = GameSupport_UnInitialize();
-        PrintResult(result);
-
         _isInitialized = false;
+        Debug.Log("[STOVE] 종료 완료");
+
+        // Result result;
+
+        // this.StopRunCallbackLoop();
+
+        // result = Base_UnInitialize();
+        // PrintResult(result);
+
+        // result = GameSupport_UnInitialize();
+        // PrintResult(result);
+
+        // _isInitialized = false;
     }
 
     /// <summary>
@@ -282,6 +364,8 @@ public class StovePCSDK3Manager : MonoBehaviour
     /// <param name="gameStatId"></param>
     public void GetStat(string gameStatId)
     {
+        if (!_isInitialized) return;
+
         GameSupport_Stat(gameStatId, _onStatOnFinished);
     }
 
@@ -311,3 +395,4 @@ public class StovePCSDK3Manager : MonoBehaviour
 
     #endregion
 }
+#endif

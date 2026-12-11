@@ -18,6 +18,7 @@ public class SimpleFader : MonoBehaviour
     {
         if (fadeInOnStart && fadeImage != null)
         {
+            FocusManager.Instance.PushFocusState(GameFocusState.GameTimePauseSequence);
             // 검은 상태에서 시작해서 부드럽게 밝아짐 (Fade In)
             fadeImage.gameObject.SetActive(true);
             Color c = fadeImage.color;
@@ -27,6 +28,7 @@ public class SimpleFader : MonoBehaviour
             fadeImage.DOFade(0f, fadeDuration).OnComplete(() =>
             {
                 fadeImage.gameObject.SetActive(false);
+                FocusManager.Instance.PopFocusState();
             });
         }
     }
