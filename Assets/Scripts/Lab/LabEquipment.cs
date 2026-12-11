@@ -19,7 +19,8 @@ public class SlotData
 {
     public Item sample; // 꽂힌 샘플
     public LabEquipment equipment;  // 꽂힌 기구(시험관, 페트리 접시)
-    public bool IsEmpty => sample == null && equipment == null; // 해당 슬롯이 비어있는지
+    public bool hasMonsterBlood; // 내부 괴물의 피 존재 여부
+    public bool IsEmpty => sample == null && equipment == null && !hasMonsterBlood; // 해당 슬롯이 비어있는지
     public bool HasEqipment => equipment != null; // 실험기구가 꽂혀있는지
 }
 
@@ -164,6 +165,10 @@ public abstract class LabEquipment : MonoBehaviour
         else if (slot.sample != null)
         {
             slot.sample = null;
+        }
+        else if (slot.hasMonsterBlood)
+        {
+            slot.hasMonsterBlood = false;
         }
 
         SampleSlotUIManager.Instance.UpdateSampleUI();

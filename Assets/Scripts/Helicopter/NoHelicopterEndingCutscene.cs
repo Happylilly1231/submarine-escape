@@ -13,7 +13,6 @@ public class NoHelicopterEndingCutscene : MonoBehaviour
 
     [Header("Player")]
     [SerializeField] private DeepSeaPlayerMove playerMove;
-    [SerializeField] private Transform soldier_body;
     [SerializeField] private Transform monsterHandsTransform; // 괴물 양손 트랜스폼
 
     [Header("Look Around")]
@@ -31,6 +30,10 @@ public class NoHelicopterEndingCutscene : MonoBehaviour
     [Header("Fade")]
     [SerializeField] private CanvasGroup fadeCanvasGroup;
     [SerializeField] private Image mutationVignetteImg;
+
+    [Header("UI")]
+    [SerializeField] private GameObject statUI;
+    [SerializeField] private GameObject abilityUI;
 
     private Sequence _breathFogSequence;
     private Coroutine _breathFogCoroutine;
@@ -61,6 +64,12 @@ public class NoHelicopterEndingCutscene : MonoBehaviour
 
         // HUD 비활성화
         DeepSeaUIManager.Instance?.gameObject.SetActive(false);
+
+        if (GameManager.instance.IsAbilityActive)
+        {
+            statUI.SetActive(false);
+            abilityUI.SetActive(false);
+        }
 
         playerMove.PrepareCutscene(); // 플레이어 컷씬 모드 활성화
 
@@ -192,9 +201,8 @@ public class NoHelicopterEndingCutscene : MonoBehaviour
 
         if (monsterHandsTransform != null)
         {
-            soldier_body.gameObject.SetActive(false);
             monsterHandsTransform.gameObject.SetActive(true);
-            monsterHandsTransform.DOLocalMoveZ(0.4f, 3.5f).SetEase(Ease.InSine);
+            monsterHandsTransform.DOLocalMoveY(-1.286f, 3f).SetEase(Ease.InSine);
         }
 
         Quaternion baseRotation = cameraController.transform.rotation;

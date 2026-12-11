@@ -157,6 +157,17 @@ public class InventoryManager : MonoBehaviour
             {
                 Item heldItem = _selectedSlotIndex >= 0 ? inventorySlots[_selectedSlotIndex].Item : null;
 
+                if (_playerInteractor.CurrentEquipment is TestTube bloodTube &&
+                    _itemEquipController.HasItem &&
+                    _itemEquipController.HeldItemObject.TryGetComponent(
+                    out BioDataExtractor extractor))
+                {
+                    if (bloodTube.CanInsertMonsterBlood(extractor))
+                    {
+                        AppendAction(sb, "Action/Lab/InsertMonsterBlood", "E");
+                    }
+                }
+
                 if (_playerInteractor.IsHoldingEquipment &&
                     _playerInteractor.HeldEquipment is TestTube tube && tube.IsResultTube &&
                     _playerInteractor.CurrentEquipment is PetriDish)
@@ -201,7 +212,7 @@ public class InventoryManager : MonoBehaviour
                 }
                 else if (_playerInteractor.CurrentEquipment is TestTube testTube)
                 {
-                    if (!testTube.IsResultTube) AppendAction(sb, "Action/Lab/RetrieveSample", "R");
+                    if (!testTube.IsResultTube && !testTube.HasMonsterBlood) AppendAction(sb, "Action/Lab/RetrieveSample", "R");
                 }
                 else if (_playerInteractor.CurrentEquipment is PetriDish petriDish)
                 {
@@ -289,7 +300,16 @@ public class InventoryManager : MonoBehaviour
                     break;
                 case EItemType.DeepSea:
                     if (FocusManager.Instance.CurrentPuzzleController == null)
-                        AppendAction(sb, "Action/Item/Equip", "E");
+                    {
+                        if (_itemEquipController.IsDivingSuitEquipped)
+                        {
+                            AppendAction(sb, "Action/Item/Unequip", "E");
+                        }
+                        else
+                        {
+                            AppendAction(sb, "Action/Item/Equip", "E");
+                        }
+                    }
                     break;
             }
         }
@@ -497,9 +517,9 @@ public class InventoryManager : MonoBehaviour
                 _isViewingUI = !_isViewingUI;
                 break;
             case EItemType.DeepSea:
-                if (currentEquippedItem.TryGetComponent<DeepSeaItemInSubmarine>(out var wearable))
+                if (selectedSlot.Item.ItemName == "DivingSuit")
                 {
-                    wearable.Use(selectedSlot.Item);
+                    _itemEquipController.ToggleDivingSuit();
                 }
                 break;
         }

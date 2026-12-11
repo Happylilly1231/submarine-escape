@@ -223,10 +223,10 @@ public class SeaWaterValve : InteractableBase
                         case "Oxygen Capsule":
                             hasOxygenCapsule = true;
                             break;
-                        case "Monster Gas Bomb":
+                        case "Mutation Gas Bomb":
                             hasMonsterGasBomb = true;
                             break;
-                        case "Sleeping Gas":
+                        case "Sleep Gas":
                             hasSleepingGas = true;
                             break;
                     }
