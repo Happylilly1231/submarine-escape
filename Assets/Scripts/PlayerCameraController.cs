@@ -20,6 +20,12 @@ public class PlayerCameraController : PlayerCameraControllerBase
     // [추가] 외부 연출 제어용 변수
     private Sequence _rotationSequence; // DOTween 시퀀스 저장용
 
+    private void Awake()
+    {
+        transform.position = cameraPos.position;
+        transform.localRotation = Quaternion.Euler(_xRotation, playerMove.transform.eulerAngles.y, 0f);
+    }
+
     /// <summary>
     /// 정지 중이 아닐 때 - 마우스 좌표에 따른 카메라 회전 & 플레이어 머리 위치에서 오프셋만큼 떨어진 위치로 이동
     /// </summary>
