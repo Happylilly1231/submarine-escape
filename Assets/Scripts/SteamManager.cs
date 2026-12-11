@@ -39,6 +39,17 @@ public class SteamManager : MonoBehaviour
 
     public bool IsInitialized { get; private set; } // 초기화(연결)된 여부
 
+    // 게임 시작 시 씬 로드 전에 자동으로 오브젝트 생성 및 초기화
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+    private static void AutoCreate()
+    {
+        if (Instance == null)
+        {
+            GameObject go = new GameObject("SteamManager");
+            go.AddComponent<SteamManager>();
+        }
+    }
+
     private void Awake()
     {
         // 싱글톤 중복 방지

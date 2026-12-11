@@ -40,7 +40,7 @@ public class AchievementManager
         }
         else
         {
-            Debug.Log("현재 씬에 스팀 매니저 인스턴스가 없어 도전 과제를 달성할 수 없습니다.");
+            Debug.Log($"현재 씬에 스팀 매니저 인스턴스가 없어 {id} 도전 과제를 달성할 수 없습니다.");
         }
 #elif PLATFORM_STOVE
         if (StovePCSDK3Manager.Instance != null)
@@ -50,7 +50,7 @@ public class AchievementManager
         }
         else
         {
-            Debug.Log("현재 씬에 스토브 매니저 인스턴스가 없어 도전 과제를 달성할 수 없습니다.");
+            Debug.Log($"현재 씬에 스토브 매니저 인스턴스가 없어 {id} 도전 과제를 달성할 수 없습니다.");
         }
 #else
         Debug.Log($"[Editor/Test] 도전과제 달성: {id}");
