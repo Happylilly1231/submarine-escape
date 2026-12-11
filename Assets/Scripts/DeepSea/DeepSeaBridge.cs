@@ -62,10 +62,10 @@ public class DeepSeaBridge : MonoBehaviour
     /// <param name="mode"></param>
     private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
-        if (scene.name == "DeepSeaScene")
-        {
-            DeepSeaIntroCutScene.Instance.StartCutScene();
-        }
+        // if (scene.name == "DeepSeaScene")
+        // {
+        //     DeepSeaIntroCutScene.Instance.StartCutScene();
+        // }
     }
 
     /// <summary>

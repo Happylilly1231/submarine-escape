@@ -1066,8 +1066,7 @@ public class InnerMonsterController : MonoBehaviour, IStateMachineOwner<InnerMon
     private void Die()
     {
         // 괴물화 상태에서 잠수함 내부 괴물 처단 업적 달성
-        StovePCSDK3Manager.Instance.UnlockAchievement(StoveStatID.InsideMonsterKilled);
-        SteamManager.Instance.UnlockAchievement(SteamAchievementID.ACH_INSIDE_MONSTER_KILLED);
+        AchievementManager.UnlockAchievement(GameAchievementID.INSIDE_MONSTER_KILLED);
 
         ChangeState(new DeadState());
     }

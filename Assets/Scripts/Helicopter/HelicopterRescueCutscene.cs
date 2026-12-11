@@ -638,8 +638,7 @@ public class HelicopterRescueCutscene : MonoBehaviour
             case EEndingType.StunAndEscape:
                 Debug.Log("Game Over - 헬기 탈취 엔딩");
                 // 헬기 탈취 업적 달성
-                StovePCSDK3Manager.Instance.UnlockAchievement(StoveStatID.HelicopterHijacked);
-                SteamManager.Instance.UnlockAchievement(SteamAchievementID.ACH_HELICOPTER_HIJACKED);
+                AchievementManager.UnlockAchievement(GameAchievementID.HELICOPTER_HIJACKED);
                 break;
             case EEndingType.RevengeAtHQ:
                 Debug.Log("Game Over - 악몽의 귀환");
@@ -767,8 +766,7 @@ public class HelicopterRescueCutscene : MonoBehaviour
         yield return StartCoroutine(VanishIntoDeepSea());
 
         // 구조 요원을 처리하고 헬기 추락 업적 달성
-        StovePCSDK3Manager.Instance.UnlockAchievement(StoveStatID.VanishedWithoutTrace);
-        SteamManager.Instance.UnlockAchievement(SteamAchievementID.ACH_VANISHED_WITHOUT_TRACE);
+        AchievementManager.UnlockAchievement(GameAchievementID.VANISHED_WITHOUT_TRACE);
 
         GameManager.instance.GameOver(EEndingType.KillAndVanish);
     }

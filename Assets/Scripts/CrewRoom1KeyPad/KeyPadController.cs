@@ -308,8 +308,7 @@ public class KeyPadController : PuzzleController
         }
 
         // 선원실 탈출 업적 달성
-        StovePCSDK3Manager.Instance.UnlockAchievement(StoveStatID.CrewRoomEscape);
-        SteamManager.Instance.UnlockAchievement(SteamAchievementID.ACH_ESCAPE_CREW_ROOM);
+        AchievementManager.UnlockAchievement(GameAchievementID.ESCAPE_CREW_ROOM);
 
         currentState = EPuzzleState.Success;
         IsActionProcessing = true;

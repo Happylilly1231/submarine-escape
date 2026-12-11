@@ -1,3 +1,4 @@
+#if PLATFORM_STEAM
 using System.Collections;
 using System.Collections.Generic;
 using Steamworks;
@@ -109,40 +110,41 @@ public class SteamManager : MonoBehaviour
     /// <summary>
     /// 도전 과제 달성
     /// </summary>
-    /// <param name="achievementId">도전 과제 API 이름 (Enum)</param>
-    public void UnlockAchievement(SteamAchievementID achievementId)
+    public void UnlockAchievement(string apiName)
     {
         // 스팀 연결된 경우에만 진행
         if (!IsInitialized) return;
 
-        // API 이름 - Enum 값을 그대로 문자열로 변경
-        string apiName = achievementId.ToString();
+        // // API 이름 - Enum 값을 그대로 문자열로 변경
+        // string apiName = achievementId.ToString();
 
         // 해당 API 이름의 도전 과제 객체 가져오기
         var ach = new Achievement(apiName);
         if (!ach.State) // 해당 도전 과제를 달성하지 않았으면 (중복 달성 방지)
         {
             ach.Trigger(); // 도전 과제 달성 처리 & 스팀 서버에 전송
+            SteamUserStats.StoreStats(); // 즉시 서버 반영 추가
             Debug.Log($"[Steam] 도전과제 달성: {apiName}");
         }
     }
 
-    /// <summary>
-    /// 특정 도전과제 초기화 (테스트용)
-    /// </summary>
-    public void ResetAchievement(SteamAchievementID achievementId)
-    {
-        // 스팀 연결된 경우에만 진행
-        if (!IsInitialized) return;
+    // /// <summary>
+    // /// 특정 도전과제 초기화 (테스트용)
+    // /// </summary>
+    // public void ResetAchievement(SteamAchievementID achievementId)
+    // {
+    //     // 스팀 연결된 경우에만 진행
+    //     if (!IsInitialized) return;
 
-        // API 이름 - Enum 값을 그대로 문자열로 변경
-        string apiName = achievementId.ToString();
+    //     // API 이름 - Enum 값을 그대로 문자열로 변경
+    //     string apiName = achievementId.ToString();
 
-        var ach = new Achievement(apiName);
-        if (ach.State) // 해당 도전 과제를 달성했으면
-        {
-            ach.Clear(); // 달성 여부 초기화
-            Debug.Log($"[Steam] 도전과제 초기화: {apiName}");
-        }
-    }
+    //     var ach = new Achievement(apiName);
+    //     if (ach.State) // 해당 도전 과제를 달성했으면
+    //     {
+    //         ach.Clear(); // 달성 여부 초기화
+    //         Debug.Log($"[Steam] 도전과제 초기화: {apiName}");
+    //     }
+    // }
 }
+#endif

@@ -243,8 +243,7 @@ public class DeepSeaAreaController : MonoBehaviour
             SavePointManager.Instance.UpdateSavePoint(ESavePointType.DeepSeaEscape, GameTime.Instance.TimeSinceStart);
 
             //심해 탈출 업적 달성
-            StovePCSDK3Manager.Instance.UnlockAchievement(StoveStatID.DeepSeaEscape);
-            SteamManager.Instance.UnlockAchievement(SteamAchievementID.ACH_DEEPSEA_ESCAPE);
+            AchievementManager.UnlockAchievement(GameAchievementID.DEEPSEA_ESCAPE);
 
             if (PlayerManager.Instance.CheckMonsterTransformation())
             {

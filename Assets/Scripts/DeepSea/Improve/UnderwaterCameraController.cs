@@ -82,6 +82,7 @@ public class UnderwaterCameraController : PlayerCameraControllerBase
 
     public override void SetInputEnabled(bool isEnabled)
     {
+        Debug.Log("[UnderwaterCameraController] 카메라 조작 활성화 여부: " + isEnabled);
         if (isEnabled) // 조작 활성화
         {
             StopLookEffect();

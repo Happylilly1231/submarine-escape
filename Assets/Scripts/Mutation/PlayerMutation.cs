@@ -292,8 +292,7 @@ public class PlayerMutation : MonoBehaviour
         SavePointManager.Instance.UpdateSavePoint(ESavePointType.CureInjected, GameTime.Instance.TimeSinceStart);
 
         // 치료제 투여 업적 달성
-        StovePCSDK3Manager.Instance.UnlockAchievement(StoveStatID.CureInjected);
-        SteamManager.Instance.UnlockAchievement(SteamAchievementID.ACH_CURE_INJECTED);
+        AchievementManager.UnlockAchievement(GameAchievementID.CURE_INJECTED);
 
         // 포커스
         FocusManager.Instance.PushFocusState(GameFocusState.GameTimePauseSequence); // 게임 시간 정지 포커스 상태로 변경
