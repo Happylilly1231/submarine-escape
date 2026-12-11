@@ -15880,17 +15880,18 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   cameraController: {fileID: 1500282721}
   playerMove: {fileID: 2057469414}
-  soldier_body: {fileID: 1435659295}
   monsterHandsTransform: {fileID: 634288455}
   lookUpAngle: 10
   lookAroundAngle: 45
-  breathFogImg: {fileID: 0}
+  breathFogImg: {fileID: 1469301797}
   hypothermiaDuration: 5
   sinkingDuration: 4
   sinkingDepth: 4
   maxColdShake: 2.5
   fadeCanvasGroup: {fileID: 1182094764}
   mutationVignetteImg: {fileID: 428839006}
+  statUI: {fileID: 1591879270}
+  abilityUI: {fileID: 909396497}
 --- !u!4 &392159972
 Transform:
   m_ObjectHideFlags: 0
@@ -22119,7 +22120,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!224 &428839005
 RectTransform:
   m_ObjectHideFlags: 0
@@ -22153,9 +22154,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   m_Material: {fileID: 0}
   m_Color: {r: 1, g: 1, b: 1, a: 0}
-  m_RaycastTarget: 1
+  m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
-  m_Maskable: 1
+  m_Maskable: 0
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
@@ -24857,7 +24858,7 @@ MonoBehaviour:
     m_TableReference:
       m_TableCollectionName: GUID:76c0538c5f930b94291cefe86949d28c
     m_TableEntryReference:
-      m_KeyId: 48424331027865601
+      m_KeyId: 51512974513037312
       m_Key: 
     m_FallbackState: 0
     m_WaitForCompletion: 0
@@ -39228,8 +39229,23 @@ PrefabInstance:
   serializedVersion: 2
   m_Modification:
     serializedVersion: 3
-    m_TransformParent: {fileID: 1651459999}
+    m_TransformParent: {fileID: 1500282718}
     m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: 3e5b503b9e678e049a07b8b9b11ba6b9,
+        type: 3}
+      propertyPath: m_LocalScale.x
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 3e5b503b9e678e049a07b8b9b11ba6b9,
+        type: 3}
+      propertyPath: m_LocalScale.y
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 3e5b503b9e678e049a07b8b9b11ba6b9,
+        type: 3}
+      propertyPath: m_LocalScale.z
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 3e5b503b9e678e049a07b8b9b11ba6b9,
         type: 3}
       propertyPath: m_LocalPosition.x
@@ -39238,12 +39254,12 @@ PrefabInstance:
     - target: {fileID: -8679921383154817045, guid: 3e5b503b9e678e049a07b8b9b11ba6b9,
         type: 3}
       propertyPath: m_LocalPosition.y
-      value: 0
+      value: -1.5
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 3e5b503b9e678e049a07b8b9b11ba6b9,
         type: 3}
       propertyPath: m_LocalPosition.z
-      value: -0.3
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 3e5b503b9e678e049a07b8b9b11ba6b9,
         type: 3}
@@ -47326,7 +47342,7 @@ MonoBehaviour:
     m_TableReference:
       m_TableCollectionName: GUID:76c0538c5f930b94291cefe86949d28c
     m_TableEntryReference:
-      m_KeyId: 48424331027865601
+      m_KeyId: 51512974513037312
       m_Key: 
     m_FallbackState: 0
     m_WaitForCompletion: 0
@@ -81604,12 +81620,6 @@ Camera:
   m_OcclusionCulling: 1
   m_StereoConvergence: 10
   m_StereoSeparation: 0.022
---- !u!4 &1435659295 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 7033752627689043239, guid: 9ba6a15d3975b8c41b1a70176a320aeb,
-    type: 3}
-  m_PrefabInstance: {fileID: 1651459992}
-  m_PrefabAsset: {fileID: 0}
 --- !u!1 &1438442200
 GameObject:
   m_ObjectHideFlags: 0
@@ -84039,6 +84049,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
+  - {fileID: 634288455}
   - {fileID: 297798211}
   - {fileID: 1353356064}
   - {fileID: 1042748584}
@@ -89607,10 +89618,6 @@ PrefabInstance:
         type: 3}
       insertIndex: -1
       addedObject: {fileID: 1450723609}
-    - targetCorrespondingSourceObject: {fileID: 3139378901625609143, guid: 9ba6a15d3975b8c41b1a70176a320aeb,
-        type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 634288455}
     - targetCorrespondingSourceObject: {fileID: -5588326719299175106, guid: 9ba6a15d3975b8c41b1a70176a320aeb,
         type: 3}
       insertIndex: -1

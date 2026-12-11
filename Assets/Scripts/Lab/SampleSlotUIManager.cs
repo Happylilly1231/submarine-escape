@@ -20,6 +20,9 @@ public class SampleSlotUIManager : MonoBehaviour
     [SerializeField] private Sprite slotSprite; // 슬롯 기본 스프라이트
     [SerializeField] private Sprite selectedSlotSprite; // 슬롯 선택 스프라이트
 
+    [Header("특수 샘플 아이콘")]
+    [SerializeField] private Sprite monsterBloodIcon;
+
     private int _currentSelectedIdx = 0;
     public int CurrentSelectedIdx => _currentSelectedIdx;
     private int _maxSlotCnt = 0;
@@ -151,10 +154,22 @@ public class SampleSlotUIManager : MonoBehaviour
             iconTarget.sprite = null;
             SetAlpha(iconTarget, 0f);
         }
+        else if (data.hasMonsterBlood)
+        {
+            // 내부 괴물의 피
+            iconTarget.sprite = monsterBloodIcon;
+            SetAlpha(iconTarget, 1f);
+        }
+        else if (data.HasEqipment)
+        {
+            // 실험기구
+            iconTarget.sprite = data.equipment.equipmentSprite;
+            SetAlpha(iconTarget, 1f);
+        }
         else
         {
-            // 기구가 있으면 기구 아이콘(Sprite), 없으면 샘플 아이콘(Sprite)
-            iconTarget.sprite = data.HasEqipment ? data.equipment.equipmentSprite : data.sample.ItemImage;
+            // 일반 샘플
+            iconTarget.sprite = data.sample.ItemImage;
             SetAlpha(iconTarget, 1f);
         }
     }

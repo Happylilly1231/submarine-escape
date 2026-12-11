@@ -3,6 +3,13 @@ using System.Collections.Generic;
 using UnityEngine;
 using DG.Tweening;
 
+public enum EGasRecipeType
+{
+    None,
+    MutationGas,
+    SleepGas
+}
+
 public class Centrifuge : LabEquipment
 {
     public override bool IsGrabbable => false;
@@ -21,6 +28,23 @@ public class Centrifuge : LabEquipment
     [Header("Centrifuge Visuals")]
     [SerializeField] private Transform glassTransform; // 뚜껑 오브젝트
     public Transform rotorTransform; // 회전판 오브젝트
+
+    [Header("괴물화 가스 폭탄 재료")]
+    [SerializeField] private Item regenerativeMarrowGland;
+
+    [Header("수면 가스 재료")]
+    [SerializeField] private Item metabolicInhibitorSerum;
+    [SerializeField] private Item compoundInhibitorSerum;
+
+    [Header("공통 재료")]
+    [SerializeField] private Item gasSac;
+
+    [Header("가스 제조 결과물")]
+    [SerializeField] private GameObject mutationGasPrefab;
+    [SerializeField] private GameObject sleepGasPrefab;
+    [SerializeField] private Transform resultSpawnPoint;
+
+    private GameObject _spawnedGas;
 
     private bool _isOperating = false;
     public bool IsOperating => _isOperating;
@@ -54,27 +78,66 @@ public class Centrifuge : LabEquipment
         _isPowerOn = isPowerOn;
     }
 
-    // 작동 가능 조건 체크 - 시험관 3개
+    /// <summary>
+    /// 작동 가능 조건 체크 - 시험관 3개
+    /// </summary>
+    /// <returns></returns>
     public bool CanStartOperation()
     {
-        // 슬롯 3개가 꽉 찼는지 확인
+        // 작동 중이거나 전력이 꺼져 있으면 불가
+        if (_isOperating || !_isPowerOn)
+            return false;
+
+        // 이전 가스 결과물이 남아 있다면 작동 불가
+        if (_spawnedGas != null)
+            return false;
+
+        // 시험관 3개 및 내용물 확인
         for (int i = 0; i < MaxSlots; i++)
         {
-            if (Slots[i].IsEmpty) return false;
+            if (Slots[i].equipment is not TestTube tube)
+                return false;
 
-            // 해당 슬롯의 시험관 안에 샘플이 하나라도 있는지 확인
-            LabEquipment testTube = Slots[i].equipment;
-            bool hasSample = false;
-            for (int j = 0; j < testTube.MaxSlots; j++)
+            if (tube.IsResultTube)
+                return false;
+
+            bool hasContent = false;
+
+            foreach (var slot in tube.Slots)
             {
-                if (!testTube.Slots[j].IsEmpty)
+                if (!slot.IsEmpty)
                 {
-                    hasSample = true;
+                    hasContent = true;
                     break;
                 }
             }
-            if (!hasSample) return false; // 하나라도 샘플이 없는 시험관이 있으면 불가
+
+            if (!hasContent)
+                return false;
         }
+
+        CollectMaterials(
+            out List<Item> samples,
+            out int bloodCount
+        );
+
+        EGasRecipeType recipeType =
+            CheckGasRecipe(samples, bloodCount);
+
+        // 혈액이 포함된 잘못된 조합은 작동 불가
+        if (bloodCount > 0 &&
+            recipeType != EGasRecipeType.MutationGas)
+            return false;
+
+        // 가스 결과물 설정 확인
+        if (recipeType == EGasRecipeType.MutationGas)
+            return mutationGasPrefab != null &&
+                   resultSpawnPoint != null;
+
+        if (recipeType == EGasRecipeType.SleepGas)
+            return sleepGasPrefab != null &&
+                   resultSpawnPoint != null;
+
         return true;
     }
 
@@ -83,7 +146,7 @@ public class Centrifuge : LabEquipment
     /// </summary>
     public void StartCentrifuge()
     {
-        if (_isOperating || !_isPowerOn) return;
+        if (!CanStartOperation()) return;
 
         _isOperating = true;
 
@@ -116,33 +179,135 @@ public class Centrifuge : LabEquipment
 
     /// <summary>
     /// 최종 결과 표시
+    /// - 일반 조합: 2번 시험관에 결과물 저장
+    /// - 가스 조합: 원심분리기 앞에 결과물 생성
     /// </summary>
     public void ShowFinalResult()
     {
-        List<Item> allCollectedSamples = new List<Item>();
+        // 1. 모든 재료 수집
+        CollectMaterials(
+            out List<Item> allCollectedSamples,
+            out int bloodCount
+        );
 
-        // 모든 슬롯에서 모든 샘플 추출 및 데이터 삭제
+        // 2. 제조법 판정
+        EGasRecipeType recipeType =
+            CheckGasRecipe(allCollectedSamples, bloodCount);
+
+        GameObject resultPrefab = null;
+
+        switch (recipeType)
+        {
+            case EGasRecipeType.MutationGas:
+                resultPrefab = mutationGasPrefab;
+                break;
+
+            case EGasRecipeType.SleepGas:
+                resultPrefab = sleepGasPrefab;
+                break;
+        }
+
+        // 잘못된 혈액 조합 방지
+        if (bloodCount > 0 &&
+            recipeType == EGasRecipeType.None)
+            return;
+
+        // 가스 제조 설정 확인
+        if (recipeType != EGasRecipeType.None)
+        {
+            if (resultPrefab == null ||
+                resultSpawnPoint == null ||
+                _spawnedGas != null)
+                return;
+        }
+
+        // 3. 모든 시험관 내부 데이터 비우기
         for (int i = 0; i < MaxSlots; i++)
         {
-            if (Slots[i].HasEqipment)
+            if (Slots[i].equipment is TestTube tube)
             {
-                LabEquipment tube = Slots[i].equipment;
-
-                // 모든 중첩 샘플 가져오기
-                List<Item> samplesInTube = tube.GetAllNestedSamples();
-                allCollectedSamples.AddRange(samplesInTube);
-
-                // 추출 후 해당 시험관 내부 데이터는 비움
-                for (int j = 0; j < tube.MaxSlots; j++) tube.Remove(j);
+                for (int j = tube.Slots.Length - 1; j >= 0; j--)
+                {
+                    tube.Remove(j);
+                }
             }
         }
 
-        // 2번 시험관에 모든 샘플 데이터 넣기
-        if (Slots[1].HasEqipment && Slots[1].equipment is TestTube targetTube)
+        // 4. 제조 결과 처리
+        switch (recipeType)
         {
-            targetTube.UpdateResultData(allCollectedSamples);
+            case EGasRecipeType.MutationGas:
+            case EGasRecipeType.SleepGas:
+                _spawnedGas = Instantiate(
+                    resultPrefab,
+                    resultSpawnPoint.position,
+                    resultSpawnPoint.rotation
+                );
+                Debug.Log($"<color=green>{recipeType} 제조 성공!</color>");
+                break;
+            case EGasRecipeType.None:
+                // 기존 치료제 제조 방식 유지
+                if (Slots[1].equipment is TestTube targetTube)
+                {
+                    targetTube.UpdateResultData(allCollectedSamples);
+                    ObjectiveManager.Instance.CompleteObjective("CraftCure");
+                }
+                break;
         }
 
         SampleSlotUIManager.Instance.UpdateSampleUI();
+    }
+
+    /// <summary>
+    /// 시험관 3개에 들어 있는 모든 샘플 및 혈액 수집
+    /// </summary>
+    private void CollectMaterials(
+        out List<Item> samples,
+        out int bloodCount)
+    {
+        samples = new List<Item>();
+        bloodCount = 0;
+
+        for (int i = 0; i < MaxSlots; i++)
+        {
+            if (Slots[i].equipment is TestTube tube)
+            {
+                samples.AddRange(tube.GetAllNestedSamples());
+
+                if (tube.HasMonsterBlood)
+                    bloodCount++;
+            }
+        }
+    }
+
+    /// <summary>
+    /// 재료에 따른 가스 제조법 판정
+    /// </summary>
+    private EGasRecipeType CheckGasRecipe(
+        List<Item> samples,
+        int bloodCount)
+    {
+        // 괴물화 가스 폭탄
+        // 혈액 1개 + 일반 샘플 2개
+        if (bloodCount == 1 &&
+            samples.Count == 2 &&
+            samples.Contains(regenerativeMarrowGland) &&
+            samples.Contains(gasSac))
+        {
+            return EGasRecipeType.MutationGas;
+        }
+
+        // 수면 가스
+        // 혈액 0개 + 일반 샘플 3개
+        if (bloodCount == 0 &&
+            samples.Count == 3 &&
+            samples.Contains(gasSac) &&
+            samples.Contains(metabolicInhibitorSerum) &&
+            samples.Contains(compoundInhibitorSerum))
+        {
+            return EGasRecipeType.SleepGas;
+        }
+
+        return EGasRecipeType.None;
     }
 }

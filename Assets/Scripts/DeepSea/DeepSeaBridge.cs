@@ -36,36 +36,6 @@ public class DeepSeaBridge : MonoBehaviour
         {
             Destroy(gameObject);
         }
-
-        PlayerItemStates = new PlayerItemStates
-        {
-            HasMonsterGasBomb = true,
-            HasSleepingGas = true
-        };
-    }
-
-    private void OnEnable()
-    {
-        SceneManager.sceneLoaded += OnSceneLoaded;
-    }
-
-    private void OnDisable()
-    {
-        SceneManager.sceneLoaded -= OnSceneLoaded;
-    }
-
-    /// <summary>
-    /// 씬이 로드되면 자동으로 호출되는 함수
-    /// <para> - 심해 씬으로 전환 시 심해 씬 인트로 컷씬 실행 </para>
-    /// </summary>
-    /// <param name="scene"></param>
-    /// <param name="mode"></param>
-    private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
-    {
-        // if (scene.name == "DeepSeaScene")
-        // {
-        //     DeepSeaIntroCutScene.Instance.StartCutScene();
-        // }
     }
 
     /// <summary>

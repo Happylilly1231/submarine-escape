@@ -255,7 +255,6 @@ public class PlayerAbility : MonoBehaviour
     public void RemoveTransformLock()
     {
         _transformLockCount--;
-        Debug.Log($"[능력] 변신 금지 상태 해제, 현재 변신 금지 상태 수: {_transformLockCount}");
         if (_transformLockCount <= 0) // 현재 변신 금지 상태 완전히 해제되면 -> 변신 UI 언락
         {
             _transformLockCount = 0;

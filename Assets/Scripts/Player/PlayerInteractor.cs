@@ -155,6 +155,21 @@ public class PlayerInteractor : MonoBehaviour
             }
         }
 
+        // 생체 데이터 추출기 → 시험관 혈액 삽입
+        if (_currentEquipment is TestTube bloodTube &&
+            _itemEquipController.HasItem &&
+            _itemEquipController.HeldItemData.ItemName == "Bio Data Extractor")
+        {
+            if (_itemEquipController.HeldItemObject.TryGetComponent(
+                out BioDataExtractor extractor))
+            {
+                bloodTube.TryInsertMonsterBlood(extractor);
+
+                _inventoryManager.UpdateActionText();
+            }
+
+            return;
+        }
         // 생체 데이터 추출기를 들고 있지 않을 때만 -> LabEquipment와 상호작용 가능
         // (생체 데이터 추출기 아이템을 들고 있을 때는 페트리 접시의 IInteractable과 상호작용해야 하기 때문)
         if (!_itemEquipController.HasItem || _itemEquipController.HeldItemData.ItemName != "Bio Data Extractor")
@@ -189,7 +204,6 @@ public class PlayerInteractor : MonoBehaviour
                 {
                     if (centrifuge.CanStartOperation())
                     {
-                        ObjectiveManager.Instance.CompleteObjective("CraftCure");
                         centrifuge.StartCentrifuge();
                         _inventoryManager.UpdateActionText();
                         return;
@@ -318,6 +332,10 @@ public class PlayerInteractor : MonoBehaviour
 
         if (targetSlot.IsEmpty) return;
 
+        // 시험관에 들어 있는 혈액은 회수 불가
+        if (targetSlot.hasMonsterBlood)
+            return;
+
         if (targetSlot.HasEqipment)
         {
             // 기구가 들어있다면 손으로 빼기 (이미 무언가 들고 있다면 불가)
@@ -429,6 +447,19 @@ public class PlayerInteractor : MonoBehaviour
                 return;
             }
 
+            // 생체 데이터 추출기를 들고 시험관을 바라보는 경우
+            if (_itemEquipController.HasItem &&
+                _itemEquipController.HeldItemData.ItemName == "Bio Data Extractor")
+            {
+                if (_sphereCastHit.transform.TryGetComponent(out TestTube tube))
+                {
+                    if (_heldEquipment != tube)
+                    {
+                        HandleLabEquipment(tube);
+                        return;
+                    }
+                }
+            }
             // 생체 데이터 추출기를 들고 있지 않을 때만 -> LabEquipment와 상호작용 가능
             // (생체 데이터 추출기 아이템을 들고 있을 때는 페트리 접시의 IInteractable과 상호작용해야 하기 때문)
             // 추가: 주사기를 들고 있을 때도 LabEquipment 감지 불가 -> R키로 버리기를 해야하는데 실험기구가 감지되면 회수 R과 중복되기 때문

@@ -9,6 +9,12 @@ public class ItemEquipController : MonoBehaviour
     [Header("아이템 장착 위치 및 오른손 IK")]
     [SerializeField] private Transform itemViewRoot; // 아이템을 들고 있는 위치
     [SerializeField] private TwoBoneIKConstraint rightHandIK; // 오른손 IK
+
+    [Header("잠수복 착용")]
+    [SerializeField] private GameObject divingSuitVisual;
+
+    public bool IsDivingSuitEquipped { get; private set; }
+
     private GameObject _heldItemObject; // 현재 장착된 아이템 오브젝트
     private Item _heldItemData; // 현재 장착된 아이템 데이터
 
@@ -40,7 +46,17 @@ public class ItemEquipController : MonoBehaviour
 
         _heldItemObject.transform.SetParent(itemViewRoot);
 
-        if (rightHandIK) rightHandIK.weight = 1f;
+        // 이미 착용한 잠수복이라면 손에 표시하지 않음
+        bool isWearingSelectedItem =
+            item.ItemName == "DivingSuit" &&
+            IsDivingSuitEquipped;
+
+        _heldItemObject.SetActive(!isWearingSelectedItem);
+
+        if (rightHandIK != null)
+        {
+            rightHandIK.weight = isWearingSelectedItem ? 0f : 1f;
+        }
     }
 
     /// <summary>
@@ -69,5 +85,41 @@ public class ItemEquipController : MonoBehaviour
         }
 
         if (rightHandIK) rightHandIK.weight = 0f;
+    }
+
+    /// <summary>
+    /// 잠수복 착용 및 해제
+    /// </summary>
+    public void ToggleDivingSuit()
+    {
+        Debug.Log("잠수복 착용 상태 변경 함수 호출");
+
+        SetDivingSuitEquipped(!IsDivingSuitEquipped);
+    }
+
+    /// <summary>
+    /// 잠수복 착용 상태 설정
+    /// </summary>
+    public void SetDivingSuitEquipped(bool isEquipped)
+    {
+        IsDivingSuitEquipped = isEquipped;
+
+        if (divingSuitVisual != null)
+            divingSuitVisual.SetActive(isEquipped);
+        else
+            Debug.LogWarning("DivingSuitVisual이 연결되지 않았습니다.");
+
+        // 현재 잠수복을 선택하고 있다면 손에 든 모습 변경
+        if (_heldItemObject != null &&
+            _heldItemData != null &&
+            _heldItemData.ItemName == "DivingSuit")
+        {
+            _heldItemObject.SetActive(!isEquipped);
+
+            if (rightHandIK != null)
+                rightHandIK.weight = isEquipped ? 0f : 1f;
+        }
+
+        Debug.Log(isEquipped ? "잠수복 착용" : "잠수복 벗음");
     }
 }

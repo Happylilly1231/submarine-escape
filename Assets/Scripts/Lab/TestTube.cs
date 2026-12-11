@@ -30,6 +30,20 @@ public class TestTube : LabEquipment
     protected override Vector3 gripRotationOffset => new Vector3(9f, 0, 0);
     protected override Vector3 slotScaleOffset => new Vector3(0.017f, 0.05f, 0.017f);
 
+    public bool HasMonsterBlood
+    {
+        get
+        {
+            foreach (var slot in Slots)
+            {
+                if (slot.hasMonsterBlood)
+                    return true;
+            }
+
+            return false;
+        }
+    }
+
     [Header("Visual Settings")]
     [SerializeField] private GameObject[] resultVisuals; // 결과물용
     [SerializeField] private GameObject[] normalVisuals; // 일반 샘플용
@@ -70,6 +84,51 @@ public class TestTube : LabEquipment
         }
 
         UpdateVisuals();
+    }
+
+    /// <summary>
+    /// 생체 데이터 추출기의 혈액을 넣을 수 있는지 검사
+    /// </summary>
+    public bool CanInsertMonsterBlood(BioDataExtractor extractor)
+    {
+        if (extractor == null) return false;
+
+        if (extractor.CurrentBloodSegments <= 0)
+            return false;
+
+        if (IsResultTube) return false;
+
+        // 빈 시험관에만 혈액을 넣을 수 있음
+        foreach (var slot in Slots)
+        {
+            if (!slot.IsEmpty)
+                return false;
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// 생체 데이터 추출기의 혈액을 시험관에 넣기
+    /// </summary>
+    public bool TryInsertMonsterBlood(BioDataExtractor extractor)
+    {
+        if (!CanInsertMonsterBlood(extractor))
+            return false;
+
+        // 첫 번째 슬롯에 혈액 데이터 등록
+        Slots[0].hasMonsterBlood = true;
+
+        // 생체 데이터 추출기의 혈액 1칸 소모
+        extractor.Use();
+
+        UpdateVisuals();
+
+        SampleSlotUIManager.Instance.UpdateSampleUI();
+
+        Debug.Log("시험관에 내부 괴물의 피 삽입 완료");
+
+        return true;
     }
 
     public void AnalyzeResult()
@@ -116,27 +175,31 @@ public class TestTube : LabEquipment
     /// </summary>
     private void UpdateVisuals()
     {
-        // 조합 결과물일 때
-        bool isResult = _isResultTube;
+        // 조합 결과물이거나 내부 괴물의 피가 들어 있을 때
+        bool showResultVisual = _isResultTube || HasMonsterBlood;
+
         foreach (var obj in resultVisuals)
         {
-            if (obj != null) obj.SetActive(isResult);
+            if (obj != null)
+                obj.SetActive(showResultVisual);
         }
 
-        // 일반 샘플일 때
-        // 결과물이 아닐 때만 일반 샘플 비주얼을 보여줌
+        // 일반 샘플 비주얼
         for (int i = 0; i < normalVisuals.Length; i++)
         {
             if (normalVisuals[i] == null) continue;
 
-            // 결과물 상태가 아니고, 해당 슬롯에 데이터가 있을 때만 활성화
-            bool hasNormalSample = !isResult && !slots[i].IsEmpty;
+            // 조합 결과물과 혈액이 없을 때만 일반 샘플 표시
+            bool hasNormalSample =
+                !showResultVisual && slots[i].sample != null;
+
             normalVisuals[i].SetActive(hasNormalSample);
 
             if (hasNormalSample)
             {
                 var sr = normalVisuals[i].GetComponent<SpriteRenderer>();
-                if (sr != null && slots[i].sample != null)
+
+                if (sr != null)
                 {
                     sr.sprite = slots[i].sample.ItemImage;
                 }
@@ -151,6 +214,7 @@ public class TestTube : LabEquipment
         {
             slots[i].sample = null;
             slots[i].equipment = null;
+            slots[i].hasMonsterBlood = false;
         }
 
         // 새로운 샘플들을 순서대로 할당
@@ -168,6 +232,8 @@ public class TestTube : LabEquipment
 
     public override bool CanInsert(object obj)
     {
+        if (HasMonsterBlood || IsResultTube)
+            return false;
         // 조합 결과물인 페트리 접시는 시험관에 넣을 수 없음 (안 그러면 샘플 복제됨)
         if (obj is PetriDish petriDish1 && petriDish1.ContainsResult)
             return false;
