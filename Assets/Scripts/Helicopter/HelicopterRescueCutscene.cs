@@ -1,10 +1,12 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using DG.Tweening;
 
 public class HelicopterRescueCutscene : MonoBehaviour
 {
     [Header("Camera")]
+    [SerializeField] private Camera playerCamera;
     [SerializeField] private DeepSeaCameraController cameraController;
 
     [Header("Player")]
@@ -29,16 +31,23 @@ public class HelicopterRescueCutscene : MonoBehaviour
 
     [Header("UI")]
     [SerializeField] private GameObject choicesUI;
+    [SerializeField] private GameObject mutationChoicesUI;
 
     [Header("Sleeping Gas Ending")]
     [SerializeField] private Transform rescuer;
     [SerializeField] private Animator rescuerAnimator;
     [SerializeField] private ParticleSystem sleepingGasParticle;
     [SerializeField] private AudioSource sleepingGasAudio;
-    [SerializeField] private GameObject divingHelmet;
+
+    [Header("Mutation Ending")]
+    [SerializeField] private Animator monsterAnimator;
+    [SerializeField] private GameObject helicopterWreckage;
+    [SerializeField] private GameObject rescuerClothes;
+    [SerializeField] private Transform underwaterStartPoint;
 
     public bool IsCutScene { get; private set; } = false;
 
+    #region 헬리콥터 구조 컷씬
     public void StartCutscene()
     {
         Debug.Log("헬리콥터 구조 컷씬 시작");
@@ -414,7 +423,9 @@ public class HelicopterRescueCutscene : MonoBehaviour
         // if (targetAlpha >= 1f)
         //     fadeCanvasGroup.gameObject.SetActive(false);
     }
+    #endregion
 
+    #region 엔딩 선택지 표시
     /// <summary>
     /// 선택지 표시
     /// </summary>
@@ -428,8 +439,9 @@ public class HelicopterRescueCutscene : MonoBehaviour
         FocusManager.Instance.PushFocusState(GameFocusState.InGameUI);
         PlayerManager.Instance.playerInput.actions.FindAction("DeepSea/SlotKeyPress")?.Enable();
     }
+    #endregion
 
-
+    #region 헬기 탈취 엔딩 컷씬
     /// <summary>
     /// 구조 요원 기절 및 헬기 탈취 엔딩
     /// </summary>
@@ -495,10 +507,6 @@ public class HelicopterRescueCutscene : MonoBehaviour
         rescuerLocalPosition.x = rescuerTargetX;
         rescuer.localPosition = rescuerLocalPosition;
 
-        // 잠수 헬멧 비활성화
-        if (divingHelmet != null)
-            divingHelmet.SetActive(false);
-
         yield return new WaitForSeconds(0.5f);
 
         // 7. 페이드 인
@@ -533,7 +541,7 @@ public class HelicopterRescueCutscene : MonoBehaviour
     /// <summary>
     /// 헬기를 탈취하여 앞으로 이동하면서 페이드 아웃
     /// </summary>
-    private IEnumerator HelicopterEscapeFlight()
+    private IEnumerator HelicopterEscapeFlight(EEndingType endingType = EEndingType.StunAndEscape)
     {
         Debug.Log("헬기 탈취 비행 시작");
 
@@ -623,7 +631,316 @@ public class HelicopterRescueCutscene : MonoBehaviour
         cameraController.SetCutSceneRotation(baseCameraRotation);
 
         Debug.Log("헬기 탈취 비행 완료");
-        Debug.Log("Game Over - 헬기 탈취 엔딩");
-        GameManager.instance.GameOver(EEndingType.StunAndEscape);
+
+        // 엔딩별 도전과제 처리
+        switch (endingType)
+        {
+            case EEndingType.StunAndEscape:
+                Debug.Log("Game Over - 헬기 탈취 엔딩");
+                // 헬기 탈취 업적 달성
+                StovePCSDK3Manager.Instance.UnlockAchievement(StoveStatID.HelicopterHijacked);
+                SteamManager.Instance.UnlockAchievement(SteamAchievementID.ACH_HELICOPTER_HIJACKED);
+                break;
+            case EEndingType.RevengeAtHQ:
+                Debug.Log("Game Over - 악몽의 귀환");
+                break;
+        }
+
+        // 전달받은 엔딩 타입으로 게임 종료
+        GameManager.instance.GameOver(endingType);
     }
+    #endregion
+
+    #region 구조 요원 제거 컷씬
+    /// <summary>
+    /// 구조 요원 제거 및 후속 엔딩 선택지 표시
+    /// </summary>
+    public IEnumerator PlayKillRescuerSequence()
+    {
+        Debug.Log("구조 요원 제거 컷씬 시작");
+
+        // 1. 오른쪽으로 고개를 돌려 구조 요원 바라보기
+        Quaternion startRotation = cameraController.transform.rotation;
+
+        Quaternion rescuerLookRotation =
+            startRotation * Quaternion.Euler(0f, 35f, 0f);
+
+        yield return StartCoroutine(
+            RotatePlayerTo(rescuerLookRotation, 0.8f)
+        );
+
+        yield return new WaitForSeconds(0.3f);
+
+        // 2. 괴물화 연출
+        PlayerAbility playerAbility = PlayerManager.Instance.playerAbility;
+        if (playerAbility != null)
+        {
+            Vector3 playerPosition = player.position;
+            playerPosition.y -= 0.5f;
+            player.position = playerPosition;
+            playerAbility.TransformToMonster(true);
+        }
+
+        // 카메라 컨트롤러 비활성화
+        cameraController.enabled = false;
+
+        Transform cam = cameraController.transform;
+
+        cam.position = cam.position
+            - cam.forward * 0.4f
+            + Vector3.up * 0.15f;
+
+        yield return new WaitForSeconds(0.3f);
+
+        // 3. 구조 요원 공격 연출
+        monsterAnimator.SetTrigger("Attack");
+
+        rescuerAnimator.SetBool("IsSlumpForward", true); //  구조 요원 기절
+
+        yield return new WaitForSeconds(2.5f);
+
+        yield return StartCoroutine(Fade(1f));
+
+        // 카메라 컨트롤러 재활성화
+        cameraController.enabled = true;
+
+        // 4. 구조 요원 제거
+        if (rescuer != null)
+            rescuer.gameObject.SetActive(false);
+
+        yield return new WaitForSeconds(1f);
+
+        // 5. 플레이어를 조종석으로 이동
+        Vector3 targetPosition = rescuer.position;
+        player.position = targetPosition;
+        player.rotation = Quaternion.Euler(0f, rescuer.eulerAngles.y, 0f);
+        cameraController.SetCutSceneRotation(rescuer.rotation);
+
+        yield return new WaitForSeconds(0.5f);
+
+        // 6. 페이드 인
+        yield return StartCoroutine(Fade(0f));
+
+        yield return new WaitForSeconds(1f);
+
+        // 7. 후속 선택지 표시
+        ShowMutationEndingChoices();
+    }
+    #endregion
+
+    #region 헬기에서 괴물화 후 선택지 표시
+    /// <summary>
+    /// 구조 요원 제거 이후 선택지 표시
+    /// </summary>
+    private void ShowMutationEndingChoices()
+    {
+        Debug.Log("괴물화 엔딩 선택지 표시");
+
+        if (mutationChoicesUI != null)
+            mutationChoicesUI.SetActive(true);
+
+        GameManager.instance.SetCursorVisible(true);
+    }
+    #endregion
+
+    #region 헬기 추락 및 심해로 사라지는 엔딩 컷씬
+    /// <summary>
+    /// 헬기 추락 및 심해로 사라지는 엔딩
+    /// </summary>
+    public IEnumerator PlayKillAndVanishEnding()
+    {
+        Debug.Log("헬기 추락 및 심해로 사라지는 엔딩 시작");
+
+        GameManager.instance.SetCursorVisible(false);
+
+        yield return StartCoroutine(Fade(1f));
+
+        // 수중으로 플레이어 이동 및 잔해 활성화
+        EnterUnderwaterAftermath();
+
+        // 페이드 인
+        yield return StartCoroutine(Fade(0f));
+
+        yield return new WaitForSeconds(4f);
+
+        // 고개를 아래로 돌리고 심해로 하강
+        yield return StartCoroutine(VanishIntoDeepSea());
+
+        // 구조 요원을 처리하고 헬기 추락 업적 달성
+        StovePCSDK3Manager.Instance.UnlockAchievement(StoveStatID.VanishedWithoutTrace);
+        SteamManager.Instance.UnlockAchievement(SteamAchievementID.ACH_VANISHED_WITHOUT_TRACE);
+
+        GameManager.instance.GameOver(EEndingType.KillAndVanish);
+    }
+
+    /// <summary>
+    /// 헬기 추락 이후 수중 시점으로 전환
+    /// </summary>
+    private void EnterUnderwaterAftermath()
+    {
+        // 수중 환경으로 복구
+        DeepSeaAreaController.Instance.ApplyZoneEnvironment(SeaZone.DeepSea);
+
+        Debug.Log(DeepSeaAreaController.Instance.CurrentZone);
+
+        // 카메라 배경을 Solid Color로 변경
+        playerCamera.clearFlags = CameraClearFlags.SolidColor;
+
+        // 기존 심해 배경 색상 적용
+        playerCamera.backgroundColor = new Color32(81, 86, 109, 255);
+
+        // 환경 조명 갱신
+        DynamicGI.UpdateEnvironment();
+
+        RenderSettings.fog = true;
+        Camera.main.GetComponent<UnderwaterCameraController>().cameraLight.enabled = true;
+
+        // 플레이어를 헬기의 자식에서 분리
+        player.SetParent(null, true);
+
+        // 수중 시작 위치로 이동
+        player.position = underwaterStartPoint.position;
+        float yaw = underwaterStartPoint.eulerAngles.y;
+        player.rotation = Quaternion.Euler(25f, yaw, 0f);
+        cameraController.SetCutSceneRotation(Quaternion.Euler(-70f, yaw, 0f));
+
+        // 헬기 오브젝트 비활성화
+        helicopter.SetActive(false);
+
+        // 헬기 잔해 활성화
+        if (helicopterWreckage != null)
+            helicopterWreckage.SetActive(true);
+
+        // 구조 요원 옷 활성화
+        if (rescuerClothes != null)
+            rescuerClothes.SetActive(true);
+    }
+
+    /// <summary>
+    /// 시선을 아래로 돌리고 심해로 사라지는 연출
+    /// </summary>
+    private IEnumerator VanishIntoDeepSea()
+    {
+        Debug.Log("심해로 사라지는 연출 시작");
+
+        Quaternion startRotation = cameraController.transform.rotation;
+
+        // 아래쪽을 바라보는 회전값
+        Quaternion targetRotation = Quaternion.Euler(70f, startRotation.eulerAngles.y, 0f);
+
+        float lookDownDuration = 4f;
+        float elapsed = 0f;
+
+        // 고개를 천천히 아래로 돌리기
+        while (elapsed < lookDownDuration)
+        {
+            elapsed += Time.deltaTime;
+
+            float t = Mathf.SmoothStep(
+                0f,
+                1f,
+                Mathf.Clamp01(elapsed / lookDownDuration)
+            );
+
+            cameraController.SetCutSceneRotation(
+                Quaternion.Slerp(startRotation, targetRotation, t)
+            );
+
+            yield return null;
+        }
+
+        cameraController.SetCutSceneRotation(targetRotation);
+
+        yield return new WaitForSeconds(0.5f);
+
+        // 심해 하강 목표 위치
+        Vector3 startPosition = player.position;
+
+        Vector3 targetPosition =
+            startPosition + Vector3.down * 25f;
+
+        elapsed = 0f;
+
+        float diveDuration = 3f;
+        float fadeDuration = 1f;
+        float fadeStartTime = diveDuration - fadeDuration;
+
+        fadeCanvasGroup.gameObject.SetActive(true);
+        fadeCanvasGroup.alpha = 0f;
+
+        // 심해로 하강
+        while (elapsed < diveDuration)
+        {
+            elapsed += Time.deltaTime;
+
+            float t = Mathf.Clamp01(elapsed / diveDuration);
+
+            // 처음에는 천천히, 이후 점점 빠르게 하강
+            float smoothT = t * t;
+
+            player.position = Vector3.Lerp(
+                startPosition,
+                targetPosition,
+                smoothT
+            );
+
+            // 수영에 따른 미세한 카메라 흔들림
+            float pitchShake =
+                Mathf.Sin(elapsed * 3f) * 0.5f;
+
+            float rollShake =
+                Mathf.Sin(elapsed * 2f) * 0.8f;
+
+            cameraController.SetCutSceneRotation(
+                targetRotation *
+                Quaternion.Euler(
+                    pitchShake,
+                    0f,
+                    rollShake
+                )
+            );
+
+            // 마지막 2초 동안 페이드 아웃
+            if (elapsed >= fadeStartTime)
+            {
+                fadeCanvasGroup.alpha = Mathf.Clamp01(
+                    (elapsed - fadeStartTime) / fadeDuration
+                );
+            }
+
+            yield return null;
+        }
+
+        player.position = targetPosition;
+        fadeCanvasGroup.alpha = 1f;
+
+        yield return new WaitForSeconds(1f);
+
+        Debug.Log("심해로 사라지는 연출 완료");
+    }
+    #endregion
+
+    #region 악몽의 귀환 엔딩 컷씬
+    /// <summary>
+    /// 복수를 위해 헬기를 조종하여 본부로 향하는 엔딩
+    /// </summary>
+    public IEnumerator PlayRevengeAtHQEnding()
+    {
+        Debug.Log("악몽의 귀환 엔딩 시작");
+
+        GameManager.instance.SetCursorVisible(false);
+
+        // 인간으로 다시 변신
+        PlayerAbility playerAbility = PlayerManager.Instance.playerAbility;
+        if (playerAbility != null)
+        {
+            Vector3 playerPosition = player.position;
+            playerPosition.y += 0.5f;
+            player.position = playerPosition;
+            playerAbility.TransformOff();
+        }
+
+        yield return StartCoroutine(HelicopterEscapeFlight(EEndingType.RevengeAtHQ));
+    }
+    #endregion
 }

@@ -22,7 +22,15 @@ public class NotebookController : PuzzleController
     [SerializeField] private GameObject failText;
     [SerializeField] private GameObject loginPanel;
     [SerializeField] private GameObject mainPanel;
+    [SerializeField] private GameObject researchPanel;
     [SerializeField] private TextMeshProUGUI[] contentText;
+
+    [Header("USB")]
+    [SerializeField] private GameObject insertedUSB; // 노트북에 꽂혀 있는 USB 오브젝트
+    [SerializeField] private GameObject classifiedResearchButton;
+    [SerializeField] private RectTransform scrollViewRect;
+
+    public bool IsUSBInserted { get; private set; } = false;
 
     private static string corretPw = "ABYSS";
     private Coroutine checkPasswordCoroutine;
@@ -35,6 +43,13 @@ public class NotebookController : PuzzleController
 
         loginPanel.SetActive(true);
         mainPanel.SetActive(false);
+        researchPanel.SetActive(false);
+
+        // USB 초기화
+        IsUSBInserted = false;
+        insertedUSB.SetActive(false);
+
+        UpdateUSBUI();
     }
 
     #region 퍼즐 시작/종료
@@ -99,6 +114,7 @@ public class NotebookController : PuzzleController
     }
     #endregion
 
+    #region 비밀번호 입력
     private void InitializeInput()
     {
         passwordInputField.characterLimit = 5; // 5글자 제한
@@ -214,4 +230,73 @@ public class NotebookController : PuzzleController
             contentText[i].text = localized;
         }
     }
+    #endregion
+
+    #region usb 삽입
+    /// <summary>
+    /// 노트북에 USB 삽입
+    /// </summary>
+    public void InsertUSB(Item usbItem)
+    {
+        // 이미 USB가 삽입된 경우 중복 삽입 방지
+        if (IsUSBInserted || usbItem == null) return;
+
+        // USB 보유 여부 확인
+        if (!inventoryManager.CheckHasItemInInventory(usbItem)) return;
+
+        // 인벤토리에서 USB 제거 및 장착 해제
+        inventoryManager.ConsumeItemInSlot(usbItem);
+
+        // 인벤토리 슬롯 선택 해제
+        inventoryManager.SelectSlot(-1);
+
+        // USB 삽입 상태 갱신
+        IsUSBInserted = true;
+
+        // 노트북에 삽입된 USB 오브젝트 활성화
+        insertedUSB.SetActive(true);
+
+        // 노트북 UI 갱신
+        UpdateUSBUI();
+    }
+
+    /// <summary>
+    /// USB 삽입 여부에 따른 노트북 UI 갱신
+    /// </summary>
+    private void UpdateUSBUI()
+    {
+        // 기밀 연구 자료 확인 버튼 활성화 여부
+        classifiedResearchButton.SetActive(IsUSBInserted);
+
+        // Scroll View 높이 변경
+        scrollViewRect.SetSizeWithCurrentAnchors(
+            RectTransform.Axis.Vertical,
+            IsUSBInserted ? 280f : 320f
+        );
+    }
+    #endregion
+
+    #region 연구 자료 UI
+    /// <summary>
+    /// 기밀 연구 자료 화면 열기
+    /// </summary>
+    public void OpenResearchPanel()
+    {
+        if (!IsUSBInserted) return;
+
+        mainPanel.SetActive(false);
+        researchPanel.SetActive(true);
+    }
+
+    /// <summary>
+    /// 메인 화면으로 돌아가기
+    /// </summary>
+    public void OpenMainPanel()
+    {
+        researchPanel.SetActive(false);
+        mainPanel.SetActive(true);
+
+        UpdateMainPanelContent();
+    }
+    #endregion
 }

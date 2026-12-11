@@ -284,6 +284,10 @@ public class HQBaseCutsceneController : MonoBehaviour
         // 걸어가면서 페이드 아웃
         yield return StartCoroutine(EscapeWithFade());
 
+        // 괴물화 가스 폭탄 터트려 본부 감염 업적 달성
+        StovePCSDK3Manager.Instance.UnlockAchievement(StoveStatID.GasBombDetonated);
+        SteamManager.Instance.UnlockAchievement(SteamAchievementID.ACH_GAS_BOMB_DETONATED);
+
         // 복수 엔딩 - 가스 폭탄을 터트리고 떠남
         GameManager.instance.GameOver(EEndingType.GasBombDetonation);
 
@@ -496,6 +500,10 @@ public class HQBaseCutsceneController : MonoBehaviour
         // 발걸음 소리 정지
         if (walkAudio != null)
             walkAudio.Stop();
+
+        // 본부에 희생당함 업적 달성
+        StovePCSDK3Manager.Instance.UnlockAchievement(StoveStatID.Sacrificed);
+        SteamManager.Instance.UnlockAchievement(SteamAchievementID.ACH_SACRIFICED);
 
         // 기밀 유지를 위해 제거됨
         GameManager.instance.GameOver(EEndingType.Silenced);

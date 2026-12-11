@@ -16,7 +16,7 @@ public class EndingBinder : MonoBehaviour, IInteractable
     [SerializeField] private GameObject unlockedLabel;
     [SerializeField] private GameObject lockedLabel;
 
-    private EndingGallery endingGallery;
+    private EndingArchiveController endingArchiveController;
     private EEndingType endingType;
 
     private InputAction _toggleMenuAction;
@@ -31,9 +31,9 @@ public class EndingBinder : MonoBehaviour, IInteractable
     /// <summary>
     /// 바인더 초기화
     /// </summary>
-    public void Initialize(EndingGallery gallery, EEndingType type, bool isUnlocked)
+    public void Initialize(EndingArchiveController gallery, EEndingType type, bool isUnlocked)
     {
-        endingGallery = gallery;
+        endingArchiveController = gallery;
         endingType = type;
 
         SetUnlocked(isUnlocked);
@@ -66,7 +66,7 @@ public class EndingBinder : MonoBehaviour, IInteractable
     /// </summary>
     public void Interact()
     {
-        if (endingGallery == null) return;
+        if (endingArchiveController == null) return;
 
         if (!IsUnlocked)
         {
@@ -77,7 +77,7 @@ public class EndingBinder : MonoBehaviour, IInteractable
         // ESC키 입력 액션 변경
         // ESC 메뉴 활성화 -> 다이어리 닫기
         _toggleMenuAction.performed += OnToggleBinderInput;
-        endingGallery.OpenEndingDetail(endingType);
+        endingArchiveController.OpenEndingDetail(endingType);
         FocusManager.Instance.PushFocusState(GameFocusState.Diary);
         GameManager.instance.SetCursorVisible(false); // 커서 안 보이게
     }
@@ -89,7 +89,7 @@ public class EndingBinder : MonoBehaviour, IInteractable
 
     private void OnToggleBinderInput(InputAction.CallbackContext context)
     {
-        endingGallery.CloseEndingDetail();
+        endingArchiveController.CloseEndingDetail();
 
         // 이전 포커스 상태로 복구
         FocusManager.Instance.PopFocusState();

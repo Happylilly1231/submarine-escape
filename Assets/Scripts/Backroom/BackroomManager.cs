@@ -256,6 +256,12 @@ public class BackroomManager : MonoBehaviour
         FocusManager.Instance.PushFocusState(GameFocusState.GameTimePauseSequence); // 게임 시간 정지 포커스 상태로 변경
         // SubmarineInGameManager.instance.SetFocus(true);
 
+        SavePointManager.Instance.UpdateSavePoint(ESavePointType.BackroomEscape, GameTime.Instance.TimeSinceStart);
+
+        // 백룸 탈출 업적 달성
+        StovePCSDK3Manager.Instance.UnlockAchievement(StoveStatID.BackroomEscape);
+        SteamManager.Instance.UnlockAchievement(SteamAchievementID.ACH_BACKROOM_ESCAPE);
+
         Sequence seq = DOTween.Sequence();
 
         seq.Append(FXManager.instance.fadeImage.DOFade(1f, 1.5f)); // 화면이 완전히 검게 변함

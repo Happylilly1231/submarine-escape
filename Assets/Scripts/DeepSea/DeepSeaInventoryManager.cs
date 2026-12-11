@@ -11,10 +11,12 @@ public class DeepSeaInventoryManager : MonoBehaviour
 
     [SerializeField] private UnderwaterPlayerStat underwaterPlayerStat; // 플레이어 스탯 레퍼런스
     [SerializeField] private GameObject divingHelmet; // 잠수복 헬멧 오브젝트
+    [SerializeField] private Material divingSuitMaterial; // 잠수복 머터리얼
     [SerializeField] private Rig playerHandRig; // 플레이어 손 Rig
     [SerializeField] private Transform playerHandTarget; // 플레이어 손 Target (들고 있는 아이템 위치)
 
     [SerializeField] private EndingChoices endingChoices; // EndingChoices 스크립트
+    [SerializeField] private MutationEndingChoices mutationEndingChoices; // MutationEndingChoices 스크립트
 
     [Header("=== Item References ===")]
     public Item energyGunItem; // 에너지 건 아이템
@@ -27,6 +29,11 @@ public class DeepSeaInventoryManager : MonoBehaviour
     public bool HasOxygenCapsule = false; // 산소 캡슐 장착 여부
     public bool HasThermalProtector = false; // 열 보호 장치 장착 여부
     public bool IsThermalProtectorActive = false; // 열 보호 장치 활성화 여부
+    // 잠수복 미착용 상태에서 두 아이템을 모두 보유한 경우 아이템 선택이 필요한 상태
+    public bool RequiresItemSelection =>
+        !IsDivingsuitEquipped &&
+        HasOxygenCapsule &&
+        HasThermalProtector;
 
     public List<Item> playerInventory = new List<Item>(); // 플레이어 인벤토리
     private int currentSlotIndex = -1; // 현재 선택된 슬롯 인덱스
@@ -55,9 +62,7 @@ public class DeepSeaInventoryManager : MonoBehaviour
             _itemEquipController = GetComponent<ItemEquipController>();
 
             // 초기 인벤토리 상태 설정
-            playerInventory.Add(energyGunItem); // 에너지 건 아이템 1번 슬롯에 추가
-            if (HasOxygenCapsule) playerInventory.Add(oxygenCapsuleItem);
-            if (HasThermalProtector) playerInventory.Add(thermalProtectorItem);
+            InitializeInventory();
         }
         else
         {
@@ -88,9 +93,11 @@ public class DeepSeaInventoryManager : MonoBehaviour
 
             divingHelmet.SetActive(true); // 잠수복 헬멧 오브젝트 활성화
 
-            // 잠수복 color 노란색으로 변경
-
-            // 김 서림 효과 제거
+            // 잠수복 색상을 노란색(#FFE800)으로 변경
+            if (ColorUtility.TryParseHtmlString("#FFE800", out Color suitColor))
+            {
+                divingSuitMaterial.SetColor("_BaseColor", suitColor);
+            }
         }
         else // 잠수복 미착용 시
         {
@@ -98,9 +105,9 @@ public class DeepSeaInventoryManager : MonoBehaviour
             underwaterPlayerStat.OxygenCostPerSec = 1.7f; // 1분에 100% 소모되도록 초당 산소 소모량 설정
 
             divingHelmet.SetActive(false); // 잠수복 헬멧 오브젝트 비활성화
-                                           // 잠수복 color 기본 색상으로 변경
-                                           // 김 서림 효과 추가
-                                           // 체온 게이지 glow 효과. 단, 열 보호 장치 장착 상태와는 다른 glow 효과를 적용해야 함
+
+            // 잠수복 색상을 기본색(#FFFFFF)으로 변경
+            divingSuitMaterial.SetColor("_BaseColor", Color.white);
         }
     }
 
@@ -113,6 +120,72 @@ public class DeepSeaInventoryManager : MonoBehaviour
         IsDivingsuitEquipped = data.IsDivingsuitEquipped;
         HasOxygenCapsule = data.HasOxygenCapsule;
         HasThermalProtector = data.HasThermalProtector;
+    }
+
+    /// <summary>
+    /// 잠수복 착용 및 아이템 보유 여부에 따른 인벤토리 초기화
+    /// </summary>
+    private void InitializeInventory()
+    {
+        playerInventory.Clear();
+        currentSlotIndex = -1;
+
+        if (IsDivingsuitEquipped)
+        {
+            // 잠수복 착용 시 에너지 건 기본 지급
+            playerInventory.Add(energyGunItem);
+
+            // 잠수함에서 획득한 아이템 추가
+            if (HasOxygenCapsule)
+                playerInventory.Add(oxygenCapsuleItem);
+
+            if (HasThermalProtector)
+                playerInventory.Add(thermalProtectorItem);
+        }
+        else
+        {
+            // 1번 슬롯은 비워둠
+            playerInventory.Add(null);
+
+            // 두 아이템 모두 보유한 경우
+            // 선택 UI에서 장착을 확정할 때까지 인벤토리를 비워둠
+            if (RequiresItemSelection)
+                return;
+
+            // 하나만 보유한 경우 2번 슬롯에 자동 장착
+            if (HasOxygenCapsule)
+                playerInventory.Add(oxygenCapsuleItem);
+            else if (HasThermalProtector)
+                playerInventory.Add(thermalProtectorItem);
+        }
+    }
+
+    /// <summary>
+    /// 잠수복 미착용 시 선택한 아이템을 인벤토리에 장착
+    /// </summary>
+    public bool EquipSelectedItem(Item selectedItem)
+    {
+        if (!RequiresItemSelection || selectedItem == null)
+            return false;
+
+        // 선택 가능한 아이템인지 확인
+        if (selectedItem != oxygenCapsuleItem &&
+            selectedItem != thermalProtectorItem)
+            return false;
+
+        // 기존 인벤토리 초기화
+        UnselectSlot();
+        playerInventory.Clear();
+
+        // 1번 슬롯은 비워두고 2번 슬롯에 장착
+        playerInventory.Add(null);
+        playerInventory.Add(selectedItem);
+
+        // 실제 장착 상태 갱신
+        HasOxygenCapsule = selectedItem == oxygenCapsuleItem;
+        HasThermalProtector = selectedItem == thermalProtectorItem;
+
+        return true;
     }
 
     public void SetInventoryUnavailable()
@@ -130,14 +203,26 @@ public class DeepSeaInventoryManager : MonoBehaviour
     /// <param name="context"></param>
     public void OnSlotKeyPress(InputAction.CallbackContext context)
     {
-        if (!context.performed || GameManager.instance.IsAbilityActive) return;
+        if (!context.performed) return;
 
+        // 헬기에서 괴물화 이후 엔딩 선택지 입력 처리
+        if (mutationEndingChoices != null && mutationEndingChoices.gameObject.activeInHierarchy)
+        {
+            mutationEndingChoices.HandleSlotKeyPress(context);
+            return;
+        }
+
+        // 헬기에서 기존 엔딩 선택지 입력 처리
         if (endingChoices != null && endingChoices.gameObject.activeInHierarchy)
         {
             endingChoices.HandleSlotKeyPress(context); // EndingChoices 스크립트에서 슬롯 키 입력 처리
             return;
         }
 
+        // 능력 플레이일 경우 아이템 슬롯 입력 차단
+        if (GameManager.instance.IsAbilityActive) return;
+
+        // 일반 아이템 슬롯 입력 처리
         int slotIdx = context.control.name[0] - '1';
 
         // 키 입력 시에만 토글 처리

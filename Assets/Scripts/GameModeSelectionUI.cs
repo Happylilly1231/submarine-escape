@@ -119,6 +119,9 @@ public class GameModeSelectionUI : MonoBehaviour
         if (!GameManager.instance.CheckAbililtyUnlocked())
             return;
 
+        StovePCSDK3Manager.Instance.UnlockAchievement(StoveStatID.MutationAbilityUnlocked);
+        SteamManager.Instance.UnlockAchievement(SteamAchievementID.ACH_MUTATION_ABILITY);
+
         SelectMode(true);
     }
 

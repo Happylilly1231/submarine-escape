@@ -272,6 +272,8 @@ public class InventoryManager : MonoBehaviour
                     }
                     if (currentItem.ItemName == "Bio Data Extractor")
                         AppendAction(sb, "Action/Puzzle/ExtractBiodata");
+                    else if (currentItem.ItemName == "Classified Research USB")
+                        AppendAction(sb, "Action/Puzzle/Classified Research USB", "E");
                     break;
                 case EItemType.UI:
                     if (currentItem.ItemName == "SubjectFolder"

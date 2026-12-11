@@ -166,15 +166,15 @@ public class GameManager : MonoBehaviour
     /// <summary>
     /// 게임 클리어
     /// </summary>
-    public void GameClear()
-    {
-        Debug.Log("게임 클리어!");
-        EndingSaveManager.Instance.SaveEnding(EEndingType.EscapeSuccess);
-        SetCursorVisible(true); // 커서 보이기
-        Time.timeScale = 0f; // 시간 정지
-        _isClear = true;
-        ShowEnding(); // 엔딩 보여주기
-    }
+    // public void GameClear()
+    // {
+    //     Debug.Log("게임 클리어!");
+    //     EndingSaveManager.Instance.SaveEnding(EEndingType.EscapeSuccess);
+    //     SetCursorVisible(true); // 커서 보이기
+    //     Time.timeScale = 0f; // 시간 정지
+    //     _isClear = true;
+    //     ShowEnding(); // 엔딩 보여주기
+    // }
 
     /// <summary>
     /// 게임 오버
