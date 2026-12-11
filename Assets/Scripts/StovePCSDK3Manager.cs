@@ -19,18 +19,18 @@ public static class StoveStatID
     public const string SubmarineEscape = "SUBMARINE_ESCAPE";
 
     // 심해
-    public const string SurfaceReached = "DEEPSEA_ESCAPE";
+    public const string DeepSeaEscape = "DEEPSEA_ESCAPE";
 
     // 히든 능력
     public const string MutationAbilityUnlocked = "MUTATION_ABILITY";
     public const string InsideMonsterKilled = "INSIDE_MONSTER_KILLED";
-    public const string OutsideMonsterKilled = "DEEPSEA_MONSTER_KILLED";
+    public const string DeepSeaMonsterKilled = "DEEPSEA_MONSTER_KILLED";
 
     // 엔딩
-    public const string SacrificedByHQ = "SACRIFICED";
-    public const string HQInfected = "GAS_BOMB_DETONATED";
+    public const string Sacrificed = "SACRIFICED";
+    public const string GasBombDetonated = "GAS_BOMB_DETONATED";
     public const string HelicopterHijacked = "HELICOPTER_HIJACKED";
-    public const string HelicopterCrashed = "VANISHED_WITHOUT_TRACE";
+    public const string VanishedWithoutTrace = "VANISHED_WITHOUT_TRACE";
 }
 
 public class StovePCSDK3Manager : MonoBehaviour

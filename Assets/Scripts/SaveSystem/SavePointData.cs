@@ -114,5 +114,8 @@ public enum ESavePointType
     TorpedoSecondLaunch, // 어뢰 2차 발사
     TorpedoThirdLaunch, // 어뢰 3차 발사
     CureInjected, // 치료제 투여
-    Escape, // 잠수함 탈출
+    BackroomEscape, // 백룸 탈출
+    HQContacted, // 본부와 연락
+    SubmarineEscape, // 잠수함 탈출
+    DeepSeaEscape, // 심해 탈출
 }

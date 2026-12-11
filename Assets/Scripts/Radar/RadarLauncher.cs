@@ -261,6 +261,7 @@ public class RadarLauncher : MonoBehaviour
                 submarine2.IsCurrentActive = false; // 다른 잠수함 위치 갱신 중 아님으로 설정
                 // 어뢰로 본부 잠수함 맞춤 업적 달성
                 StovePCSDK3Manager.Instance.UnlockAchievement(StoveStatID.TorpedoHitHQ);
+                SteamManager.Instance.UnlockAchievement(SteamAchievementID.ACH_TORPEDO_HIT_HQ);
                 StartCoroutine(_radarDisplay.FadeInOut(false, submarine2, _fadeDuration)); // 다른 잠수함 페이드 아웃되면서 물러남(이후 아예 사라짐)
                 break;
         }
@@ -283,6 +284,7 @@ public class RadarLauncher : MonoBehaviour
 
         // 어뢰로 심해 괴물 맞춤 업적 달성
         StovePCSDK3Manager.Instance.UnlockAchievement(StoveStatID.TorpedoHitMonster);
+        SteamManager.Instance.UnlockAchievement(SteamAchievementID.ACH_TORPEDO_HIT_MONSTER);
 
         SubmarineInGameManager.instance.DeepSeaMonsterController.OnTorpedoHit(); // 심해 괴물 어뢰 맞았을 때 함수 호출
         SubmarineInGameManager.instance.IsFireSuccess = true;
