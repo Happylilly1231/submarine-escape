@@ -177,7 +177,7 @@ public class DeepSeaAreaController : MonoBehaviour
         UpdateZoneState(false);
     }
 
-    private void ApplyZoneEnvironment(SeaZone zone)
+    public void ApplyZoneEnvironment(SeaZone zone)
     {
         // Volume Weight 조절 (1: 활성, 0: 비활성)
         if (deepSeaVolume != null) deepSeaVolume.weight = (zone == SeaZone.DeepSea) ? 1f : 0f;
@@ -239,6 +239,12 @@ public class DeepSeaAreaController : MonoBehaviour
                 floatingParticles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear); // 부유물 파티클 중지
             RenderSettings.fog = false; // 안개 제거
             Camera.main.GetComponent<UnderwaterCameraController>().cameraLight.enabled = false; // 조명 끄기
+
+            SavePointManager.Instance.UpdateSavePoint(ESavePointType.DeepSeaEscape, GameTime.Instance.TimeSinceStart);
+
+            //심해 탈출 업적 달성
+            StovePCSDK3Manager.Instance.UnlockAchievement(StoveStatID.DeepSeaEscape);
+            SteamManager.Instance.UnlockAchievement(SteamAchievementID.ACH_DEEPSEA_ESCAPE);
 
             if (PlayerManager.Instance.CheckMonsterTransformation())
             {

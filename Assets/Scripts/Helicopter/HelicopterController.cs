@@ -64,6 +64,9 @@ public class HelicopterController : MonoBehaviour
         helicopter.SetActive(
             _currentState == EHelicopterState.Waiting
         );
+        DeepSeaUIManager.Instance.SetHelicopterUI(
+            _currentState == EHelicopterState.Waiting
+        );
     }
 
     /// <summary>

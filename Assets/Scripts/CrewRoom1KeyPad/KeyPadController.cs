@@ -307,6 +307,10 @@ public class KeyPadController : PuzzleController
             SavePointManager.Instance.UpdateSavePoint(ESavePointType.CrewKeyPad, GameTime.Instance.TimeSinceStart);
         }
 
+        // 선원실 탈출 업적 달성
+        StovePCSDK3Manager.Instance.UnlockAchievement(StoveStatID.CrewRoomEscape);
+        SteamManager.Instance.UnlockAchievement(SteamAchievementID.ACH_ESCAPE_CREW_ROOM);
+
         currentState = EPuzzleState.Success;
         IsActionProcessing = true;
         if (targetSlot) targetSlot.DeSelect();

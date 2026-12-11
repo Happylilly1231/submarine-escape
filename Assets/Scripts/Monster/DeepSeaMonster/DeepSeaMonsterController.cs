@@ -347,6 +347,11 @@ public class DeepSeaMonsterController : MonoBehaviour, IStateMachineOwner<DeepSe
         _hp = 0;
         if (currentPattern != null)
             currentPattern.OnAttackMiss();
+
+        // 괴물화 상태에서 심해 괴물 처단 업적 달성
+        StovePCSDK3Manager.Instance.UnlockAchievement(StoveStatID.DeepSeaMonsterKilled);
+        SteamManager.Instance.UnlockAchievement(SteamAchievementID.ACH_DEEPSEA_MONSTER_KILLED);
+
         ChangeState(new DeadState()); // 죽은 상태로 전환
     }
 

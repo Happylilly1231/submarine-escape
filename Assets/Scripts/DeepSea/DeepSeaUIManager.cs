@@ -59,6 +59,20 @@ public class DeepSeaUIManager : MonoBehaviour
     [SerializeField] private Button[] pageControls; // 페이지 조작 버튼(이전, 다음, 닫기)
     [SerializeField] private Button pageCloseButtonAbility; // 페이지 닫기 버튼 (능력 플레이 전용)
 
+    [Header("=== Item Selection UI ===")]
+    [SerializeField] private GameObject itemSelectionUI; // 아이템 장착 선택 ui
+    [SerializeField] private Button oxygenCapsuleButton; // 산소 캡슐 버튼
+    [SerializeField] private Button thermalProtectorButton; // 열 보호 장치 버튼
+    [SerializeField] private Button equipItemButton; // 장착하기 버튼
+    [SerializeField] private Image oxygenCapsuleButtonImg;
+    [SerializeField] private Image thermalProtectorButtonImg;
+    [SerializeField] private Sprite normalItemSprite;
+    [SerializeField] private Sprite selectedItemSprite;
+
+    private Item _selectedItem;
+    public bool IsActiveItemSelection =>
+        itemSelectionUI != null && itemSelectionUI.activeSelf;
+
     public bool IsActiveGuide { get; private set; } = false;
 
     private int _inactivePageIdx; // 비활성화된 페이지
@@ -105,6 +119,15 @@ public class DeepSeaUIManager : MonoBehaviour
         //oxygenDarknessImg.gameObject.SetActive(false);
 
         redVignetteImage.SetActive(GameManager.instance.IsAbilityActive);
+
+        // 아이템 선택 UI 초기화
+        itemSelectionUI.SetActive(false);
+
+        oxygenCapsuleButton.onClick.AddListener(SelectOxygenCapsule);
+        thermalProtectorButton.onClick.AddListener(SelectThermalProtector);
+        equipItemButton.onClick.AddListener(ConfirmItemSelection);
+
+        equipItemButton.interactable = false;
     }
 
     private void OnDisable()
@@ -223,34 +246,143 @@ public class DeepSeaUIManager : MonoBehaviour
     /// </summary>
     public void ClosePage()
     {
+        // 능력 사용 게임일 경우 바로 게임 시작
         if (GameManager.instance.IsAbilityActive)
         {
             guideUIAbility.SetActive(false);
+
+            StartDeepSeaGameplay();
+            return;
+        }
+
+        // 일반 플레이 가이드 UI 비활성화
+        guideUI.SetActive(false);
+
+        // 잠수복 미착용 + 두 아이템 모두 보유
+        if (DeepSeaInventoryManager.Instance.RequiresItemSelection)
+        {
+            OpenItemSelectionUI();
+            return;
+        }
+
+        // 아이템 선택이 필요하지 않으면 바로 게임 시작
+        StartDeepSeaGameplay();
+    }
+
+    /// <summary>
+    /// 가이드 및 아이템 선택 완료 후 심해 게임 시작
+    /// </summary>
+    private void StartDeepSeaGameplay()
+    {
+        if (GameManager.instance.IsAbilityActive)
+        {
             statUI.SetActive(true);
             depthText_Ability.gameObject.SetActive(true);
+
             PlayerManager.Instance.playerAbility.abilityUI.SetShowAbilityUI(true);
         }
         else
         {
             helmetHUD.SetActive(true);
-            guideUI.SetActive(false);
-            //oxygenDarknessImg.gameObject.SetActive(true);
 
-            // 헬멧 hud 초기화
+            // 헬멧 HUD 초기화
             oxygenFillImg.fillAmount = 1f;
             temperatureFillImg.fillAmount = 1f;
 
+            // 인벤토리 슬롯 UI 초기화
             SetItemSlotUI();
         }
 
         FocusManager.Instance.PushFocusState(GameFocusState.DeepSea);
-        // FocusManager.Instance.PopFocusState();
 
         IsActiveGuide = false;
 
-        // _deepSeaMonsterController.StartFSM(); // 심해 몬스터 이동 시작
-        DeepSeaMonsterAppearCutScene.Instance.PlayMonsterAppearSequence(); // 심해 괴물 등장 컷씬 시작
+        // 심해 괴물 등장 컷씬 시작
+        DeepSeaMonsterAppearCutScene.Instance.PlayMonsterAppearSequence();
     }
+    #endregion
+
+    #region 아이템 선택 UI
+    /// <summary>
+    /// 장착할 아이템 선택 UI 활성화
+    /// </summary>
+    private void OpenItemSelectionUI()
+    {
+        _selectedItem = null;
+
+        itemSelectionUI.SetActive(true);
+
+        UpdateItemSelectionUI();
+    }
+
+    /// <summary>
+    /// 산소 캡슐 선택
+    /// </summary>
+    private void SelectOxygenCapsule()
+    {
+        _selectedItem = DeepSeaInventoryManager.Instance.oxygenCapsuleItem;
+
+        UpdateItemSelectionUI();
+    }
+
+    /// <summary>
+    /// 열 보호 장치 선택
+    /// </summary>
+    private void SelectThermalProtector()
+    {
+        _selectedItem = DeepSeaInventoryManager.Instance.thermalProtectorItem;
+
+        UpdateItemSelectionUI();
+    }
+
+    /// <summary>
+    /// 선택된 아이템에 따라 버튼 Sprite 변경
+    /// </summary>
+    private void UpdateItemSelectionUI()
+    {
+        DeepSeaInventoryManager inventory = DeepSeaInventoryManager.Instance;
+
+        bool isOxygenSelected =
+            _selectedItem != null &&
+            _selectedItem == inventory.oxygenCapsuleItem;
+
+        bool isThermalSelected =
+            _selectedItem != null &&
+            _selectedItem == inventory.thermalProtectorItem;
+
+        // 산소 캡슐 버튼 이미지 변경
+        oxygenCapsuleButtonImg.sprite = isOxygenSelected
+            ? selectedItemSprite
+            : normalItemSprite;
+
+        // 열 보호 장치 버튼 이미지 변경
+        thermalProtectorButtonImg.sprite = isThermalSelected
+            ? selectedItemSprite
+            : normalItemSprite;
+
+        // 아이템을 선택한 경우에만 장착하기 버튼 활성화
+        equipItemButton.interactable = _selectedItem != null;
+    }
+
+    /// <summary>
+    /// 선택한 아이템 장착 확정
+    /// </summary>
+    private void ConfirmItemSelection()
+    {
+        if (!IsActiveItemSelection || _selectedItem == null)
+            return;
+
+        // 선택한 아이템을 인벤토리에 추가
+        if (!DeepSeaInventoryManager.Instance.EquipSelectedItem(_selectedItem))
+            return;
+
+        // 아이템 선택 UI 비활성화
+        itemSelectionUI.SetActive(false);
+
+        // 심해 게임 시작
+        StartDeepSeaGameplay();
+    }
+
     #endregion
 
     // #region DeepSea 능력 사용 게임 UI
@@ -362,29 +494,29 @@ public class DeepSeaUIManager : MonoBehaviour
     {
         if (DeepSeaInventoryManager.Instance == null) return;
 
-        bool isDivingsuitEquipped = DeepSeaInventoryManager.Instance.IsDivingsuitEquipped;
+        DeepSeaInventoryManager inventory = DeepSeaInventoryManager.Instance;
+        bool isDivingsuitEquipped = inventory.IsDivingsuitEquipped;
 
-        // 잠수복 착용 여부에 따라 아이템 슬롯 활성화/비활성화
-        // 단, 잠수복 미착용 시 2번 슬롯만 활성화
         for (int i = 0; i < itemSlotImgs.Length; i++)
         {
+            // 잠수복 착용 여부에 따라 아이템 슬롯 활성화/비활성화
+            // 단, 잠수복 미착용 시 2번 슬롯만 활성화
             itemSlotImgs[i].gameObject.SetActive(isDivingsuitEquipped || i == 1);
-        }
 
-        foreach (var slotImg in itemSlotImgs)
-        {
-            slotImg.transform.GetChild(0).GetComponent<Image>().enabled = false; // 모든 슬롯 비활성화
-        }
+            // 모든 슬롯 비활성화
+            Image itemImg = itemSlotImgs[i].transform.GetChild(0).GetComponent<Image>();
+            itemImg.enabled = false;
 
-        int slotIndex = 0;
+            // 해당 슬롯에 아이템이 없으면 건너뛰기
+            if (i >= inventory.playerInventory.Count) continue;
 
-        foreach (var item in DeepSeaInventoryManager.Instance.playerInventory)
-        {
-            if (slotIndex >= itemSlotImgs.Length) break;
+            Item item = inventory.playerInventory[i];
 
-            itemSlotImgs[slotIndex].transform.GetChild(0).GetComponent<Image>().enabled = true;
-            itemSlotImgs[slotIndex].transform.GetChild(0).GetComponent<Image>().sprite = item.ItemImage; // 아이템 이미지 설정
-            slotIndex++;
+            if (item == null) continue;
+
+            // 아이템 이미지 설정
+            itemImg.enabled = true;
+            itemImg.sprite = item.ItemImage;
         }
     }
 
@@ -464,7 +596,7 @@ public class DeepSeaUIManager : MonoBehaviour
 
             // 산소가 부족할수록 0 -> 1
             float ratio = Mathf.InverseLerp(
-                30f,
+                underwaterPlayerStat.LowStatThreshold,
                 0f,
                 underwaterPlayerStat.CurrentOxygen
             );
@@ -608,7 +740,7 @@ public class DeepSeaUIManager : MonoBehaviour
         {
             // 체온이 낮을수록 0 -> 1
             float ratio = Mathf.InverseLerp(
-                30f,
+                underwaterPlayerStat.LowStatThreshold,
                 0f,
                 underwaterPlayerStat.CurrentTemperature
             );

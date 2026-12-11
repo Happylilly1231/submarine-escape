@@ -233,7 +233,10 @@ public class SeaWaterValve : InteractableBase
                 }
             }
 
-            SavePointManager.Instance.UpdateSavePoint(ESavePointType.Escape, GameTime.Instance.TimeSinceStart);
+            SavePointManager.Instance.UpdateSavePoint(ESavePointType.SubmarineEscape, GameTime.Instance.TimeSinceStart);
+
+            StovePCSDK3Manager.Instance.UnlockAchievement(StoveStatID.SubmarineEscape);
+            SteamManager.Instance.UnlockAchievement(SteamAchievementID.ACH_SUBMARINE_ESCAPE);
 
             PlayerItemStates playerItemStates = new PlayerItemStates
             {

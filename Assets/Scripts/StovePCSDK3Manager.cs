@@ -7,6 +7,32 @@ using UnityEngine;
 using static Stove.PCSDK.Base;
 using static Stove.PCSDK.GameSupport;
 
+public static class StoveStatID
+{
+    // 잠수함 내부
+    public const string CrewRoomEscape = "CREW_ROOM_ESCAPE";
+    public const string TorpedoHitMonster = "TORPEDO_HIT_MONSTER";
+    public const string TorpedoHitHQ = "TORPEDO_HIT_HQ";
+    public const string BackroomEscape = "BACKROOM_ESCAPE";
+    public const string CureInjected = "CURE_INJECTED";
+    public const string HQContacted = "HQ_CONTACTED";
+    public const string SubmarineEscape = "SUBMARINE_ESCAPE";
+
+    // 심해
+    public const string DeepSeaEscape = "DEEPSEA_ESCAPE";
+
+    // 히든 능력
+    public const string MutationAbilityUnlocked = "MUTATION_ABILITY";
+    public const string InsideMonsterKilled = "INSIDE_MONSTER_KILLED";
+    public const string DeepSeaMonsterKilled = "DEEPSEA_MONSTER_KILLED";
+
+    // 엔딩
+    public const string Sacrificed = "SACRIFICED";
+    public const string GasBombDetonated = "GAS_BOMB_DETONATED";
+    public const string HelicopterHijacked = "HELICOPTER_HIJACKED";
+    public const string VanishedWithoutTrace = "VANISHED_WITHOUT_TRACE";
+}
+
 public class StovePCSDK3Manager : MonoBehaviour
 {
     // 초기화 여부를 저장하기 위한 변수
@@ -266,7 +292,21 @@ public class StovePCSDK3Manager : MonoBehaviour
     /// <param name="value"></param>
     public void ModifyStat(string gameStatId, int value)
     {
+        if (!_isInitialized)
+        {
+            Debug.LogWarning($"[STOVE] SDK 초기화 미완료: {gameStatId}");
+            return;
+        }
         GameSupport_ModifyStat(gameStatId, value, _onModifyStatFinished);
+    }
+
+    /// <summary>
+    /// 도전과제 달성을 위한 스탯 갱신
+    /// </summary>
+    /// <param name="gameStatId">도전과제 Stat ID</param>
+    public void UnlockAchievement(string gameStatId)
+    {
+        ModifyStat(gameStatId, 1);
     }
 
     #endregion
