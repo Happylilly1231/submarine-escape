@@ -259,8 +259,8 @@ public class BackroomManager : MonoBehaviour
         SavePointManager.Instance.UpdateSavePoint(ESavePointType.BackroomEscape, GameTime.Instance.TimeSinceStart);
 
         // 백룸 탈출 업적 달성
-        // StovePCSDK3Manager.Instance.UnlockAchievement(StoveStatID.BackroomEscape);
-        // SteamManager.Instance.UnlockAchievement(SteamAchievementID.ACH_BACKROOM_ESCAPE);
+        StovePCSDK3Manager.Instance.UnlockAchievement(StoveStatID.BackroomEscape);
+        SteamManager.Instance.UnlockAchievement(SteamAchievementID.ACH_BACKROOM_ESCAPE);
 
         Sequence seq = DOTween.Sequence();
 
