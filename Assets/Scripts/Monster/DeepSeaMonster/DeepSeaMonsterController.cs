@@ -474,7 +474,7 @@ public class DeepSeaMonsterController : MonoBehaviour, IStateMachineOwner<DeepSe
         seq.JoinCallback(() =>
         {
             underwaterPlayerStat.IsSurvivalUpdateStopped = true; // 체온 감소 중단
-            helicopterRotor.IsMainRotorActive = true; // 헬기 로터 회전 시작
+            if (helicopterRotor) helicopterRotor.IsMainRotorActive = true; // 헬기 로터 회전 시작
             DeepSeaUIManager.Instance.DisableSurvialWarning(); // 체온 경고 UI 끄기
 
             underwaterCameraController.cameraLight.color = Color.white; // 카메라 손전등 하얀 빛으로 되돌리기 

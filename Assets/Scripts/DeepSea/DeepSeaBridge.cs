@@ -44,30 +44,6 @@ public class DeepSeaBridge : MonoBehaviour
         };
     }
 
-    private void OnEnable()
-    {
-        SceneManager.sceneLoaded += OnSceneLoaded;
-    }
-
-    private void OnDisable()
-    {
-        SceneManager.sceneLoaded -= OnSceneLoaded;
-    }
-
-    /// <summary>
-    /// 씬이 로드되면 자동으로 호출되는 함수
-    /// <para> - 심해 씬으로 전환 시 심해 씬 인트로 컷씬 실행 </para>
-    /// </summary>
-    /// <param name="scene"></param>
-    /// <param name="mode"></param>
-    private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
-    {
-        if (scene.name == "DeepSeaScene")
-        {
-            DeepSeaIntroCutScene.Instance.StartCutScene();
-        }
-    }
-
     /// <summary>
     /// 플레이어 아이템(잠수복, 산소 캡슐, 열 보호 장치, 헬리콥터 좌표 입력 손목시계) 설정
     /// </summary>
