@@ -27,7 +27,7 @@ public class DeepSeaMonsterController : MonoBehaviour, IStateMachineOwner<DeepSe
     public Light monsterLight; // 괴물 빛
     public Animator animator; // 괴물 모델의 애니메이터
     public EnergyGunController energyGunController; // 에너지 건 컨트롤러 (약화에 필요)
-    [SerializeField] private HelicopterRotor helicopterRotor; // 헬기 로터
+
 
     [Header("끌어내리기 UI")]
     public GameObject dragDownUI;
@@ -87,6 +87,7 @@ public class DeepSeaMonsterController : MonoBehaviour, IStateMachineOwner<DeepSe
     public bool IsExecutingFinalPattern { get; private set; } = false; // 최종 패턴 중 여부
     public int CurrentFinalPatternCount { get; set; } = 0; // 현재 몇 번째 패턴인가
     public int MaxFinalPatternCount { get; private set; } = 5;
+    private HelicopterRotor _helicopterRotor; // 헬기 로터
 
     // 공격
     public List<DeepSeaMonsterAttackBase> AllPatternList { get; private set; } = new List<DeepSeaMonsterAttackBase>();
@@ -130,6 +131,8 @@ public class DeepSeaMonsterController : MonoBehaviour, IStateMachineOwner<DeepSe
     private void Start()
     {
         if (underwaterPlayerMove == null) return;
+
+        _helicopterRotor = FindAnyObjectByType<HelicopterRotor>(FindObjectsInactive.Include); // 비활성화된 오브젝트도 찾음
 
         shockwaveTrigger.gameObject.SetActive(false);
         weakenUI.SetActive(false); // 약화 UI 꺼놓기
@@ -213,10 +216,10 @@ public class DeepSeaMonsterController : MonoBehaviour, IStateMachineOwner<DeepSe
         // // 어뢰 맞은 횟수 설정 (로드)
         // SetTorpedoHitCountAndApplyEffect(3);
 
-        // // 최종 패턴 테스트용
-        // Weaken();
-        // Weaken();
-        // Weaken();
+        // 최종 패턴 테스트용
+        Weaken();
+        Weaken();
+        Weaken();
 
         // 스폰 상태
         _fsm.ChangeState(new StealthMoveState());
@@ -349,8 +352,7 @@ public class DeepSeaMonsterController : MonoBehaviour, IStateMachineOwner<DeepSe
             currentPattern.OnAttackMiss();
 
         // 괴물화 상태에서 심해 괴물 처단 업적 달성
-        StovePCSDK3Manager.Instance.UnlockAchievement(StoveStatID.DeepSeaMonsterKilled);
-        SteamManager.Instance.UnlockAchievement(SteamAchievementID.ACH_DEEPSEA_MONSTER_KILLED);
+        AchievementManager.UnlockAchievement(GameAchievementID.DEEPSEA_MONSTER_KILLED);
 
         ChangeState(new DeadState()); // 죽은 상태로 전환
     }

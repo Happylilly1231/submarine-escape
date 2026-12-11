@@ -119,8 +119,8 @@ public class GameModeSelectionUI : MonoBehaviour
         if (!GameManager.instance.CheckAbililtyUnlocked())
             return;
 
-        StovePCSDK3Manager.Instance.UnlockAchievement(StoveStatID.MutationAbilityUnlocked);
-        SteamManager.Instance.UnlockAchievement(SteamAchievementID.ACH_MUTATION_ABILITY);
+        // 히든 능력 플레이 업적 달성
+        AchievementManager.UnlockAchievement(GameAchievementID.MUTATION_ABILITY);
 
         SelectMode(true);
     }
