@@ -157,6 +157,17 @@ public class InventoryManager : MonoBehaviour
             {
                 Item heldItem = _selectedSlotIndex >= 0 ? inventorySlots[_selectedSlotIndex].Item : null;
 
+                if (_playerInteractor.CurrentEquipment is TestTube bloodTube &&
+                    _itemEquipController.HasItem &&
+                    _itemEquipController.HeldItemObject.TryGetComponent(
+                    out BioDataExtractor extractor))
+                {
+                    if (bloodTube.CanInsertMonsterBlood(extractor))
+                    {
+                        AppendAction(sb, "Action/Lab/InsertMonsterBlood", "E");
+                    }
+                }
+
                 if (_playerInteractor.IsHoldingEquipment &&
                     _playerInteractor.HeldEquipment is TestTube tube && tube.IsResultTube &&
                     _playerInteractor.CurrentEquipment is PetriDish)
@@ -201,7 +212,7 @@ public class InventoryManager : MonoBehaviour
                 }
                 else if (_playerInteractor.CurrentEquipment is TestTube testTube)
                 {
-                    if (!testTube.IsResultTube) AppendAction(sb, "Action/Lab/RetrieveSample", "R");
+                    if (!testTube.IsResultTube && !testTube.HasMonsterBlood) AppendAction(sb, "Action/Lab/RetrieveSample", "R");
                 }
                 else if (_playerInteractor.CurrentEquipment is PetriDish petriDish)
                 {
