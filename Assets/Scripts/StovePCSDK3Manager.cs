@@ -73,9 +73,8 @@ public class StovePCSDK3Manager : MonoBehaviour
 
                     if (_instance == null)
                     {
-                        GameObject go = new GameObject();
+                        GameObject go = new GameObject("StovePCSDK3Manager");
                         _instance = go.AddComponent<StovePCSDK3Manager>();
-                        _instance.name = "StovePCSDK3Manager";
                     }
                 }
             }
@@ -85,6 +84,13 @@ public class StovePCSDK3Manager : MonoBehaviour
     }
 
     #region
+
+    // 게임 시작 시 씬 로드 전에 자동으로 오브젝트 생성 및 초기화
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+    private static void AutoCreate()
+    {
+        var _ = Instance;
+    }
 
     // DontDestroyOnLoad 처리를 진행
     private void Awake()
@@ -178,7 +184,7 @@ public class StovePCSDK3Manager : MonoBehaviour
     //     };
     // }
 
-    #endregion        
+    #endregion
 
     #region Coroutine
 
