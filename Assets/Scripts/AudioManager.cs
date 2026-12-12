@@ -22,6 +22,12 @@ public class AudioManager : MonoBehaviour
     [SerializeField] private AudioClip buttonClickSound;
     public AudioClip fanSound; // 임시 브금으로 쓰기
 
+    public float MasterVolume { get; private set; } = 0.5f;
+    public float BGMVolume { get; private set; } = 0.5f;
+    public float SFXVolume { get; private set; } = 0.5f;
+
+    private float _masterOffsetDb = -12f;
+
     void Awake()
     {
         if (Instance == null)
@@ -35,19 +41,38 @@ public class AudioManager : MonoBehaviour
         }
     }
 
+    private void Start()
+    {
+        ApplyAllVolumes();
+    }
+
+    public void ApplyAllVolumes()
+    {
+        SetMasterVolume(MasterVolume);
+        SetBGMVolume(BGMVolume);
+        SetSFXVolume(SFXVolume);
+    }
+
     public void SetMasterVolume(float value)
     {
-        audioMixer.SetFloat("Master", Mathf.Log10(value) * 20f);
+        MasterVolume = Mathf.Clamp01(value);
+        float sliderDb = MasterVolume <= 0.0001f ? -80f : Mathf.Log10(MasterVolume) * 20f;
+        float finalDb = MasterVolume <= 0.0001f ? -80f : Mathf.Clamp(sliderDb + _masterOffsetDb, -80f, 0f);
+        audioMixer.SetFloat("Master", finalDb);
     }
 
     public void SetBGMVolume(float value)
     {
-        audioMixer.SetFloat("BGM", Mathf.Log10(value) * 20f);
+        BGMVolume = Mathf.Clamp01(value);
+        float dB = BGMVolume <= 0.0001f ? -80f : Mathf.Log10(BGMVolume) * 20f;
+        audioMixer.SetFloat("BGM", dB);
     }
 
     public void SetSFXVolume(float value)
     {
-        audioMixer.SetFloat("SFX", Mathf.Log10(value) * 20f);
+        SFXVolume = Mathf.Clamp01(value);
+        float dB = SFXVolume <= 0.0001f ? -80f : Mathf.Log10(SFXVolume) * 20f;
+        audioMixer.SetFloat("SFX", dB);
     }
 
     public void SetSFXAudioSourceVolume(float volume)
