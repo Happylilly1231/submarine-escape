@@ -43,7 +43,7 @@ public class GameManager : MonoBehaviour
             instance = this;
             DontDestroyOnLoad(gameObject);
 
-            IsAbilityActive = true; // 테스트용
+            // IsAbilityActive = true; // 테스트용
         }
         else
         {

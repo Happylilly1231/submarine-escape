@@ -15,6 +15,8 @@ public class IntroSequencer : MonoBehaviour
 
     void Awake()
     {
+        if (!enabled) return;
+
         _animator = GetComponent<Animator>();
         _animator.SetLayerWeight(1, 1f); // 인트로 레이어 켜기
 
