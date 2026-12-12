@@ -3,6 +3,7 @@ using System;
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
+using UnityEngine.Localization;
 
 /// <summary>
 /// 일반 플레이 및 히든 플레이 선택 UI
@@ -19,6 +20,10 @@ public class GameModeSelectionUI : MonoBehaviour
     [SerializeField] private Image hiddenPlayBackground;
     [SerializeField] private Image hiddenPlayIcon;
     [SerializeField] private TextMeshProUGUI hiddenPlayDescription;
+
+    [Header("Hidden Play Localization")]
+    [SerializeField] private LocalizedString lockedDescription;
+    [SerializeField] private LocalizedString unlockedDescription;
 
     [Header("Hidden Play Sprites")]
     [SerializeField] private Sprite unlockedBackgroundSprite;
@@ -83,8 +88,7 @@ public class GameModeSelectionUI : MonoBehaviour
             hiddenPlayIcon.gameObject.SetActive(true);
 
             hiddenPlayDescription.text =
-                "괴물화 능력을 자유롭게 사용할 수 있습니다.\n" +
-                "<color=#894848>※ 세이브 포인트가 제공되지 않습니다.</color>";
+                unlockedDescription.GetLocalizedString();
         }
         else
         {
@@ -93,8 +97,7 @@ public class GameModeSelectionUI : MonoBehaviour
             hiddenPlayIcon.gameObject.SetActive(false);
 
             hiddenPlayDescription.text =
-                "아직 밝혀지지 않은 또 다른 가능성.\n" +
-                "특정 엔딩을 달성하면 해금됩니다.";
+                lockedDescription.GetLocalizedString();
         }
     }
 

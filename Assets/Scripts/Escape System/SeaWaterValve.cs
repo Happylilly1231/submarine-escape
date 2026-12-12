@@ -246,7 +246,13 @@ public class SeaWaterValve : InteractableBase
                 HasMonsterGasBomb = hasMonsterGasBomb,
                 HasSleepingGas = hasSleepingGas
             };
-            DeepSeaBridge.Instance.SetPlayerItemStates(playerItemStates);
+
+            // 능력 플레이일 때는 아이템 데이터 필요 없음
+            if (GameManager.instance.IsAbilityActive)
+                DeepSeaBridge.Instance.ClearPlayerItemStates();
+            else // 일반 플레이일 때는 아이템 데이터 전달
+                DeepSeaBridge.Instance.SetPlayerItemStates(playerItemStates);
+
             _audioSource.Stop();
             SceneManager.LoadScene("DeepSeaScene");
         });
