@@ -50,14 +50,28 @@ public class DeepSeaInventoryManager : MonoBehaviour
         {
             Instance = this;
 
+            // 능력 플레이일 때
+            // playerItemStates 데이터 false로 초기화
+            // 인벤토리 비활성화
+            if (GameManager.instance.IsAbilityActive)
+            {
+                IsDivingsuitEquipped = false;
+                HasOxygenCapsule = false;
+                HasThermalProtector = false;
+
+                playerInventory.Clear();
+                currentSlotIndex = -1;
+                _isInventoryAvailable = false;
+
+                Debug.Log("능력 플레이일 경우 잠수함 아이템 데이터 필요없음");
+
+                return;
+            }
+
+            // 일반 플레이일 때만 잠수함 아이템 데이터 적용
             PlayerItemStates playerItemStates = DeepSeaBridge.Instance?.PlayerItemStates;
-            //DeepSeaBridge.Instance.SetPlayerItemStates(playerItemStates);
 
             // ApplyData(playerItemStates);
-
-            // 능력 사용 게임일 때 -> 아래 설정 필요 없음
-            if (GameManager.instance.IsAbilityActive)
-                return;
 
             _itemEquipController = GetComponent<ItemEquipController>();
 
@@ -117,6 +131,23 @@ public class DeepSeaInventoryManager : MonoBehaviour
     /// <param name="data"></param>
     private void ApplyData(PlayerItemStates data)
     {
+        if (data == null) // 테스터용
+        {
+            Debug.LogWarning("[DeepSeaInventoryManager] 전달받은 아이템 데이터가 없어 테스트용 데이터를 적용합니다.");
+
+            PlayerItemStates playerItemStates = new PlayerItemStates
+            {
+                IsDivingsuitEquipped = true,
+                HasThermalProtector = true,
+                HasOxygenCapsule = true,
+                HasMonsterGasBomb = true,
+                HasSleepingGas = true
+            };
+            DeepSeaBridge.Instance.SetPlayerItemStates(playerItemStates);
+
+            return;
+        }
+
         IsDivingsuitEquipped = data.IsDivingsuitEquipped;
         HasOxygenCapsule = data.HasOxygenCapsule;
         HasThermalProtector = data.HasThermalProtector;
