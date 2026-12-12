@@ -16,6 +16,8 @@ public class EndingChoices : MonoBehaviour
     [Header("UI")]
     [SerializeField] private Button[] choiceBtns;
     [SerializeField] private GameObject[] choiceTexts;
+    [SerializeField] private GameObject[] choiceNumbers;
+    [SerializeField] private GameObject hiddenChoiceText;
     [SerializeField] private TextMeshProUGUI HQBaseText;
 
     [Header("Sprites")]
@@ -41,6 +43,7 @@ public class EndingChoices : MonoBehaviour
     private void OnEnable()
     {
         _currentSelectedIdx = -1;
+        _isChoiceConfirmed = false;
 
         UpdateChoiceUnlockStates();
         RefreshAllSlotVisuals();
@@ -68,6 +71,7 @@ public class EndingChoices : MonoBehaviour
     /// <param name="index"></param>
     private void SelectChoice(int index)
     {
+        if (_isChoiceConfirmed) return;
         if (index < 0 || index >= choiceBtns.Length) return;
         if (!isChoiceUnlocked[index]) return;
 
@@ -83,38 +87,70 @@ public class EndingChoices : MonoBehaviour
     /// </summary>
     private void UpdateChoiceUnlockStates()
     {
+        // 능력 플레이일 때는 4번 선택지만 활성화
+        if (GameManager.instance.IsAbilityActive)
+        {
+            isChoiceUnlocked[0] = false;
+            isChoiceUnlocked[1] = false;
+            isChoiceUnlocked[2] = false;
+            isChoiceUnlocked[3] = true;
+
+            return;
+        }
+
+        // 일반 플레이일 때는
+        // 1번은 항상 활성화
+        // 2, 3번은 아이템 보유 여부에 따라 활성화
+        // 4번은 잠금
         if (DeepSeaBridge.Instance?.PlayerItemStates != null)
         {
             var itemStates = DeepSeaBridge.Instance.PlayerItemStates;
 
             isChoiceUnlocked[0] = true; // 무조건 활성화
-            isChoiceUnlocked[1] = itemStates.HasMonsterGasBomb; // 괴물화 가스 폭탄 보유 여부에 따라
-            isChoiceUnlocked[2] = itemStates.HasSleepingGas;    // 수면 가스 보유 여부에 따라
-            isChoiceUnlocked[3] = GameManager.instance.IsAbilityActive; // 능력 게임일 때
+            isChoiceUnlocked[1] = itemStates?.HasMonsterGasBomb ?? false; // 괴물화 가스 폭탄 보유 여부에 따라
+            isChoiceUnlocked[2] = itemStates?.HasSleepingGas ?? false;    // 수면 가스 보유 여부에 따라
+            isChoiceUnlocked[3] = false; // 능력 게임일 때
         }
     }
 
     /// <summary>
-    /// 선택지 버튼 상태 업데이트
+    /// 선택지 버튼 상태 및 텍스트 표시 여부 업데이트
     /// </summary>
     private void RefreshAllSlotVisuals()
     {
+        bool isAbilityActive = GameManager.instance.IsAbilityActive;
+
         for (int i = 0; i < choiceBtns.Length; i++)
         {
             Button btn = choiceBtns[i];
             if (btn == null) continue;
 
-            btn.interactable = isChoiceUnlocked[i];
-            if (isChoiceUnlocked[i])
+            bool isUnlocked = isChoiceUnlocked[i];
+
+            // 해금된 선택지만 선택 가능
+            btn.interactable = isUnlocked && !_isChoiceConfirmed;
+
+            // 일반 플레이일 때만 4번 선택지 텍스트 숨김
+            // 나머지 선택지는 잠금 여부와 관계없이 텍스트 표시
+            bool showText = i != 3 || isAbilityActive;
+            choiceTexts[i].SetActive(showText);
+
+            // 해금된 선택지만 번호 표시
+            choiceNumbers[i].SetActive(isUnlocked);
+
+            // 선택지 이미지 설정
+            if (isUnlocked)
             {
                 btn.image.sprite = (i == _currentSelectedIdx) ? selectedSprite : normalSprite;
             }
             else
             {
                 btn.image.sprite = lockedSprite;
-                choiceTexts[i].SetActive(false); // 잠금 상태일 때 텍스트 비활성화
             }
         }
+
+        // 능력이 활성화되지 않은 상태에서만 ??? 표시
+        hiddenChoiceText.SetActive(!isAbilityActive);
     }
 
     private void SetChoicesVisible(bool visible)
