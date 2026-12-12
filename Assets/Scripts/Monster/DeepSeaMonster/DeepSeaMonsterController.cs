@@ -216,10 +216,10 @@ public class DeepSeaMonsterController : MonoBehaviour, IStateMachineOwner<DeepSe
         // // 어뢰 맞은 횟수 설정 (로드)
         // SetTorpedoHitCountAndApplyEffect(3);
 
-        // 최종 패턴 테스트용
-        Weaken();
-        Weaken();
-        Weaken();
+        // // 최종 패턴 테스트용
+        // Weaken();
+        // Weaken();
+        // Weaken();
 
         // 스폰 상태
         _fsm.ChangeState(new StealthMoveState());
@@ -476,7 +476,7 @@ public class DeepSeaMonsterController : MonoBehaviour, IStateMachineOwner<DeepSe
         seq.JoinCallback(() =>
         {
             underwaterPlayerStat.IsSurvivalUpdateStopped = true; // 체온 감소 중단
-            if (helicopterRotor) helicopterRotor.IsMainRotorActive = true; // 헬기 로터 회전 시작
+            _helicopterRotor.IsMainRotorActive = true; // 헬기 로터 회전 시작
             DeepSeaUIManager.Instance.DisableSurvialWarning(); // 체온 경고 UI 끄기
 
             underwaterCameraController.cameraLight.color = Color.white; // 카메라 손전등 하얀 빛으로 되돌리기 
