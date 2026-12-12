@@ -39,12 +39,20 @@ public class DeepSeaBridge : MonoBehaviour
     }
 
     /// <summary>
-    /// 플레이어 아이템(잠수복, 산소 캡슐, 열 보호 장치, 헬리콥터 좌표 입력 손목시계) 설정
+    /// 플레이어 아이템(잠수복, 산소 캡슐, 열 보호 장치, 괴물 가스 폭탄, 수면 가스 폭탄) 설정
     /// </summary>
     /// <param name="data"></param>
     public void SetPlayerItemStates(PlayerItemStates data)
     {
         PlayerItemStates = data;
+    }
+
+    /// <summary>
+    /// 잠수함에서 전달받은 플레이어 아이템 데이터 초기화
+    /// </summary>
+    public void ClearPlayerItemStates()
+    {
+        PlayerItemStates = null;
     }
 
     /// <summary>
