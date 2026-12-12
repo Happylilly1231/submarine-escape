@@ -71,7 +71,7 @@ public class DeepSeaInventoryManager : MonoBehaviour
             // 일반 플레이일 때만 잠수함 아이템 데이터 적용
             PlayerItemStates playerItemStates = DeepSeaBridge.Instance?.PlayerItemStates;
 
-            ApplyData(playerItemStates);
+            // ApplyData(playerItemStates);
 
             _itemEquipController = GetComponent<ItemEquipController>();
 

@@ -81,16 +81,21 @@ public class MenuUIController : MonoBehaviour
         // setDifficultyEasyButtonText = setDifficultyEasyButton.GetComponentInChildren<TextMeshProUGUI>();
         // setDifficultyHardButtonText = setDifficultyHardButton.GetComponentInChildren<TextMeshProUGUI>();
 
+        // 1. 현재 AudioManager의 볼륨 값(초기 0.5f, 이후 변경된 값)으로 슬라이더 UI 동기화
+        masterVolumeSlider.SetValueWithoutNotify(AudioManager.Instance.MasterVolume);
+        bgmSlider.SetValueWithoutNotify(AudioManager.Instance.BGMVolume);
+        sfxSlider.SetValueWithoutNotify(AudioManager.Instance.SFXVolume);
+
         // 슬라이더 수치 변경 이벤트 함수 연결
         masterVolumeSlider.onValueChanged.AddListener(AudioManager.Instance.SetMasterVolume);
         bgmSlider.onValueChanged.AddListener(AudioManager.Instance.SetBGMVolume);
         sfxSlider.onValueChanged.AddListener(AudioManager.Instance.SetSFXVolume);
         mouseSensitivitySlider.onValueChanged.AddListener(GameManager.instance.SetMouseSensitivity);
 
-        // 슬라이더 수치대로 설정 초기화
-        AudioManager.Instance.SetMasterVolume(masterVolumeSlider.value);
-        AudioManager.Instance.SetBGMVolume(bgmSlider.value);
-        AudioManager.Instance.SetSFXVolume(sfxSlider.value);
+        // // 슬라이더 수치대로 설정 초기화
+        // AudioManager.Instance.SetMasterVolume(masterVolumeSlider.value);
+        // AudioManager.Instance.SetBGMVolume(bgmSlider.value);
+        // AudioManager.Instance.SetSFXVolume(sfxSlider.value);
         GameManager.instance.SetMouseSensitivity(mouseSensitivitySlider.value);
 
         // 버튼 함수 연결

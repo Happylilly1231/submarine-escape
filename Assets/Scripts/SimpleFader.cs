@@ -11,7 +11,7 @@ public class SimpleFader : MonoBehaviour
     [SerializeField] private Image fadeImage;
 
     [Header("Fade Settings")]
-    [SerializeField] private float fadeDuration = 1.5f;
+    private float fadeDuration = 2.5f;
     [SerializeField] private bool fadeInOnStart = true; // 씬 시작 시 자동으로 밝아질지 여부
 
     private void Start()
