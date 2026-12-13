@@ -299,15 +299,26 @@ public class InventoryManager : MonoBehaviour
                     }
                     break;
                 case EItemType.DeepSea:
-                    if (FocusManager.Instance.CurrentPuzzleController == null)
+                    if (currentItem.ItemName == "Thermal Protector")
                     {
-                        if (_itemEquipController.IsDivingSuitEquipped)
+                        AppendAction(sb, "Action/Item/UsableInDeepSea");
+                    }
+                    else if (currentItem.ItemName == "Oxygen Capsule")
+                    {
+                        AppendAction(sb, "Action/Item/UsableInDeepSea");
+                    }
+                    else
+                    {
+                        if (FocusManager.Instance.CurrentPuzzleController == null)
                         {
-                            AppendAction(sb, "Action/Item/Unequip", "E");
-                        }
-                        else
-                        {
-                            AppendAction(sb, "Action/Item/Equip", "E");
+                            if (_itemEquipController.IsDivingSuitEquipped)
+                            {
+                                AppendAction(sb, "Action/Item/Unequip", "E");
+                            }
+                            else
+                            {
+                                AppendAction(sb, "Action/Item/Equip", "E");
+                            }
                         }
                     }
                     break;

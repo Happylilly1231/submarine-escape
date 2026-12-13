@@ -437,7 +437,7 @@ public class HelicopterRescueCutscene : MonoBehaviour
             choicesUI.SetActive(true);
 
         FocusManager.Instance.PushFocusState(GameFocusState.InGameUI);
-        PlayerManager.Instance.playerInput.actions.FindAction("DeepSea/SlotKeyPress")?.Enable();
+        PlayerManager.Instance.playerInput.actions.FindAction("DeepSea_SlotKeyPress")?.Enable();
     }
     #endregion
 

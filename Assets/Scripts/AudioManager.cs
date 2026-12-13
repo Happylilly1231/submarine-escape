@@ -26,7 +26,7 @@ public class AudioManager : MonoBehaviour
     public float BGMVolume { get; private set; } = 0.5f;
     public float SFXVolume { get; private set; } = 0.5f;
 
-    private float _masterOffsetDb = -12f;
+    private float _masterOffsetDb = 0f;
 
     void Awake()
     {

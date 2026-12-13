@@ -34,6 +34,8 @@ public class PlayerInteractor : MonoBehaviour
 
     private int detectLayerMask; // 감지 레이어 (괴물 제외하기 위해 만듦)
 
+    private InputAction _slotKeyAction;
+
     void Awake()
     {
         _inventoryManager = FindObjectOfType<InventoryManager>();
@@ -41,6 +43,11 @@ public class PlayerInteractor : MonoBehaviour
         _playerMutation = FindObjectOfType<PlayerMutation>();
 
         detectLayerMask = ~(LayerMask.GetMask("Monster") | LayerMask.GetMask("Undetectable")); // 괴물과 감지 불가 레이어(선반 같은 경우 통째로 콜라이더가 있는데 선반 안에 아이템을 놓으면 선반 콜라이더에 가려져서 감지를 못하기 때문에 도입)는 감지 레이어에서 제외
+    }
+
+    private void Start()
+    {
+        _slotKeyAction = SubmarineInGameManager.instance.playerInput.actions.FindAction("SlotKeyPress");
     }
 
     void Update()
@@ -326,6 +333,7 @@ public class PlayerInteractor : MonoBehaviour
         // 조합 결과물일때는 내용물 못 빼냄
         if (_currentEquipment is TestTube tube && tube.IsResultTube) return;
         if (_currentEquipment is PetriDish petriDish && petriDish.ContainsResult) return;
+        if (_currentEquipment is Syringe syringe1 && syringe1.HasContent) return; // 주사기도 내용물 못 빼게 함
 
         int selectedIdx = SampleSlotUIManager.Instance.CurrentSelectedIdx;
         SlotData targetSlot = _currentEquipment.Slots[selectedIdx];
@@ -398,11 +406,10 @@ public class PlayerInteractor : MonoBehaviour
 
     private void SetSlotKeyEnabled(bool isEnable)
     {
-        var slotKeyAction = SubmarineInGameManager.instance.playerInput.actions.FindAction("SlotKeyPress");
-        if (slotKeyAction != null)
+        if (_slotKeyAction != null)
         {
-            if (isEnable) slotKeyAction.Enable();
-            else slotKeyAction.Disable();
+            if (isEnable) _slotKeyAction.Enable();
+            else _slotKeyAction.Disable();
         }
     }
 
