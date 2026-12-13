@@ -9,8 +9,8 @@ public class SavePointManager : MonoBehaviour
 {
     public static SavePointManager Instance { get; private set; }
 
-    private static string saveFilePath =>
-    Path.Combine(Application.persistentDataPath, "SavePointDataCollection.dat");
+    // 세이브 파일 경로 (스팀, 스토브, 테스트 분리)
+    private static string saveFilePath => Path.Combine(SavePathHelper.GetSaveFolderPath(), "SavePointDataCollection.dat");
 
     private SavePointDataCollection dataCollection;
     private int _currentPlayingIdx = -1; // 현재 플레이 중인 세이브포인트 리스트 인덱스
@@ -275,8 +275,17 @@ public class SavePointManager : MonoBehaviour
                 // 세이브 데이터 중에서 고유 ID가 일치하는 아이템이 있는지 찾기
                 WorldItemSaveData matchData = savedItemsCopy.Find(x => x.uniqueID == currentID);
 
+                Debug.Log(sceneItem.uniqueID + " / " + matchData);
+
                 if (matchData != null) // 세이브 데이터에 존재함
                 {
+                    Debug.Log(matchData.isDropped);
+                    // 플레이어가 주웠다가 바닥에 떨어뜨린 아이템이라면 원래 부모(서랍 등)에서 분리
+                    if (matchData.isDropped)
+                    {
+                        sceneItem.transform.SetParent(null);
+                    }
+
                     // 위치, 회전, 스케일을 세이브 시점으로 강제 조정
                     sceneItem.transform.position = matchData.position.ToVector3();
                     sceneItem.transform.eulerAngles = matchData.rotation.ToVector3();
@@ -542,6 +551,15 @@ public class SavePointManager : MonoBehaviour
     {
         if (dataCollection == null) return;
 
+#if PLATFORM_STEAM || PLATFORM_STOVE
+    // 플랫폼 빌드에서 아직 유저 고유 ID를 받아오기 전이라면 잘못된 상위 경로에 파일이 생성되지 않도록 저장 보류
+    if (!SavePathHelper.HasValidPlatformUserId())
+    {
+        Debug.LogWarning("[SaveSystemManager] 플랫폼 유저 ID 수신 전이므로 파일 저장을 보류합니다.");
+        return;
+    }
+#endif
+
         try
         {
             string json = JsonUtility.ToJson(dataCollection, false);
@@ -577,7 +595,7 @@ public class SavePointManager : MonoBehaviour
 
             string backupFilePath =
                 Path.Combine(
-                    Application.persistentDataPath,
+                    SavePathHelper.GetSaveFolderPath(),
                     $"SavePointDataCollection_Backup_{DateTime.Now:yyyyMMdd_HHmmss}.dat");
 
             File.Copy(saveFilePath, backupFilePath, true);

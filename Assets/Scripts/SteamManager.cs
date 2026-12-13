@@ -39,7 +39,11 @@ public class SteamManager : MonoBehaviour
 
     public bool IsInitialized { get; private set; } // 초기화(연결)된 여부
 
-    // 게임 시작 시 씬 로드 전에 자동으로 오브젝트 생성 및 초기화
+    // 초기화 성공 시 유저 고유 SteamId(64비트 숫자 문자열) 반환
+    public string UserSteamId =>
+        (IsInitialized && SteamClient.IsValid) ? SteamClient.SteamId.Value.ToString() : string.Empty;
+
+    // 게임 시작 시 씬 로드 전에 자동으로 오브젝트 생성 및 초기화 (Script Execution Order보다도 먼저 실행되므로 유저 고유 번호를 다른 컴포넌트 Awake에서 접근 가능)
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
     private static void AutoCreate()
     {

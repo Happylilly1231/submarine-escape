@@ -229,9 +229,16 @@ public class InventoryManager : MonoBehaviour
 
             if (_playerInteractor.CurrentEquipment is Centrifuge centrifuge)
             {
-                if (centrifuge.CanStartOperation() && !centrifuge.IsOperating && centrifuge.IsPowerOn) // 시험관 3개 꽉 찼을 때, 작동 중이 아닐 때, 전력 켜져 있을 때 원심분리기 작동 가능
+                if (!centrifuge.IsPowerOn) // 전력 꺼져 있을 때
                 {
-                    AppendAction(sb, "Action/Lab/StartSynthesizer", "E");
+                    AppendAction(sb, "Interact/RestorePower"); // 전력 복구 필요 알려주기
+                }
+                else // 전력 켜져 있을 때
+                {
+                    if (centrifuge.CanStartOperation() && !centrifuge.IsOperating) // 시험관 3개 꽉 찼을 때, 작동 중이 아닐 때, 전력 켜져 있을 때 원심분리기 작동 가능
+                    {
+                        AppendAction(sb, "Action/Lab/StartSynthesizer", "E");
+                    }
                 }
             }
             if (_playerInteractor.CurrentEquipment is PetriDish petriDish1)
@@ -591,6 +598,15 @@ public class InventoryManager : MonoBehaviour
         StartCoroutine(ApplyRigidbody(droppedItemObject, 2f));
 
         StatableItemManager.Instance.RestoreItemState(droppedItemObject, targetSlot.ItemInstanceNum); // 해당 아이템 오브젝트(인스턴스)의 저장된 상태가 있다면, 저장된 상태로 복원
+
+        // isDropped를 true로 변경 (현재 떨어뜨린 여부)
+        // 주울 때는 어차피 파괴되므로 따로 false로 변경해줄 필요 없음
+        ItemPickUp droppedPickUp = droppedItemObject.GetComponent<ItemPickUp>();
+        if (droppedPickUp != null)
+        {
+            droppedPickUp.isDropped = true;
+        }
+
         droppedItemObject.GetComponent<ItemPickUp>().uniqueID = targetSlot.ItemUniqueID;
 
         if (_itemEquipController.HasItem)

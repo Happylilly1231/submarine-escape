@@ -57,6 +57,9 @@ public class EqualizingQTE : MonoBehaviour
         InputManager.instance.SwitchActionMapWithPermanent("Puzzle");
         FocusManager.Instance.PushFocusState(GameFocusState.Puzzle);
 
+        currentAngle = 0f;
+        isWaiting = false;
+
         _space = playerInput.actions["Space"];
         _space.performed += OnCheckTiming;
 
@@ -85,6 +88,7 @@ public class EqualizingQTE : MonoBehaviour
 
     private void Update()
     {
+        if (GameManager.instance.IsPausing) return;
         if (!QTEUI.activeSelf || isWaiting) return;
 
         // 바늘 회전 (시계 방향)
@@ -132,8 +136,12 @@ public class EqualizingQTE : MonoBehaviour
         float successAngleSize = 360f * successZoneSizePercent;
         float perfectAngleSize = 360f * 0.07f;
 
+        // 시작 지점(0도)에서 최소 90도 이상 떨어진 곳에만 성공 존 생성 (반응 시간 보장)
+        float minStartAngle = 90f;
+        float maxStartAngle = Mathf.Max(minStartAngle, 360f - successAngleSize);
+
         // Success Zone의 위치
-        successStartAngle = Random.Range(0f, 360f - successAngleSize);
+        successStartAngle = Random.Range(minStartAngle, maxStartAngle);
         successEndAngle = successStartAngle + successAngleSize;
         successZoneImg.fillAmount = successZoneSizePercent;
         backgroundImg.rectTransform.localRotation = Quaternion.Euler(0f, 0f, -successStartAngle);
@@ -154,7 +162,7 @@ public class EqualizingQTE : MonoBehaviour
     }
 
     /// <summary>
-    /// 결과를 적용하고 1초간 멈춘 뒤 존을 재배치하고 바늘을 다시 움직임
+    /// 결과를 적용하고 짧게 멈춘 뒤 존을 재배치하고 바늘을 다시 움직임
     /// </summary>
     private IEnumerator Co_ProcessResultAndReset(CheckResult result)
     {
@@ -166,12 +174,12 @@ public class EqualizingQTE : MonoBehaviour
         // 100% 달성해서 UI가 비활성화되면 대기 로직 생략
         if (!QTEUI.activeSelf) yield break;
 
-        yield return new WaitForSeconds(1.0f);
+        yield return new WaitForSeconds(0.6f); // 1초에서 0.6초로 줄임
 
         // 게이지 증가/감소 및 상태 업데이트
         QTECheck(result);
 
-        // 1초 후 바늘 원래 색상으로 복구회전 각도 리셋 및 영역 재설정
+        // 0.6초 후 바늘 원래 색상으로 복구회전 각도 리셋 및 영역 재설정
         progressImg.color = normalColor;
 
         // 회전 각도 리셋 및 영역 재설정
@@ -188,6 +196,9 @@ public class EqualizingQTE : MonoBehaviour
     /// <param name="context"></param>
     private void OnCheckTiming(InputAction.CallbackContext context)
     {
+        // 판정 후 대기하는 동안 스페이스를 눌러서 Fail이 되지 않게 isWaiting일 때는 판정 안 함
+        if (!QTEUI.activeSelf || isWaiting) return;
+
         Debug.Log(perfectStartAngle + " " + perfectEndAngle);
         Debug.Log(successStartAngle + " " + successEndAngle);
         Debug.Log(currentAngle);
@@ -237,16 +248,16 @@ public class EqualizingQTE : MonoBehaviour
         switch (result)
         {
             case CheckResult.Perfect:
-                currentGauge += 20f;
-                Debug.Log("<color=green>PERFECT! (+20%)</color>");
+                currentGauge += 25f;
+                Debug.Log("<color=green>PERFECT! (+25%)</color>");
                 break;
             case CheckResult.Success:
-                currentGauge += 10f;
-                Debug.Log("<color=cyan>SUCCESS! (+10%)</color>");
+                currentGauge += 15f;
+                Debug.Log("<color=cyan>SUCCESS! (+15%)</color>");
                 break;
             case CheckResult.Fail:
-                currentGauge -= 10f;
-                Debug.Log("<color=red>FAIL! (-10%)</color>");
+                currentGauge -= 5f;
+                Debug.Log("<color=red>FAIL! (-5%)</color>");
                 break;
         }
 
