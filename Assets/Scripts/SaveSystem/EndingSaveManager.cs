@@ -42,8 +42,9 @@ public class EncryptedEndingSaveData
 
 public class EndingSaveManager : MonoBehaviour
 {
-    private static string saveFilePath =>
-        Path.Combine(Application.persistentDataPath, "EndingData.dat");
+    // 세이브 파일 경로 (스팀, 스토브, 테스트 분리)
+    private static string saveFilePath => Path.Combine(SavePathHelper.GetSaveFolderPath(), "EndingData.dat");
+
     private EndingSaveData currentSaveData;
     public static EndingSaveManager Instance { get; private set; }
 
@@ -161,6 +162,15 @@ public class EndingSaveManager : MonoBehaviour
             return;
         }
 
+#if PLATFORM_STEAM || PLATFORM_STOVE
+    // 플랫폼 빌드에서 아직 유저 고유 ID를 받아오기 전이라면 잘못된 상위 경로에 파일이 생성되지 않도록 저장 보류
+    if (!SavePathHelper.HasValidPlatformUserId())
+    {
+        Debug.LogWarning("[SaveSystemManager] 플랫폼 유저 ID 수신 전이므로 파일 저장을 보류합니다.");
+        return;
+    }
+#endif
+
         try
         {
             // 엔딩 데이터 -> JSON 변환
@@ -277,7 +287,7 @@ public class EndingSaveManager : MonoBehaviour
 
             string backupFilePath =
                 Path.Combine(
-                    Application.persistentDataPath,
+                    SavePathHelper.GetSaveFolderPath(),
                     $"EndingData_Backup_{DateTime.Now:yyyyMMdd_HHmmss}.dat");
 
             File.Copy(saveFilePath, backupFilePath, true);
