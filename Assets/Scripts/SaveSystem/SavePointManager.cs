@@ -457,6 +457,9 @@ public class SavePointManager : MonoBehaviour
         }
 
         SaveAllData();
+
+        // 실제 저장 완료 직후 세이브 알림 UI 표시
+        SaveNotificationUI.Instance?.ShowSaveNotification();
     }
 
     private void SetPlayerInventory(SavePointData data)
