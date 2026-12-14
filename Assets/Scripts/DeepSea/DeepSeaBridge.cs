@@ -81,6 +81,33 @@ public class DeepSeaBridge : MonoBehaviour
     }
 
     /// <summary>
+    /// 테스트용 함수
+    /// </summary>
+    /// <param name="contacted"></param>
+    public void SetContactedHQForce(bool contacted)
+    {
+#if UNITY_EDITOR
+        if (contacted)
+        {
+            // 이미 통신에 성공했다면 시간 갱신 방지
+            if (HasContactedHQ) return;
+
+            HasContactedHQ = true;
+            HQContactTime = -600f;
+
+            Debug.Log($"SOS 통신 성공: {HQContactTime}초");
+            Debug.Log($"헬기 도착 예정: {HelicopterArrivalTime}초");
+            Debug.Log($"헬기 출발 예정: {HelicopterDepartureTime}초");
+        }
+        else
+        {
+            HasContactedHQ = false;
+            HQContactTime = -1f;
+        }
+#endif
+    }
+
+    /// <summary>
     /// 현재 게임 시간에 따른 헬기 상태 반환
     /// </summary>
     public EHelicopterState GetHelicopterState()
