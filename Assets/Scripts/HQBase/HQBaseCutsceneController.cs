@@ -55,7 +55,7 @@ public class HQBaseCutsceneController : MonoBehaviour
         if (targetCamera == null && Camera.main != null)
             targetCamera = Camera.main.transform;
 
-        FocusManager.Instance.PushFocusState(GameFocusState.HQBase);
+        // FocusManager.Instance.PushFocusState(GameFocusState.HQBase);
 
         _shouldShowQte = HQBaseBridge.Instance != null && HQBaseBridge.Instance.ShouldTriggerBombQTE;
         _walkRoutine = StartCoroutine(MoveForward());

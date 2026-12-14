@@ -78,6 +78,8 @@ public class FocusManager : MonoBehaviour
             ResetFocusState(GameFocusState.ESCMenu);
         else if (FindAnyObjectByType<DeepSeaPlayerMove>() != null || FindAnyObjectByType<UnderwaterPlayerMove>() != null) // 테스트용
             ResetFocusState(GameFocusState.DeepSea);
+        else if (scene.name == "HQBaseScene")
+            ResetFocusState(GameFocusState.HQBase);
         else
             ResetFocusState(GameFocusState.None);
         Debug.Log($"{scene.name} 씬 로드됨. 포커스 초기화.");
