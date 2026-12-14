@@ -231,7 +231,7 @@ public class InventoryManager : MonoBehaviour
             {
                 if (!centrifuge.IsPowerOn) // 전력 꺼져 있을 때
                 {
-                    AppendAction(sb, "Interact/RestorePower"); // 전력 복구 필요 알려주기
+                    AppendAction(sb, "Interact/PowerRestorationRequired"); // 전력 복구 필요 알려주기
                 }
                 else // 전력 켜져 있을 때
                 {
