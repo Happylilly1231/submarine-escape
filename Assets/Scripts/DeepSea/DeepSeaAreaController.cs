@@ -223,6 +223,9 @@ public class DeepSeaAreaController : MonoBehaviour
         // 수면 도달 시
         if (zone == SeaZone.Surface)
         {
+            // 파도 소리 재생
+            waveAudioSource.Play();
+
             // 카메라 배경을 Skybox로 변경
             playerCamera.clearFlags = CameraClearFlags.Skybox;
 
