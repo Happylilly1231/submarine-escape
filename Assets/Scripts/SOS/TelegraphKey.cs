@@ -407,7 +407,7 @@ public class TelegraphKey : PuzzleController, IInteractable
         SetMorseInputLock(true); // 모스 부호 입력 막음
 
         // 자동 종료 이유 설명
-        _currentTypeTextCoroutine = StartCoroutine(TypeText("5초 간 미입력. 미전송. 통신 자동 종료.", 0.05f));
+        _currentTypeTextCoroutine = StartCoroutine(TypeText(LocalizationHelper.GetLocalizedText("Puzzle/SOS/AutoCloseNoInput"), 0.05f));
         yield return _currentTypeTextCoroutine;
         yield return new WaitForSeconds(1f);
 
@@ -591,7 +591,7 @@ public class TelegraphKey : PuzzleController, IInteractable
         // 입력된 모스 부호에 따른 응답 로직
         if (IsSubmarineLeft) // 본부 잠수함이 이미 떠난 경우 -> 응답 없음
         {
-            _currentTypeTextCoroutine = StartCoroutine(TypeText("... ... 응답 없음.", 0.1f));
+            _currentTypeTextCoroutine = StartCoroutine(TypeText(LocalizationHelper.GetLocalizedText("Puzzle/SOS/NoResponse"), 0.1f));
             yield return _currentTypeTextCoroutine;
             _currentTypeTextCoroutine = null;
             SetMorseInputLock(false);
@@ -653,9 +653,7 @@ public class TelegraphKey : PuzzleController, IInteractable
             SetInputLock(true); // 나가지 못하도록 입력 막기
             noiseAudioSource.Play(); // 노이즈 재생
 
-            string sosDetails = "SOS... 본부 응답하라. 실험체가 폭주하여 괴물로 변이하였다. 본인을 제외한 전원 사망. 즉시 구출을 요청한다. 반복한다. 즉시 구출을...";
-
-            yield return StartCoroutine(TypeText(sosDetails, 0.1f));
+            yield return StartCoroutine(TypeText(LocalizationHelper.GetLocalizedText("Puzzle/SOS/SosDetails"), 0.1f));
             yield return new WaitForSeconds(2f);
 
             yield return StartCoroutine(TypeText("... ...", 0.1f));
@@ -679,7 +677,7 @@ public class TelegraphKey : PuzzleController, IInteractable
         // 끝까지 다 들었을 때만 완료 처리!
         _hasCompletedFirstResponse = true;
 
-        _currentTypeTextCoroutine = StartCoroutine(TypeText("[통신 자동 녹음 완료]", 0.1f));
+        _currentTypeTextCoroutine = StartCoroutine(TypeText(LocalizationHelper.GetLocalizedText("Puzzle/SOS/RecComplete"), 0.1f));
         yield return _currentTypeTextCoroutine;
         _currentTypeTextCoroutine = null;
 
@@ -801,7 +799,7 @@ public class TelegraphKey : PuzzleController, IInteractable
 
         yield return new WaitForSeconds(1f);
 
-        _currentTypeTextCoroutine = StartCoroutine(TypeText("[녹음 재생 완료]", 0.1f));
+        _currentTypeTextCoroutine = StartCoroutine(TypeText(LocalizationHelper.GetLocalizedText("Puzzle/SOS/PlaybackComplete"), 0.1f));
         yield return _currentTypeTextCoroutine;
         _currentTypeTextCoroutine = null;
 

@@ -57,7 +57,7 @@ public class EnergyGunController : MonoBehaviour
 
     // 에너지 (충전 게이지)
     private float _currentGauge = 0f; // 현재 충전 게이지 (칸)
-    private float _fullChargeTime = 30f;
+    private float _fullChargeTime = 30f; // 30초
     private int _maxCellCount = 10;
     private Image[] _gaugeCellImgs = null;
     private Sequence _checkGaugeSequence = null;
@@ -74,7 +74,7 @@ public class EnergyGunController : MonoBehaviour
 
     // 조준
     private bool isTargetVisible = false;
-    private float _detectDistance = 50f; // UI가 활성화될 최대 거리
+    private float _detectDistance = 60f; // UI가 활성화될 최대 거리 (소폭 상향)
     private float _normalFov = 60f;
     private float _aimFov = 50f;
     private float _duration = 0.25f;
@@ -98,10 +98,17 @@ public class EnergyGunController : MonoBehaviour
 
     private void OnDisable()
     {
-        underwaterInput.holdGunEvent -= OnHoldGun;
-        underwaterInput.holdGunCancelEvent -= ExitAimMode;
-        underwaterPlayerStat.OnPlayerDamaged -= ExitAimMode;
-        underwaterInput.fireEvent -= OnFire;
+        if (underwaterInput != null)
+        {
+            underwaterInput.holdGunEvent -= OnHoldGun;
+            underwaterInput.holdGunCancelEvent -= ExitAimMode;
+            underwaterInput.fireEvent -= OnFire;
+        }
+
+        if (underwaterPlayerStat != null)
+        {
+            underwaterPlayerStat.OnPlayerDamaged -= ExitAimMode;
+        }
 
         _fovTween?.Kill();
     }
@@ -122,80 +129,6 @@ public class EnergyGunController : MonoBehaviour
 
         enabled = false;
     }
-
-    // private void Update()
-    // {
-    //     if (GameManager.instance.IsPausing) return; // 정지 중에 실행 X
-
-    //     // 현재 게이지가 충전 완료되지 않은 상태면 -> 충전 (30초에 10칸)
-    //     if (_currentGauge < _maxCellCount)
-    //     {
-    //         float chargePerSec = _maxCellCount / _fullChargeTime;
-    //         _currentGauge = Mathf.Min(_currentGauge + chargePerSec * Time.deltaTime, _maxCellCount);
-    //     }
-
-    //     // 현재 총 아이템 들고 있는지 여부에 따른 로직
-    //     if (_isEquipingGun) // 들고 있을 때
-    //     {
-    //         if (DeepSeaInventoryManager.Instance.CurrentSlotIndex == 0) // 들고 있을 때는 계속 -> 게이지 UI 갱신
-    //         {
-    //             UpdateGaugeUI(); // 게이지 UI 갱신
-    //         }
-    //         else // 내려놓았으면 -> 게이지 이미지 등 초기화 (들고 있던 아이템이 파괴되었으므로)
-    //         {
-    //             _isEquipingGun = false;
-    //             _gaugeCellImgs = null;
-
-    //             // 게이지 확인 코루틴이 실행 중이었다면 -> 즉시 종료
-    //             if (_checkGaugeSequence != null)
-    //             {
-    //                 _checkGaugeSequence.Kill();
-    //                 _checkGaugeSequence = null;
-    //             }
-    //         }
-    //     }
-    //     else // 들고 있지 않다가
-    //     {
-    //         if (DeepSeaInventoryManager.Instance.CurrentSlotIndex == 0) // 들었으면 -> 들고 있음으로 설정. 게이지 이미지 배열 갖고 오기
-    //         {
-    //             _isEquipingGun = true;
-    //             Transform parentImage = HeldGunObj.GetComponentInChildren<Canvas>().transform.GetChild(0);
-    //             _gaugeCellImgs = parentImage.GetComponentsInChildren<Image>(true)
-    //                                         .Skip(1) // 자기 자신 제외
-    //                                         .ToArray();
-
-    //             // 게이지 색 갱신
-    //             UpdateGaugeColor(); // 일반: 하늘색 / 삼키기 공격: 빨간색
-    //         }
-    //     }
-
-    //     // 조준 중일 때만 -> 조준 UI 업데이트 및 발사 가능 여부 판단
-    //     if (IsAming)
-    //     {
-    //         // 현재 조준 가능한 상태가 아니면 -> 조준 즉시 종료
-    //         if (!CheckCanAim())
-    //         {
-    //             ExitAimMode();
-    //             return;
-    //         }
-
-    //         // 조준점 위치 갱신 및 조준선 잇기
-    //         UpdateCrosshairPosition();
-    //         UpdateAimLine();
-
-    //         // 최종 패턴의 삼키기 상태인지 아닌지에 따라 약점 개수 달라짐
-    //         if (_isSwallowMode) // 최종 패턴 삼키기 상태 -> 약점 2개 동시 갱신 & 플레이어가 조준하고 있는 약점 발사 게이지 충전
-    //         {
-    //             // 괴물이 입을 벌렸을 때
-    //             if (IsMouseOpen)
-    //                 UpdateSwallowMode(); // 약점 2개 동시 갱신 & 해당 약점 충전
-    //         }
-    //         else // 최종 패턴 전 / 최종 패턴에서의 일반 공격 -> 단일 타겟 원 갱신 & 발사 게이지 충전
-    //         {
-    //             HandleFireGaugeCharging(); // 단일 타겟 충전
-    //         }
-    //     }
-    // }
 
     private void Update()
     {
@@ -261,8 +194,9 @@ public class EnergyGunController : MonoBehaviour
         }
         else
         {
-            isTargetVisible = UpdateTargetCircleActiveAndPos(deepSeaMonsterController.transform, targetCircleUI);
-            HandleFireGaugeCharging();
+            Transform currentTarget = GetMonsterAimTarget();
+            isTargetVisible = UpdateTargetCircleActiveAndPos(currentTarget, targetCircleUI);
+            HandleFireGaugeCharging(isTargetVisible);
         }
 
         UpdateAimLine();
@@ -302,12 +236,12 @@ public class EnergyGunController : MonoBehaviour
 
         IsAming = true;
         FocusManager.Instance.PushFocusState(GameFocusState.DeepSeaControlAim);
-        // PlayerManager.Instance.SetPlayerCanMoveAndCameraEnable(false); // 플레이어 이동/회전 불가능
-        // GameManager.instance.SetCursorVisible(true); // 커서 보이게
-        // PlayerManager.Instance.playerInput.actions["ToggleMenu"].Disable(); // ESC 키 비활성화 (다른 포커스로 넘어가지 않게)
 
         Time.timeScale = 0.3f; // 슬로우 시작
         Time.fixedDeltaTime = 0.02f * Time.timeScale; // 물리 주기도 슬로우 적용 
+
+        // // 뒤를 보고 있지 않을 때만 fov 줌 적용 (뒤를 보는 상황에서 줌을 하면 아래를 볼 때 몸이 뚫려 보이기 때문)
+        // if (!underwaterCameraController.IsLookingBack)
         SetAimZoom(true);
 
         underwaterInput.holdGunCancelEvent += ExitAimMode;
@@ -331,13 +265,14 @@ public class EnergyGunController : MonoBehaviour
 
         IsAming = false;
 
-        FocusManager.Instance.PopFocusState();
-        // PlayerManager.Instance.SetPlayerCanMoveAndCameraEnable(true); // 플레이어 가능
-        // GameManager.instance.SetCursorVisible(false); // 커서 안 보이게
-        // PlayerManager.Instance.playerInput.actions["ToggleMenu"].Enable(); // ESC 키 활성화
+        if (FocusManager.Instance != null)
+            FocusManager.Instance.PopFocusState();
 
         Time.timeScale = 1f; // 슬로우 끝
         Time.fixedDeltaTime = 0.02f;
+
+        // // 뒤를 보고 있지 않을 때만 fov 줌 해제 적용
+        // if (!underwaterCameraController.IsLookingBack)
         SetAimZoom(false);
 
         underwaterInput.holdGunCancelEvent -= ExitAimMode;
@@ -349,27 +284,6 @@ public class EnergyGunController : MonoBehaviour
         HeldGunObj.transform.localPosition = HeldGunItemData.GripPositionOffset;
         HeldGunObj.transform.localRotation = Quaternion.Euler(HeldGunItemData.GripRotationOffset);
     }
-
-    // public void ForceExitAimMode()
-    // {
-    //     if (!IsAming) return;
-
-    //     Debug.Log("조준 모드 강제 비활성화");
-
-    //     IsAming = false;
-
-    //     Time.timeScale = 1f; // 슬로우 끝
-    //     SetAimZoom(false);
-
-    //     underwaterInput.holdGunCancelEvent -= ExitAimMode;
-    //     underwaterPlayerStat.OnPlayerDamaged -= ExitAimMode;
-    //     GameManager.instance.OnBeforePause -= ExitAimMode;
-
-    //     aimUI.SetActive(false);
-
-    //     HeldGunObj.transform.localPosition = HeldGunItemData.GripPositionOffset;
-    //     HeldGunObj.transform.localRotation = Quaternion.Euler(HeldGunItemData.GripRotationOffset);
-    // }
 
     public void SetAimZoom(bool isAiming)
     {
@@ -407,6 +321,24 @@ public class EnergyGunController : MonoBehaviour
         // 조준점 방향으로 각도 회전
         float angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
         aimLineRect.rotation = Quaternion.Euler(0f, 0f, angle);
+    }
+
+    /// <summary>
+    /// 현재 괴물 외형 활성 상태에 따른 현재 조준 타겟 반환
+    /// </summary>
+    private Transform GetMonsterAimTarget()
+    {
+        bool isGeoActive = deepSeaMonsterController.monsterGeo.activeSelf;
+
+        // 괴물 외형이 보일 때 -> 괴물 중심이 타겟
+        if (isGeoActive)
+            return deepSeaMonsterController.transform;
+
+        // 괴물 외형이 안 보이고 빛만 보일 때 -> 빛이 타겟
+        if (deepSeaMonsterController.monsterLight != null)
+            return deepSeaMonsterController.monsterLight.transform;
+
+        return deepSeaMonsterController.transform;
     }
 
     #endregion
@@ -569,15 +501,13 @@ public class EnergyGunController : MonoBehaviour
     /// <summary>
     /// 발사 게이지 충전/감소 관리 - 조준점이 타겟 원 안에 있으면 충전 / 아니면 감소
     /// </summary>
-    private void HandleFireGaugeCharging()
+    private void HandleFireGaugeCharging(bool targetVisible)
     {
         // 현재 타겟 조준 중인지 여부 초기화
         bool isAimingTarget = false;
 
-        bool isTargetVisible = UpdateTargetCircleActiveAndPos(deepSeaMonsterController.transform, targetCircleUI); // 단일 타겟 원 갱신
-
         // 타겟이 보이고 있으면 -> 조준점 UI가 타겟 원 안에 있는지 검사해서 타겟 조준 중 여부 갱신
-        if (isTargetVisible)
+        if (targetVisible)
         {
             // 조준점 UI가 타겟 원 안에 있으면 -> 타겟 조준 중으로 설정
             float uiDistance = Vector2.Distance(crosshairUI.position, targetCircleUI.position);

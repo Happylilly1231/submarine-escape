@@ -43,7 +43,9 @@ public class GameManager : MonoBehaviour
             instance = this;
             DontDestroyOnLoad(gameObject);
 
-            // IsAbilityActive = true; // 테스트용
+            // #if UNITY_EDITOR
+            //             IsAbilityActive = true; // 테스트용
+            // #endif
         }
         else
         {

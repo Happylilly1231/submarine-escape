@@ -71,13 +71,20 @@ public class PlayerManager : MonoBehaviour
     /// <param name="isEnable">활성화 여부</param>
     public void SetCameraControllerEnable(bool isEnable)
     {
-        if (playerCameraControllerBase.enabled == isEnable)
+        if (playerCameraControllerBase is UnderwaterCameraController)
         {
-            if (playerCameraControllerBase is UnderwaterCameraController)
-            {
-                playerCameraControllerBase.SetInputEnabled(isEnable);
-            }
+            playerCameraControllerBase.SetInputEnabled(isEnable);
+            return;
         }
+
+        // if (playerCameraControllerBase.enabled == isEnable)
+        // {
+        //     if (playerCameraControllerBase is UnderwaterCameraController)
+        //     {
+        //         playerCameraControllerBase.SetInputEnabled(isEnable);
+        //         return;
+        //     }
+        // }
         playerCameraControllerBase.enabled = isEnable;
     }
 
