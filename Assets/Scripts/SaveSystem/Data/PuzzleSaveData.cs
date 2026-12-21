@@ -20,7 +20,7 @@ public class PuzzleSaveData
 
     // 본부 통신
     public bool isSOSSuccessed;
-    public bool hasCompletedFirstResponse;
+    public bool hasSentSOS;
     public bool isSubmarineLeft;
 
     // 백룸 탈출

@@ -111,6 +111,19 @@ public class PlayerStat : MonoBehaviour
 
         UpdateHpSlider();
         UpdateStaminaSlider();
+
+        // 기존에 실행 중이던 회복 코루틴이 있다면 정지
+        if (_currentRechargeCoroutine != null)
+        {
+            StopCoroutine(_currentRechargeCoroutine);
+            _currentRechargeCoroutine = null;
+        }
+
+        // 최대치보다 적은 상태로 로드되었다면 즉시 회복 코루틴 재개
+        if (_stamina < _maxStamina)
+        {
+            _currentRechargeCoroutine = StartCoroutine(RechargeStamina());
+        }
     }
 
     #endregion
