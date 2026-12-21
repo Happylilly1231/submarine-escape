@@ -27,6 +27,8 @@ public class RadarController : PuzzleController
     protected override bool IsHoverRequired => false;
     protected override bool IsMouseRequiredAtFirst => false;
 
+    public bool IsHQSubmarineHit { get; set; } = false;
+
     // 수치
     public float RadarRadius { get; set; } = 0.225f; // 레이더 화면 너비 절반
     public float MaxPlanarDistance { get; private set; } = 100f; // 원점으로부터의 2차원 상 최대 거리
@@ -58,6 +60,8 @@ public class RadarController : PuzzleController
     public int LastShakeMinute { get; set; } = -1; // 마지막으로 카메라가 흔들린 분(시간)
     private float _monsterCloseTime = 300f; // 심해 괴물 가까워져서 소리 나기 시작하는 시간: 5분
     public float CurrentMonsterAppearTime { get; set; } = 0f; // 현재 심해 괴물 등장 시간
+    private float _monsterReappearTime = -1f; // 심해 괴물 재등장 예정 인게임 시간
+    private const float MonsterFadeDuration = 3f; // 재등장 연출 시간
 
     // 발사
     public bool IsFiring { get; set; } = false;
@@ -110,6 +114,9 @@ public class RadarController : PuzzleController
         // 정지 중이거나 아직 업데이트 시작 안됐을 때(전력 복구 X) -> 아무것도 안 함
         if (GameManager.instance.IsPausing || !IsUpdateStart)
             return;
+
+        // 심해 괴물 재등장 타이머 확인
+        UpdateMonsterReappearTimer();
 
         // 심해 괴물 타이머 계산 (보여지는 중 아닐 때는 사라졌을 때이므로 계산 X) & 위치 갱신
         if (deepSeaMonster.IsCurrentActive)
@@ -602,6 +609,10 @@ public class RadarController : PuzzleController
     /// </summary>
     public void LeaveSubmarine()
     {
+        // 이미 떠났거나 파괴된 잠수함이면 실행하지 않음
+        if (!submarine2.IsCurrentActive)
+            return;
+
         AudioManager.Instance.PlayGlobalOneShot(submarineLeaveSound); // 떠나는 소리 재생
 
         // 본부 잠수함 위치 갱신 중 아님으로 설정
@@ -615,6 +626,262 @@ public class RadarController : PuzzleController
         Debug.Log("본부 잠수함이 떠났습니다.");
 
         telegraphKey.IsSubmarineLeft = true; // 이제 더 이상 통신 신호를 주고받을 수 없도록 플래그 차단
+    }
+    #endregion
+
+    #region 심해 괴물 후퇴 및 재등장 타이머
+    /// <summary>
+    /// 심해 괴물 후퇴 및 재등장 타이머 시작
+    /// </summary>
+    public void StartMonsterRetreat(float waitTime)
+    {
+        // 괴물 위치 갱신 중단
+        deepSeaMonster.IsCurrentActive = false;
+
+        // 재등장 예정 시간 설정
+        _monsterReappearTime = GameTime.Instance.TimeSinceStart + waitTime;
+
+        // 좌표 텍스트 초기화
+        deepSeaMonster.posText.text = "";
+
+        // 접근 가속 관련 데이터 초기화
+        _bonusMonsterTime = 0f;
+        _currentSpeedMultiplier = 1f;
+        _monsterTimer = 0f;
+
+        // 위험 경보 초기화
+        _isDangerAlertActive = false;
+        _radarDisplay.SetDangerUI(false);
+
+        Debug.Log(
+            $"[RadarController] 심해 괴물 후퇴 시작 " +
+            $"(재등장 예정 시간: {_monsterReappearTime:F1}초)"
+        );
+    }
+
+    /// <summary>
+    /// 심해 괴물 재등장
+    /// </summary>
+    private void ReappearMonster()
+    {
+        // 다음 접근 주기로 변경
+        CurrentMonsterPeriodIndex = Mathf.Min(
+            CurrentMonsterPeriodIndex + 1,
+            deepSeaMonster.MonsterPeriods.Length - 1
+        );
+
+        // 현재 접근 주기 설정
+        deepSeaMonster.CurrentMonsterPeriod =
+            deepSeaMonster.MonsterPeriods[
+                CurrentMonsterPeriodIndex
+            ] / 0.7712f;
+
+        // 등장 시간 갱신
+        CurrentMonsterAppearTime =
+            GameTime.Instance.TimeSinceStart;
+
+        // 등장 위치 변경
+        MonsterStartAngle += 90f;
+
+        // 타이머 초기화
+        _monsterTimer = 0f;
+        _bonusMonsterTime = 0f;
+        _currentSpeedMultiplier = 1f;
+        _monsterReappearTime = -1f;
+        LastShakeMinute = -1;
+
+        // 괴물 위치 갱신 활성화
+        deepSeaMonster.IsCurrentActive = true;
+
+        // 초기 위치 계산
+        deepSeaMonster.UpdatePosition(0f);
+        deepSeaMonster.UpdatePosUI();
+
+        // 재등장 연출
+        StartCoroutine(_radarDisplay.FadeInOut(true, deepSeaMonster, MonsterFadeDuration));
+
+        Debug.Log(
+            $"[RadarController] 심해 괴물 재등장 " +
+            $"(주기: {CurrentMonsterPeriodIndex})"
+        );
+    }
+
+    /// <summary>
+    /// 심해 괴물 재등장 시간 확인
+    /// </summary>
+    private void UpdateMonsterReappearTimer()
+    {
+        // 이미 접근 중이라면 실행하지 않음
+        if (deepSeaMonster.IsCurrentActive)
+            return;
+
+        // 재등장 예약이 없다면 실행하지 않음
+        if (_monsterReappearTime < 0f)
+            return;
+
+        // 재등장 예정 시간에 도달
+        if (GameTime.Instance.TimeSinceStart >= _monsterReappearTime)
+        {
+            ReappearMonster();
+        }
+    }
+    #endregion
+
+    #region Save & Load
+
+    /// <summary>
+    /// 심해 괴물 타이머 저장 데이터 생성
+    /// </summary>
+    public DeepSeaMonsterTimerData CaptureMonsterTimerData()
+    {
+        return new DeepSeaMonsterTimerData
+        {
+            isCurrentActive = deepSeaMonster.IsCurrentActive,
+
+            currentMonsterPeriodIndex = CurrentMonsterPeriodIndex,
+            currentMonsterAppearTime = CurrentMonsterAppearTime,
+            monsterStartAngle = MonsterStartAngle,
+
+            bonusMonsterTime = _bonusMonsterTime,
+            currentSpeedMultiplier = _currentSpeedMultiplier,
+
+            lastShakeMinute = LastShakeMinute,
+            monsterReappearTime = _monsterReappearTime
+        };
+    }
+
+    /// <summary>
+    /// 심해 괴물 타이머 상태 복원
+    /// <para> - 접근 중인 상태 복원 </para>
+    /// <para> - 후퇴 및 재등장 대기 상태 복원 </para>
+    /// </summary>
+    public void RestoreMonsterTimerData(DeepSeaMonsterTimerData data)
+    {
+        if (data == null)
+            return;
+
+        // 접근 주기 복원
+        CurrentMonsterPeriodIndex = Mathf.Clamp(
+            data.currentMonsterPeriodIndex,
+            0,
+            deepSeaMonster.MonsterPeriods.Length - 1
+        );
+
+        deepSeaMonster.CurrentMonsterPeriod =
+            deepSeaMonster.MonsterPeriods[
+                CurrentMonsterPeriodIndex
+            ] / 0.7712f;
+
+        // 등장 시간 및 위치 복원
+        CurrentMonsterAppearTime = data.currentMonsterAppearTime;
+
+        MonsterStartAngle = data.monsterStartAngle;
+
+        // 접근 가속 관련 데이터 복원
+        _bonusMonsterTime = data.bonusMonsterTime;
+
+        _currentSpeedMultiplier = data.currentSpeedMultiplier;
+
+        LastShakeMinute = data.lastShakeMinute;
+
+        // 재등장 예정 시간 복원
+        _monsterReappearTime = data.monsterReappearTime;
+
+        // 접근 활성화 여부 복원
+        deepSeaMonster.IsCurrentActive = data.isCurrentActive;
+
+        // 기존 경고 사운드 초기화
+        monsterAudioSource.Stop();
+        monsterAudioSource.volume = 0f;
+
+        // 접근 중인 상태
+        if (deepSeaMonster.IsCurrentActive)
+        {
+            _monsterReappearTime = -1f;
+
+            // 현재 접근 시간 재계산
+            _monsterTimer = Mathf.Max(
+                0f,
+                GameTime.Instance.TimeSinceStart
+                - CurrentMonsterAppearTime
+                + _bonusMonsterTime
+            );
+
+            // 레이더 위치 및 UI 복원
+            deepSeaMonster.dotRectTransform.gameObject.SetActive(true);
+
+            deepSeaMonster.UpdatePosition(_monsterTimer);
+            deepSeaMonster.UpdatePosUI();
+
+            // 위험 거리 확인
+            float distance = Vector2.Distance(
+                deepSeaMonster.CurrentPos,
+                Vector2.zero
+            );
+
+            _isDangerAlertActive = distance <= _dangerDistance;
+
+            _radarDisplay.SetDangerUI(_isDangerAlertActive);
+        }
+        // 후퇴 중인 상태
+        else
+        {
+            _monsterTimer = 0f;
+
+            // 후퇴한 상태로 즉시 복원
+            deepSeaMonster.dotRectTransform.gameObject.SetActive(false);
+
+            deepSeaMonster.posText.text = "";
+
+            _isDangerAlertActive = false;
+            _radarDisplay.SetDangerUI(false);
+        }
+
+        Debug.Log(
+            $"[RadarController] 심해 괴물 타이머 복원 완료 " +
+            $"(접근 중: {deepSeaMonster.IsCurrentActive}, " +
+            $"주기: {CurrentMonsterPeriodIndex}, " +
+            $"재등장 시간: {_monsterReappearTime})"
+        );
+    }
+
+    /// <summary>
+    /// 본부 잠수함 활성화 상태 복원
+    /// <para> - 후퇴 연출 및 사운드 재생 생략 </para>
+    /// <para> - 레이더 UI 상태 즉시 적용 </para>
+    /// </summary>
+    public void RestoreHQSubmarineState(bool isSubmarineLeft, bool isHQSubmarineHit)
+    {
+        bool isActive = !isSubmarineLeft && !isHQSubmarineHit;
+
+        // 본부 잠수함 위치 갱신 여부
+        submarine2.IsCurrentActive = isActive;
+        IsHQSubmarineHit = isHQSubmarineHit;
+
+        // 레이더 아이콘 즉시 적용
+        submarine2.dotRectTransform.gameObject.SetActive(isActive);
+
+        if (isActive)
+        {
+            submarine2.UpdatePosition(
+                GameTime.Instance.TimeSinceStart
+            );
+
+            submarine2.UpdatePosUI();
+        }
+        else
+        {
+            // 좌표 텍스트 제거
+            submarine2.posText.text = "";
+        }
+
+        // 본부와 추가 통신할 수 없도록 설정
+        telegraphKey.IsSubmarineLeft = !isActive;
+
+        Debug.Log(
+            $"[RadarController] 본부 잠수함 상태 복원 완료\n" +
+            $"활성화 여부: {isActive}"
+        );
     }
     #endregion
 }

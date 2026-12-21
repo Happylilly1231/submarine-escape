@@ -87,6 +87,7 @@ public class InventorySlot : MonoBehaviour
         _item = null;
         _itemCount = 0;
         ItemInstanceNum = 0;
+        _itemUniqueID = "";
 
         itemImage.sprite = null;
         SetColor(0f);

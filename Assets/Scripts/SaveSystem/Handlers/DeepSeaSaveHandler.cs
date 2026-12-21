@@ -1,0 +1,188 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+
+/// <summary>
+/// 심해 씬의 게임 상태 수집 및 복원
+/// </summary>
+public class DeepSeaSaveHandler : MonoBehaviour, ISaveSceneHandler
+{
+    [Header("References")]
+    [SerializeField] private DeepSeaAreaController areaController;
+    [SerializeField] private DeepSeaMonsterController monsterController;
+    [SerializeField] private HelicopterController helicopterController;
+
+    [Header("Spawn Point")]
+    [SerializeField] private Transform deepSeaEscapeSpawnPoint;
+
+    public string SceneName => "DeepSeaScene";
+
+    private IEnumerator Start()
+    {
+        yield return null;
+
+        // Handler 등록 및 예약된 데이터 복원
+        SavePointManager.Instance?.RegisterSceneHandler(this);
+    }
+
+    private void OnDestroy()
+    {
+        SavePointManager.Instance?.UnregisterSceneHandler(this);
+    }
+
+    #region 씬 전환 데이터 저장 및 복원
+
+    /// <summary>
+    /// 잠수함 탈출 및 심해 탈출 공통 데이터 저장
+    /// </summary>
+    public static void SaveTransitionData(SavePointData data)
+    {
+        DeepSeaBridge bridge = DeepSeaBridge.Instance;
+
+        if (bridge == null)
+        {
+            throw new InvalidOperationException("DeepSeaBridge가 존재하지 않습니다.");
+        }
+
+        data.sceneName = "DeepSeaScene";
+
+        // 잠수복 및 심해 아이템 저장
+        data.deepSeaData.playerItemStates = SavePlayerItemStates(bridge.PlayerItemStates);
+
+        // 본부 통신 상태 및 시간 저장
+        data.helicopterData.hasContactedHQ = bridge.HasContactedHQ;
+        data.helicopterData.hqContactTime = bridge.HQContactTime;
+
+        Debug.Log("[DeepSeaSaveHandler] 심해 진입 데이터 저장 완료");
+    }
+
+    /// <summary>
+    /// 심해 씬 초기화 이전에 아이템 데이터 복원
+    /// </summary>
+    public static void RestoreTransitionData(SavePointData data)
+    {
+        if (data.deepSeaData == null || data.deepSeaData.playerItemStates == null)
+        {
+            throw new InvalidOperationException("심해 아이템 저장 데이터가 없습니다.");
+        }
+
+        DeepSeaBridge.Instance.SetPlayerItemStates(
+            SavePlayerItemStates(data.deepSeaData.playerItemStates)
+        );
+
+        Debug.Log("[DeepSeaSaveHandler] 심해 아이템 복원 완료");
+    }
+
+    /// <summary>
+    /// 아이템 상태 저장
+    /// </summary>
+    private static PlayerItemStates SavePlayerItemStates(PlayerItemStates source)
+    {
+        if (source == null)
+        {
+            throw new InvalidOperationException("PlayerItemStates가 초기화되지 않았습니다.");
+        }
+
+        return new PlayerItemStates
+        {
+            IsDivingsuitEquipped = source.IsDivingsuitEquipped,
+            HasOxygenCapsule = source.HasOxygenCapsule,
+            HasThermalProtector = source.HasThermalProtector,
+            HasMonsterGasBomb = source.HasMonsterGasBomb,
+            HasSleepingGas = source.HasSleepingGas
+        };
+    }
+    #endregion
+
+    #region 저장 및 복원
+
+    public void SaveState(SavePointData data)
+    {
+        ValidateReferences();
+
+        if (data.savePointType != ESavePointType.DeepSeaEscape)
+        {
+            throw new InvalidOperationException("잘못된 심해 세이브 포인트입니다.");
+        }
+
+        // 심해 탈출 조건 검증
+        if (!monsterController.IsFinalPatternClear ||
+            areaController.CurrentZone != SeaZone.Surface ||
+            !helicopterController.CanRescue())
+        {
+            throw new InvalidOperationException(
+                "심해 탈출 저장 조건을 충족하지 않았습니다."
+            );
+        }
+
+        // 아이템 및 헬리콥터 상태 저장
+        SaveTransitionData(data);
+
+        // 심해 진행 상태 저장
+        data.deepSeaData.isFinalPatternCleared =
+            monsterController.IsFinalPatternClear;
+
+        data.deepSeaData.hasReachedSurface =
+            areaController.CurrentZone == SeaZone.Surface;
+
+        Debug.Log("[DeepSeaSaveHandler] 심해 탈출 저장 완료");
+    }
+
+    public void RestoreState(SavePointData data)
+    {
+        switch (data.savePointType)
+        {
+            case ESavePointType.SubmarineEscape:
+                // 아이템 및 본부 통신 정보는 PreparePendingLoad에서 이미 복원됨
+                Debug.Log("[DeepSeaSaveHandler] 잠수함 탈출 복원 완료");
+                break;
+
+            case ESavePointType.DeepSeaEscape:
+                ValidateReferences();
+                RestoreDeepSeaEscape(data.deepSeaData);
+                break;
+
+            default:
+                throw new InvalidOperationException("지원하지 않는 심해 세이브 포인트입니다.");
+        }
+    }
+
+    private void ValidateReferences()
+    {
+        if (areaController == null ||
+            monsterController == null ||
+            helicopterController == null ||
+            deepSeaEscapeSpawnPoint == null)
+        {
+            throw new InvalidOperationException("[DeepSeaSaveHandler] 필수 참조가 없습니다.");
+        }
+    }
+
+    #endregion
+
+    #region 심해 탈출 복원
+
+    private void RestoreDeepSeaEscape(DeepSeaSaveData data)
+    {
+        if (data == null ||
+            !data.isFinalPatternCleared ||
+            !data.hasReachedSurface)
+        {
+            throw new InvalidOperationException("심해 탈출 저장 데이터가 올바르지 않습니다.");
+        }
+
+        // 1. 헬기 구조 대기 상태 복원
+        helicopterController.RestoreWaitingState();
+
+        // 2. 심해 괴물 최종 패턴 완료 상태 복원
+        monsterController.RestoreFinalPatternClear();
+
+        // 3. 플레이어 위치 및 수면 환경 복원
+        areaController.RestoreSurfaceEnvironment(deepSeaEscapeSpawnPoint);
+
+        Debug.Log("[DeepSeaSaveHandler] 심해 탈출 복원 완료");
+    }
+
+    #endregion
+}
