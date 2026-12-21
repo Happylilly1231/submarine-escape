@@ -16,6 +16,7 @@ public class KeyPadController : PuzzleController
     [Header("References")]
     [SerializeField] private GameObject flashlight;
     [SerializeField] private Transform doorPivot;
+    public Door CrewRoomDoor => doorPivot.GetChild(0).GetComponent<Door>();
     [SerializeField] private AudioSource audioSource;
     [SerializeField] private AudioClip openingDoorSound;
 
@@ -305,8 +306,6 @@ public class KeyPadController : PuzzleController
         else
         {
             ObjectiveManager.Instance.CompleteObjective("EscapeCrewRoom");
-            // if (SteamManager.Instance != null)
-            //     SteamManager.Instance.UnlockAchievement(SteamAchievementID.ACH_ESCAPE_CREW_ROOM); // 스팀 도전 과제 달성 코드 (테스트용)
         }
 
         // 선원실 탈출 업적 달성

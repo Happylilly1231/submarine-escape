@@ -158,7 +158,7 @@ public class RecordingDevice : PuzzleController, IInteractable
             : "";
 
         // 영어일 경우 기본 타이핑 속도를 2배로 축소 (0.1f -> 0.05f)
-        bool isEnglish = currentLocaleCode.StartsWith("en");
+        bool isEnglish = currentLocaleCode.StartsWith("en", System.StringComparison.OrdinalIgnoreCase);
         float defaultTime = isEnglish ? 0.05f : 0.1f;
 
         bool fast = false;

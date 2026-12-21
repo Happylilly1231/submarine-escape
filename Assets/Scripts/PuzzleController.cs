@@ -63,7 +63,7 @@ public abstract class PuzzleController : MonoBehaviour
         _point = playerInput.actions["Point"];
         _exit = playerInput.actions["Exit"];
         _space = playerInput.actions["Space"];
-        _keyE = playerInput.actions["KeyE"];
+        _keyE = playerInput.actions["Puzzle/KeyE"];
         ForceKey = playerInput.actions["ForceKey"];
         RightClick = playerInput.actions["RightClick"];
 

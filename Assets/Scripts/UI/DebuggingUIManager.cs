@@ -22,21 +22,7 @@ public class DebuggingUIManager : MonoBehaviour
 
     private void Start()
     {
-        // // 인게임 매니저가 없을 때 이 컴포넌트 비활성화 (타이틀씬부터 시작했다는 얘기이므로(함수 찾을 수 없음))
-        // if (SubmarineInGameManager.instance == null)
-        // {
-        //     enabled = false;
-        //     return;
-        // }
 
-        // // 버튼 할당
-        // lightToggleButton.onClick.AddListener(() => LightingManager.instance.LightToggle(!LightingManager.instance.IsPowerOn));
-        // alertButton.onClick.AddListener(SubmarineInGameManager.instance.AlertOn);
-        // unlockCrewRoomDoorButton.onClick.AddListener(UnlockCrewRoomDoor);
-        // escapeBackroomButton.onClick.AddListener(EscapeBackroom);
-        // enterBackroomButton.onClick.AddListener(EnterBackroom);
-        // fillExtractorButton.onClick.AddListener(FillBioDataExtractor);
-        // cureButton.onClick.AddListener(CureImmediately);
     }
 
     /// <summary>
@@ -47,8 +33,13 @@ public class DebuggingUIManager : MonoBehaviour
     {
         if (isActive)
         {
+            objectiveManager = FindAnyObjectByType<ObjectiveManager>();
+            powerSwitch = FindAnyObjectByType<PowerSwitch>();
+            crewRoomDoor = FindAnyObjectByType<KeyPadController>().CrewRoomDoor;
+
             // 버튼 함수 연결
-            lightToggleButton.onClick.AddListener(() => powerSwitch.TogglePower(!LightingManager.instance.IsPowerOn));
+            if (powerSwitch != null)
+                lightToggleButton.onClick.AddListener(() => powerSwitch.TogglePower(!LightingManager.instance.IsPowerOn));
             alertButton.onClick.AddListener(() => SubmarineInGameManager.instance.AlertOn(AlertArea.EscapeRoom));
             unlockCrewRoomDoorButton.onClick.AddListener(UnlockCrewRoomDoor);
             escapeBackroomButton.onClick.AddListener(EscapeBackroom);
@@ -66,20 +57,6 @@ public class DebuggingUIManager : MonoBehaviour
             fillExtractorButton.onClick.RemoveAllListeners();
             cureButton.onClick.RemoveAllListeners();
         }
-    }
-
-    /// <summary>
-    /// 메인 씬의 브릿지가 문 오브젝트의 주소를 실시간으로 등록해줌
-    /// </summary>
-    public void RegisterCrewRoomDoor(Door door)
-    {
-        this.crewRoomDoor = door;
-    }
-
-    public void RegisterScript(PowerSwitch mainScenePowerSwitch, ObjectiveManager objectiveManager)
-    {
-        powerSwitch = mainScenePowerSwitch;
-        this.objectiveManager = objectiveManager;
     }
 
     /// <summary>
