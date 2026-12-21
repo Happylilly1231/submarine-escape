@@ -216,8 +216,10 @@ public class FocusManager : MonoBehaviour
                 break;
 
             case GameFocusState.DeepSea: // 심해
-                PlayerManager.Instance.SetPlayerCanMoveAndCameraEnable(true); // 플레이어 이동/회전 가능
-                GameManager.instance.SetCursorVisible(false); // 커서 안 보이게
+                if (PlayerManager.Instance != null)
+                    PlayerManager.Instance.SetPlayerCanMoveAndCameraEnable(true); // 플레이어 이동/회전 가능
+                if (GameManager.instance != null)
+                    GameManager.instance.SetCursorVisible(false); // 커서 안 보이게
                 break;
             case GameFocusState.InGameUI: // 심해 ui
                 PlayerManager.Instance.SetPlayerCanMoveAndCameraEnable(false); // 플레이어 이동/회전 불가능
@@ -226,16 +228,18 @@ public class FocusManager : MonoBehaviour
                     SetCenterUIActive(false); // 가운데 UI 요소 끄기
                 break;
             case GameFocusState.DeepSeaControlAim:
-                // PlayerManager.Instance.playerMoveBase.SetMoveable(false);
-                // PlayerManager.Instance.playerCameraControllerBase.SetInputEnabled(false); // 카메라 완전 비활성화가 아니라 조작만 비활성화
                 PlayerManager.Instance.SetPlayerCanMoveAndCameraEnable(false); // 플레이어 이동/회전 불가능
                 GameManager.instance.SetCursorVisible(true); // 커서 보이게
                 break;
             case GameFocusState.DeepSeaSwallow:
-                PlayerManager.Instance.playerMoveBase.SetMoveable(false);
-                PlayerManager.Instance.playerCameraControllerBase.SetInputEnabled(false); // 카메라 완전 비활성화가 아니라 조작만 비활성화
-                // PlayerManager.Instance.SetPlayerCanMoveAndCameraEnable(false); // 플레이어 이동/회전 불가능
-                GameManager.instance.SetCursorVisible(false); // 커서 안 보이게
+                if (PlayerManager.Instance != null)
+                {
+                    PlayerManager.Instance.playerMoveBase.SetMoveable(false);
+                    PlayerManager.Instance.SetPlayerCanMoveAndCameraEnable(false); // 플레이어 이동/회전 불가능
+                    // PlayerManager.Instance.playerCameraControllerBase.SetInputEnabled(false); // 카메라 완전 비활성화가 아니라 조작만 비활성화
+                }
+                if (GameManager.instance != null)
+                    GameManager.instance.SetCursorVisible(false); // 커서 안 보이게
                 break;
             case GameFocusState.HQBase: // 본부
                 GameManager.instance.SetCursorVisible(false); // 커서 안 보이게
@@ -254,6 +258,8 @@ public class FocusManager : MonoBehaviour
     {
         // 만약 심해 조준 모드였으면 -> 인풋 복구 필요 X
         if (oldState == GameFocusState.DeepSeaControlAim) return;
+
+        if (InputManager.instance == null) return;
 
         switch (CurrentFocusState)
         {
@@ -346,7 +352,7 @@ public class FocusManager : MonoBehaviour
     /// <param name="isActive">지우기 여부</param>
     private void SetCenterUIActive(bool isActive)
     {
-        if (!PlayerManager.Instance.playerInteractor) return;
+        if (PlayerManager.Instance == null || !PlayerManager.Instance.playerInteractor) return;
         if (isActive)
         {
             PlayerManager.Instance.playerInteractor.SetActiveAimUI(true); // 조준점 켜기

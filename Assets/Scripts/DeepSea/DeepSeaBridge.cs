@@ -86,7 +86,6 @@ public class DeepSeaBridge : MonoBehaviour
     /// <param name="contacted"></param>
     public void SetContactedHQForce(bool contacted)
     {
-#if UNITY_EDITOR
         if (contacted)
         {
             // 이미 통신에 성공했다면 시간 갱신 방지
@@ -104,7 +103,6 @@ public class DeepSeaBridge : MonoBehaviour
             HasContactedHQ = false;
             HQContactTime = -1f;
         }
-#endif
     }
 
     /// <summary>

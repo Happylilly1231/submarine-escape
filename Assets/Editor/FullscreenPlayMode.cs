@@ -10,6 +10,7 @@ public static class FullscreenPlayMode
     private const string EnabledPrefKey = "FullscreenPlayMode_AutoEnabled";
     private const string AutoToggleMenuPath = "Window/Auto Fullscreen on Play";
     private const string ManualToggleMenuPath = "Window/Toggle Fullscreen Game View %&A";
+    private const string PopupWindowTitle = "FullscreenPopup_Internal";
     private const float ToolbarOffset = 22f;
 
     private static readonly Type GameViewType = typeof(Editor).Assembly.GetType("UnityEditor.GameView");
@@ -24,6 +25,11 @@ public static class FullscreenPlayMode
     static FullscreenPlayMode()
     {
         EditorApplication.playModeStateChanged += OnPlayModeStateChanged;
+        AssemblyReloadEvents.beforeAssemblyReload += CloseFullscreen;
+        EditorApplication.quitting += CloseFullscreen;
+
+        // 혹시라도 비정상 종료 등으로 남은 전용 팝업이 있다면 컴파일 직후 정리
+        EditorApplication.delayCall += CloseOrphanPopups;
     }
 
     [MenuItem(AutoToggleMenuPath)]
@@ -43,7 +49,7 @@ public static class FullscreenPlayMode
     [MenuItem(ManualToggleMenuPath)]
     public static void ToggleFullscreen()
     {
-        if (_fullscreenPopup != null)
+        if (FindPopupWindow() != null)
             CloseFullscreen();
         else
             OpenFullscreen();
@@ -51,37 +57,40 @@ public static class FullscreenPlayMode
 
     private static void OnPlayModeStateChanged(PlayModeStateChange state)
     {
-        if (!IsAutoEnabled) return;
-
         if (state == PlayModeStateChange.EnteredPlayMode)
         {
-            EditorApplication.delayCall += OpenFullscreen;
+            // 플레이 시작 시 자동 전체화면은 옵션이 켜져 있을 때만 실행
+            if (IsAutoEnabled)
+            {
+                EditorApplication.delayCall += OpenFullscreen;
+            }
         }
         else if (state == PlayModeStateChange.ExitingPlayMode)
         {
+            // 플레이 종료 시에는 자동/수동 여부와 관계없이 열려 있는 전체화면을 무조건 닫음
             EditorApplication.delayCall += CloseFullscreen;
         }
     }
 
     private static void OpenFullscreen()
     {
-        if (_fullscreenPopup != null || GameViewType == null) return;
+        if (FindPopupWindow() != null || GameViewType == null) return;
 
-        // 기존 GameView의 해상도(Aspect/Size) 설정만 복사
         int sizeIndex = -1;
-        UnityEngine.Object[] existingViews = Resources.FindObjectsOfTypeAll(GameViewType);
-        if (existingViews.Length > 0 && existingViews[0] is EditorWindow originalView)
+        EditorWindow originalView = FindOriginalGameView();
+        if (originalView != null)
         {
             sizeIndex = GetSelectedSizeIndex(originalView);
         }
 
         _fullscreenPopup = (EditorWindow)ScriptableObject.CreateInstance(GameViewType);
+        _fullscreenPopup.titleContent = new GUIContent(PopupWindowTitle); // 전용 식별자 부여
+
         if (sizeIndex >= 0)
         {
             SetSelectedSizeIndex(_fullscreenPopup, sizeIndex);
         }
 
-        // 상단 툴바 숨김 처리
         PropertyInfo showToolbarProp = GameViewType.GetProperty("showToolbar", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
         bool toolbarHidden = false;
         if (showToolbarProp != null && showToolbarProp.CanWrite)
@@ -99,15 +108,15 @@ public static class FullscreenPlayMode
 
     private static void CloseFullscreen()
     {
-        if (_fullscreenPopup == null) return;
+        EditorWindow popup = FindPopupWindow();
+        if (popup == null) return;
 
-        // 전체 화면 중 해상도 설정을 바꿨다면 원래 GameView에도 반영
-        int currentSizeIndex = GetSelectedSizeIndex(_fullscreenPopup);
-        _fullscreenPopup.Close();
+        int currentSizeIndex = GetSelectedSizeIndex(popup);
+        popup.Close();
         _fullscreenPopup = null;
 
-        UnityEngine.Object[] existingViews = Resources.FindObjectsOfTypeAll(GameViewType);
-        if (existingViews.Length > 0 && existingViews[0] is EditorWindow originalView)
+        EditorWindow originalView = FindOriginalGameView();
+        if (originalView != null)
         {
             if (currentSizeIndex >= 0)
             {
@@ -116,6 +125,48 @@ public static class FullscreenPlayMode
             originalView.Focus();
             originalView.Repaint();
         }
+    }
+
+    private static void CloseOrphanPopups()
+    {
+        if (GameViewType == null) return;
+        foreach (UnityEngine.Object obj in Resources.FindObjectsOfTypeAll(GameViewType))
+        {
+            if (obj is EditorWindow win && win.titleContent.text == PopupWindowTitle)
+            {
+                win.Close();
+            }
+        }
+        _fullscreenPopup = null;
+    }
+
+    private static EditorWindow FindPopupWindow()
+    {
+        if (_fullscreenPopup != null) return _fullscreenPopup;
+        if (GameViewType == null) return null;
+
+        foreach (UnityEngine.Object obj in Resources.FindObjectsOfTypeAll(GameViewType))
+        {
+            if (obj is EditorWindow win && win.titleContent.text == PopupWindowTitle)
+            {
+                _fullscreenPopup = win;
+                return win;
+            }
+        }
+        return null;
+    }
+
+    private static EditorWindow FindOriginalGameView()
+    {
+        if (GameViewType == null) return null;
+        foreach (UnityEngine.Object obj in Resources.FindObjectsOfTypeAll(GameViewType))
+        {
+            if (obj is EditorWindow win && win.titleContent.text != PopupWindowTitle)
+            {
+                return win;
+            }
+        }
+        return null;
     }
 
     private static int GetSelectedSizeIndex(EditorWindow view)

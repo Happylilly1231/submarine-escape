@@ -17,6 +17,9 @@ public class AbilityIntroSequence : MonoBehaviour
     [SerializeField] private AudioClip growlSound;
     [SerializeField] private AudioClip tinnitusSound;
 
+    [Header("연출")]
+    [SerializeField] private Transform monsterHandsTransform; // 괴물 양손 트랜스폼
+
     /// <summary>
     /// 능력 사용 게임 인트로 연출 재생
     /// </summary>
@@ -83,16 +86,31 @@ public class AbilityIntroSequence : MonoBehaviour
         seq.Join(blackImage.DOFade(0f, 2f).SetEase(Ease.OutQuad));
         seq.Join(vignetteImage.rectTransform.DOScale(new Vector3(6f, 6f, 1f), 3f).SetEase(Ease.OutCubic));
 
-        // 가시가 움직이고 있고, 괴물 자기 손 바라보는 애니메이션 실행 (X)
-        // 아래 내려다봤다가 다시 정면 보기
+        // 아래 내려다보면서 자기 손 보기
         seq.AppendCallback(() =>
         {
             PlayerManager.Instance.SetCameraControllerEnable(true);
             PlayerManager.Instance.playerCameraController.RotateToYAngle(PlayerManager.Instance.playerMoveBase.transform.eulerAngles.y, 2f, 50f, Ease.InOutSine);
+
+            // 괴물 손 활성화
+            monsterHandsTransform.gameObject.SetActive(true);
         });
-        seq.AppendInterval(2f);
+        seq.AppendInterval(1.5f);
+        seq.Append(monsterHandsTransform.DOLocalMoveZ(0.75f, 3f)).SetEase(Ease.InSine); // 손 시야 밖에서 서서히 가운데로 나옴
+        seq.AppendInterval(1.5f);
+
+        // // --- 여기서부터 충격으로 양손이 느리고 부들부들 떨림 ---
+        // seq.AppendInterval(1.5f);
+        // // 1. 좌우(X)로 아주 느리고 작게 부들거림 (1회 왕복 0.4초 × 6번 = 2.4초)
+        // seq.Append(monsterHandsTransform.DOLocalMoveX(0.012f, 0.15f).SetRelative(true).SetEase(Ease.InOutSine).SetLoops(10, LoopType.Yoyo));
+        // // 2. 동시에 상하(Y)로는 호흡하듯 더 느리게 들썩임 (박자가 어긋나야 살아있는 느낌)
+        // seq.Join(monsterHandsTransform.DOLocalMoveY(0.008f, 0.25f).SetRelative(true).SetEase(Ease.InOutSine).SetLoops(8, LoopType.Yoyo));
+        // seq.AppendInterval(0.3f);
+
+        // 손 원래 상태로 돌아가고 다시 정면 보도록 고개 올리기
         seq.AppendCallback(() =>
         {
+            PlayerManager.Instance.SetCameraControllerEnable(true);
             PlayerManager.Instance.playerCameraController.RotateToYAngle(PlayerManager.Instance.playerMoveBase.transform.eulerAngles.y, 1.5f, 0f, Ease.InOutQuad);
         });
         seq.AppendInterval(1.5f);
@@ -105,6 +123,8 @@ public class AbilityIntroSequence : MonoBehaviour
             vignetteImage.rectTransform.localScale = Vector3.one;
             vignetteImage.gameObject.SetActive(false);
             blackImage.gameObject.SetActive(false);
+            monsterHandsTransform.gameObject.SetActive(false);
+            audioSource.Stop();
 
             FocusManager.Instance.PopFocusState();
 

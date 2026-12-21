@@ -77,13 +77,13 @@ namespace DeepSeaMonsterStates
             if (owner.underwaterInput != null)
                 owner.underwaterInput.upwardDashEvent -= OnUpwardDash; // 입력 이벤트 구독 해제
 
+            owner.IsGrabbing = false;
+
             // 최종 패턴 예약 중 -> 현재 상태가 끝났으므로 최종 패턴 실행
             if (owner.IsFinalPatternPending)
             {
                 owner.StartFinalPattern();
             }
-
-            owner.IsGrabbing = false;
         }
 
         public void OnPlayerQTESuccess()
