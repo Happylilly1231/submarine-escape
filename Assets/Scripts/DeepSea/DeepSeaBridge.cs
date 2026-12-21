@@ -77,6 +77,25 @@ public class DeepSeaBridge : MonoBehaviour
     }
 
     /// <summary>
+    /// 현재 게임 시간에 따른 헬기 상태 반환
+    /// </summary>
+    public EHelicopterState GetHelicopterState()
+    {
+        if (!HasContactedHQ)
+            return EHelicopterState.NotRequested;
+
+        float currentTime = GameTime.Instance.TimeSinceStart;
+
+        if (currentTime < HelicopterArrivalTime)
+            return EHelicopterState.EnRoute;
+
+        if (currentTime < HelicopterDepartureTime)
+            return EHelicopterState.Waiting;
+
+        return EHelicopterState.Departed;
+    }
+
+    /// <summary>
     /// 세이브 데이터의 본부 통신 상태 및 시간 복원
     /// </summary>
     /// <param name="contacted">본부 통신 성공 여부</param>
