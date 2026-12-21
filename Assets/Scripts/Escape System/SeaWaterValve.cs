@@ -233,11 +233,6 @@ public class SeaWaterValve : InteractableBase
                 }
             }
 
-            SavePointManager.Instance.UpdateSavePoint(ESavePointType.SubmarineEscape, GameTime.Instance.TimeSinceStart);
-
-            // 잠수함 탈출 업적 달성
-            AchievementManager.UnlockAchievement(GameAchievementID.SUBMARINE_ESCAPE);
-
             PlayerItemStates playerItemStates = new PlayerItemStates
             {
                 IsDivingsuitEquipped = isDivingSuitEquipped,
@@ -252,6 +247,11 @@ public class SeaWaterValve : InteractableBase
                 DeepSeaBridge.Instance.ClearPlayerItemStates();
             else // 일반 플레이일 때는 아이템 데이터 전달
                 DeepSeaBridge.Instance.SetPlayerItemStates(playerItemStates);
+
+            SavePointManager.Instance.UpdateSavePoint(ESavePointType.SubmarineEscape, GameTime.Instance.TimeSinceStart);
+
+            // 잠수함 탈출 업적 달성
+            AchievementManager.UnlockAchievement(GameAchievementID.SUBMARINE_ESCAPE);
 
             _audioSource.Stop();
             SceneManager.LoadScene("DeepSeaScene");

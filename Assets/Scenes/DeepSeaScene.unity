@@ -22130,6 +22130,54 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 432656214}
   m_CullTransparentMesh: 1
+--- !u!1 &436587621
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 436587623}
+  - component: {fileID: 436587622}
+  m_Layer: 0
+  m_Name: DeepSeaSaveHandler
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &436587622
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 436587621}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b75fcf49c0e05ec4f9ed1701614f89ce, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  areaController: {fileID: 531133870}
+  monsterController: {fileID: 751640211}
+  helicopterController: {fileID: 279028644}
+  deepSeaEscapeSpawnPoint: {fileID: 1150951791}
+--- !u!4 &436587623
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 436587621}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -15.975112, y: 7.209895, z: -1.0773673}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &437495599
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -30531,6 +30579,7 @@ MonoBehaviour:
   audioSource: {fileID: 531133871}
   waveAudioSource: {fileID: 531133874}
   waveAudiolowPassFilter: {fileID: 531133873}
+  monsterController: {fileID: 0}
   mapCenter: {x: 0, y: 0, z: 0}
   maxRadius: 250
   shallowSeaY: 500
@@ -67310,6 +67359,37 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
+--- !u!1 &1150951790
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1150951791}
+  m_Layer: 0
+  m_Name: DeepSeaEscapeSpawnPos
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1150951791
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1150951790}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -3.3, y: 648.79, z: -110}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1153522761
 GameObject:
   m_ObjectHideFlags: 0
@@ -78606,6 +78686,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b7a9f9d0a2ab83e4a944f4f0f6666434, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  showSaveDataLog: 1
 --- !u!114 &1365155324
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -118009,6 +118090,9 @@ SceneRoots:
   - {fileID: 848974077}
   - {fileID: 668261336}
   - {fileID: 1771252699}
+  - {fileID: 436587623}
+  - {fileID: 1764584268}
+  - {fileID: 279028645}
   - {fileID: 1233223328}
   - {fileID: 1591879274}
   - {fileID: 66350624}
@@ -118019,9 +118103,7 @@ SceneRoots:
   - {fileID: 456247896}
   - {fileID: 2146845563}
   - {fileID: 938773485}
-  - {fileID: 1764584268}
   - {fileID: 530665880}
-  - {fileID: 279028645}
   - {fileID: 923828396}
   - {fileID: 1115414808}
   - {fileID: 677951256}
@@ -118033,3 +118115,4 @@ SceneRoots:
   - {fileID: 2094689035}
   - {fileID: 111303295}
   - {fileID: 1764747718}
+  - {fileID: 1150951791}

@@ -20,10 +20,6 @@ public class DeepSeaBridge : MonoBehaviour
     public bool HasContactedHQ { get; private set; } = false;
 
     public float HQContactTime { get; private set; } = -1f; // SOS 통신 성공 시간
-    private const float HelicopterArrivalDelay = 10f * 60f; // 헬기 도착까지 걸리는 시간
-    private const float HelicopterStayDuration = 30f * 60f; // 헬기가 머무르는 시간
-    public float HelicopterArrivalTime => HQContactTime + HelicopterArrivalDelay; // 헬기 도착 예정 시간
-    public float HelicopterDepartureTime => HelicopterArrivalTime + HelicopterStayDuration; // 헬기 출발 예정 시간
 
     private void Awake()
     {
@@ -70,8 +66,8 @@ public class DeepSeaBridge : MonoBehaviour
             HQContactTime = GameTime.Instance.TimeSinceStart;
 
             Debug.Log($"SOS 통신 성공: {HQContactTime}초");
-            Debug.Log($"헬기 도착 예정: {HelicopterArrivalTime}초");
-            Debug.Log($"헬기 출발 예정: {HelicopterDepartureTime}초");
+            Debug.Log($"헬기 도착 예정: {HQContactTime + 600f}초");
+            Debug.Log($"헬기 출발 예정: {HQContactTime + 1800f}초");
         }
         else
         {
@@ -86,6 +82,7 @@ public class DeepSeaBridge : MonoBehaviour
     /// <param name="contacted"></param>
     public void SetContactedHQForce(bool contacted)
     {
+#if UNITY_EDITOR
         if (contacted)
         {
             // 이미 통신에 성공했다면 시간 갱신 방지
@@ -95,14 +92,15 @@ public class DeepSeaBridge : MonoBehaviour
             HQContactTime = -600f;
 
             Debug.Log($"SOS 통신 성공: {HQContactTime}초");
-            Debug.Log($"헬기 도착 예정: {HelicopterArrivalTime}초");
-            Debug.Log($"헬기 출발 예정: {HelicopterDepartureTime}초");
+            Debug.Log($"헬기 도착 예정: {HQContactTime + 600f}초");
+            Debug.Log($"헬기 출발 예정: {HQContactTime + 1800f}초");
         }
         else
         {
             HasContactedHQ = false;
             HQContactTime = -1f;
         }
+#endif
     }
 
     /// <summary>
@@ -115,10 +113,10 @@ public class DeepSeaBridge : MonoBehaviour
 
         float currentTime = GameTime.Instance.TimeSinceStart;
 
-        if (currentTime < HelicopterArrivalTime)
+        if (currentTime < HQContactTime + 600f)
             return EHelicopterState.EnRoute;
 
-        if (currentTime < HelicopterDepartureTime)
+        if (currentTime < HQContactTime + 1800f)
             return EHelicopterState.Waiting;
 
         return EHelicopterState.Departed;

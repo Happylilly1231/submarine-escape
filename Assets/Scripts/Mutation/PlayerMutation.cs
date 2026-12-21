@@ -289,8 +289,6 @@ public class PlayerMutation : MonoBehaviour
     /// <param name="isSuccess">성공(치료) 여부</param>
     public void InjectSerum(bool isSuccess)
     {
-        SavePointManager.Instance.UpdateSavePoint(ESavePointType.CureInjected, GameTime.Instance.TimeSinceStart);
-
         // 치료제 투여 업적 달성
         AchievementManager.UnlockAchievement(GameAchievementID.CURE_INJECTED);
 
@@ -302,6 +300,8 @@ public class PlayerMutation : MonoBehaviour
         {
             Debug.Log("<color=green>치료제 투여 성공: 괴물화 진행이 억제<color>");
             Cure(); // 괴물화 치료
+
+            SavePointManager.Instance.UpdateSavePoint(ESavePointType.CureInjected, GameTime.Instance.TimeSinceStart);
         }
 
         // [핵심] FXManager에게 '사운드 + 화면 효과' 통합 연출 요청
@@ -356,6 +356,35 @@ public class PlayerMutation : MonoBehaviour
         // 사운드 및 비네트 즉시 종료
         mutationAudioSource.Stop();
         vignetteImg.gameObject.SetActive(false);
+    }
+
+    /// <summary>
+    /// 저장된 괴물화 상태 복원
+    /// <para> - 괴물화 단계 및 치료 여부 복원 </para>
+    /// <para> - 연출 없이 단계에 맞는 가시 활성화 </para>
+    /// </summary>
+    public void RestoreMutationState(int mutationStage, bool isCured)
+    {
+        CurrentStage = Mathf.Clamp(mutationStage, 1, _maxStage);
+        IsCured = isCured;
+
+        // 현재 단계에 따른 활성화할 가시 개수
+        int activeSpikeCount = IsCured ? 0 : Mathf.Clamp(CurrentStage - 1, 0, spikes.Length);
+
+        // 괴물화 단계에 맞게 가시 활성화
+        for (int i = 0; i < spikes.Length; i++)
+        {
+            spikes[i].SetActive(i < activeSpikeCount);
+        }
+
+        // 치료된 상태라면 괴물화 타이머 취소
+        if (IsCured)
+        {
+            GameTime.Instance.CancelEvent(_mutationTimerReservation);
+            StopMutationEffects();
+        }
+
+        Debug.Log($"[PlayerMutation] 괴물화 상태 복원 완료 " + $"(단계: {CurrentStage}, 치료 여부: {IsCured})");
     }
 }
 

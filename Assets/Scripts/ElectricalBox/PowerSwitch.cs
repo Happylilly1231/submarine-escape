@@ -18,7 +18,8 @@ public class PowerSwitch : InteractableBase
     [SerializeField] private DieselEngine[] dieselEngines;
     private EmergencyGenerator _emergencyGenerator;
 
-    private bool _isPowerOn = false;
+    public bool IsPowerRestored { get; private set; }
+    public bool IsPowerOn { get; private set; }
     private bool _isFirst = false;
 
     private EngineController _engineController;
@@ -30,7 +31,7 @@ public class PowerSwitch : InteractableBase
         _powerController = FindAnyObjectByType<PowerController>();
         _emergencyGenerator = FindAnyObjectByType<EmergencyGenerator>();
 
-        debugPowerToggle = _isPowerOn;
+        debugPowerToggle = IsPowerOn;
     }
 
     private void Update()
@@ -43,7 +44,7 @@ public class PowerSwitch : InteractableBase
     /// </summary>
     private void OnValidate()
     {
-        if (Application.isPlaying && debugPowerToggle != _isPowerOn)
+        if (Application.isPlaying && debugPowerToggle != IsPowerOn)
         {
             TogglePower(debugPowerToggle);
         }
@@ -58,7 +59,7 @@ public class PowerSwitch : InteractableBase
     /// </summary>
     public override string GetInteractText()
     {
-        if (_isPowerOn) return LocalizationHelper.GetLocalizedText("Interact/TurnOffPower", "E");
+        if (IsPowerOn) return LocalizationHelper.GetLocalizedText("Interact/TurnOffPower", "E");
         else if (IsAllConditionsMet() || _emergencyGenerator.IsActivated) return LocalizationHelper.GetLocalizedText("Interact/RestorePower", "E");
         else if (_engineController != null && _engineController.currentRepairCount == -1) return LocalizationHelper.GetLocalizedText("Interact/PermanentFailure"); // 점프스케어로 인한 고장 시 영구적으로 전력 고장
         else if (_engineController != null && _engineController.currentRepairCount >= 3) return LocalizationHelper.GetLocalizedText("Interact/SwitchboardWireConnectionRequired");
@@ -71,7 +72,7 @@ public class PowerSwitch : InteractableBase
     /// </summary>
     public override void Interact()
     {
-        if (_isPowerOn) TogglePower(false); // 전력 끄기
+        if (IsPowerOn) TogglePower(false); // 전력 끄기
         else if (IsAllConditionsMet() || _emergencyGenerator.IsActivated) TogglePower(true); // 전력 키기
     }
 
@@ -86,13 +87,7 @@ public class PowerSwitch : InteractableBase
     /// </summary>
     public void TogglePower(bool turnOn)
     {
-        if (!_isFirst)
-        {
-            ObjectiveManager.Instance.CompleteObjective("RestorePower");
-            SavePointManager.Instance.UpdateSavePoint(ESavePointType.PowerRestoration, GameTime.Instance.TimeSinceStart);
-            _isFirst = true;
-        }
-        _isPowerOn = turnOn;
+        IsPowerOn = turnOn;
 
         // 기존 회전값 저장 (올라간 상태 0,0,0 / 내려간 상태 180,0,0)
         Vector3 targetRotation = turnOn ? new Vector3(180, 0, 0) : new Vector3(0, 0, 0);
@@ -109,6 +104,14 @@ public class PowerSwitch : InteractableBase
                         {
                             LightingManager.instance.LightToggle(turnOn);
                             Debug.Log($"Power {(turnOn ? "Restored" : "Off")}: Lights {(turnOn ? "On" : "Off")}!");
+                        }
+
+                        if (!_isFirst)
+                        {
+                            IsPowerRestored = true;
+                            ObjectiveManager.Instance.CompleteObjective("RestorePower");
+                            SavePointManager.Instance.UpdateSavePoint(ESavePointType.PowerRestoration, GameTime.Instance.TimeSinceStart);
+                            _isFirst = true;
                         }
                     });
     }
@@ -161,5 +164,46 @@ public class PowerSwitch : InteractableBase
 
         UpdateIndicatorLight();
         TogglePower(true);
+    }
+
+    public void RestorePowerState(bool isPowerRestored, bool isPowerOn)
+    {
+        // 전력 복구 퍼즐 해결 상태 복원
+        IsPowerRestored = isPowerRestored;
+        _isFirst = isPowerRestored;
+
+        // 실제 전원 상태 복원
+        IsPowerOn = isPowerRestored && isPowerOn;
+
+        // 전력 복구가 완료된 상태라면 엔진 및 배전반 복원
+        if (IsPowerRestored)
+        {
+            foreach (var engine in dieselEngines)
+            {
+                engine.ForceComplete();
+            }
+
+            _powerController.IsComplete = true;
+            _engineController.currentRepairCount = 3;
+        }
+
+        // 기존 스위치 DOTween 연출 제거
+        switchHandle.DOKill(false);
+
+        // 스위치 회전 즉시 적용
+        switchHandle.localRotation = Quaternion.Euler(
+            IsPowerOn ? new Vector3(180, 0, 0) : Vector3.zero
+        );
+
+        // 조명 상태 즉시 적용
+        if (LightingManager.instance != null)
+        {
+            LightingManager.instance.LightToggle(IsPowerOn);
+        }
+
+        // 표시등 갱신
+        UpdateIndicatorLight();
+
+        Debug.Log($"[PowerSwitch] 전력 상태 복원 완료: {IsPowerOn}");
     }
 }

@@ -88,6 +88,18 @@ public class ItemEquipController : MonoBehaviour
     }
 
     /// <summary>
+    /// 해당 오브젝트가 장착 아이템인지 확인
+    /// <para> - 장착 해제 후 제거 대기 중인 아이템도 포함 </para>
+    /// </summary>
+    public bool IsEquippedItem(Transform itemTransform)
+    {
+        if (itemTransform == null || itemViewRoot == null)
+            return false;
+
+        return itemTransform.IsChildOf(itemViewRoot);
+    }
+
+    /// <summary>
     /// 잠수복 착용 및 해제
     /// </summary>
     public void ToggleDivingSuit()

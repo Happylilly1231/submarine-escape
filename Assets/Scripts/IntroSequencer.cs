@@ -13,18 +13,28 @@ public class IntroSequencer : MonoBehaviour
 
     private Animator _animator; // 레이어 0: 아무것도 없음 / 1: 인트로 / 2: 플레이어
 
+    /// <summary>
+    /// 세이브 포인트를 통한 게임 시작 여부
+    /// </summary>
+    private bool IsSavePointLoading =>
+        SavePointManager.Instance != null &&
+        SavePointManager.Instance.HasPendingLoad;
+
     void Awake()
     {
         if (!enabled) return;
 
         _animator = GetComponent<Animator>();
-        _animator.SetLayerWeight(1, 1f); // 인트로 레이어 켜기
 
-        if (GameManager.instance.IsAbilityActive)
-            return;
+        // 세이브 로드 또는 능력 플레이 시 일반 인트로 비활성화
+        bool skipIntro = IsSavePointLoading || GameManager.instance.IsAbilityActive;
+        _animator.SetLayerWeight(1, skipIntro ? 0f : 1f);
 
+        // 카메라 컨트롤러에 인트로 시퀀스 재생 중임을 알림
         if (playerCameraController != null)
-            playerCameraController.IsIntroPlaying = true; // 카메라 컨트롤러에 인트로 시퀀스 재생 중임을 알림
+        {
+            playerCameraController.IsIntroPlaying = !skipIntro;
+        }
     }
 
     void Start()
@@ -42,7 +52,7 @@ public class IntroSequencer : MonoBehaviour
         }
 
         // 세이브 로드 상태라면
-        if (SavePointManager.Instance != null && SavePointManager.Instance.IsLoadGameMode)
+        if (IsSavePointLoading)
         {
             Debug.Log("세이브 로드 상태");
             SkipIntroSequenceRoutine();
@@ -55,6 +65,10 @@ public class IntroSequencer : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// 일반 플레이 인트로 연출
+    /// </summary>
+    /// <returns></returns>
     IEnumerator PlayIntroSequence()
     {
         SubmarineInGameManager.instance.SetActiveInGameUI(false); // 인게임 UI 비활성화
@@ -84,49 +98,15 @@ public class IntroSequencer : MonoBehaviour
 
     /// <summary>
     /// 세이브 로드 시 연출을 스킵하고 인게임 상태로 즉시 전환
+    /// <para> - 플레이어 위치 및 스탯은 SaveHandler에서 복원 </para>
+    /// <para> - 인트로 애니메이션 및 카메라 상태만 초기화 </para>
     /// </summary>
     private void SkipIntroSequenceRoutine()
     {
         Debug.Log("[인트로 스킵] 세이브 기점 로드로 인해 인트로 연출 건너뛰기 프로세스 시작.");
 
-        // 위치 이동을 방해하는 컴포넌트들을 잠시 봉인
-        CharacterController cc = GetComponent<CharacterController>();
-        if (cc != null) cc.enabled = false;
-
-        // 애니메이터가 강제로 위치를 비트는 것을 방지 (루트 모션 일시 해제)
-        bool originalRootMotion = _animator.applyRootMotion;
-        _animator.applyRootMotion = false;
-
-        // 안전해진 타이밍에 세이브 좌표 주입
-        if (SavePointManager.Instance != null)
-        {
-            var saveData = SavePointManager.Instance.GetCurrentSavePointData();
-            if (saveData != null)
-            {
-                Vector3 targetPos = saveData.playerPosition.ToVector3();
-
-                // 좌표 대입 및 리지드바디 관성 초기화
-                transform.position = targetPos;
-                Rigidbody rb = GetComponent<Rigidbody>();
-                if (rb != null)
-                {
-                    rb.velocity = Vector3.zero;
-                    rb.angularVelocity = Vector3.zero;
-                }
-
-                // 유니티 물리 트랜스폼 강제 동기화
-                Physics.SyncTransforms();
-                Debug.Log($"[인트로 스킵] 플레이어 위치를 세이브 포인트로 강제 이동 완료: {targetPos}");
-            }
-        }
-
-        // 인게임 UI 및 카메라 상태 정상화
+        // 인트로 애니메이션 및 카메라 상태 정상화
         FinalizeIntroState();
-
-        if (cc != null) cc.enabled = true;
-        _animator.applyRootMotion = originalRootMotion;
-
-        Debug.Log("[인트로 스킵] 모든 컴포넌트 복구 완료. 정상 게임 플레이 가능 상태입니다.");
     }
 
     /// <summary>

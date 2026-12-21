@@ -25,12 +25,33 @@ public class Door : MonoBehaviour, IInteractable, IAbilityInteractable
     public bool isAdditionalLocked = false; // 추가적으로 잠금됨
     public bool isRepairNeed = false; // 수리 필요 여부
 
+    [SerializeField] private string uniqueID;
+    public string UniqueID => uniqueID;
+    public bool IsDestroyed => !gameObject.activeSelf;
+
     public static event Action OnDoorOpenStateChanged; // 문이 열리고 닫힐 때 이벤트
     public static event Action<Door> OnDoorClosed; // 문이 닫힐 때 이벤트(문을 인자로 넘겨줌)
 
     private OcclusionPortal _occlusionPortal;
 
     private Tween _doorTween; // 현재 실행 중인 트윈을 저장할 변수
+
+#if UNITY_EDITOR
+
+    [ContextMenu("Generate Unique ID")]
+    private void GenerateUniqueID()
+    {
+        UnityEditor.Undo.RecordObject(this, "Generate Door ID");
+
+        uniqueID = Guid.NewGuid().ToString();
+
+        UnityEditor.PrefabUtility
+            .RecordPrefabInstancePropertyModifications(this);
+
+        UnityEditor.EditorUtility.SetDirty(this);
+    }
+
+#endif
 
     private void Awake()
     {
@@ -252,4 +273,72 @@ public class Door : MonoBehaviour, IInteractable, IAbilityInteractable
         if (!isOpened)
             OnDoorClosed?.Invoke(this);
     }
+
+    #region Save & Load
+    /// <summary>
+    /// 현재 문 상태를 저장 데이터로 반환
+    /// </summary>
+    public DoorSaveData GetSaveData()
+    {
+        return new DoorSaveData
+        {
+            uniqueID = uniqueID,
+
+            isDestroyed = IsDestroyed,
+            isOpened = isOpened,
+            isLocked = isLocked,
+            isAdditionalLocked = isAdditionalLocked,
+            isRepairNeed = isRepairNeed,
+
+            localRotation = new SerializableVector3(
+                transform.parent.localEulerAngles
+            )
+        };
+    }
+
+    /// <summary>
+    /// 저장된 문 상태 즉시 복원
+    /// <para> - 애니메이션 및 상호작용 이벤트 실행 X </para>
+    /// </summary>
+    public void RestoreSaveData(DoorSaveData data)
+    {
+        if (data == null)
+            return;
+
+        if (_doorAxis == null)
+            _doorAxis = transform.parent;
+
+        if (_occlusionPortal == null)
+            _occlusionPortal = GetComponent<OcclusionPortal>();
+
+        // 기존 문 애니메이션 종료
+        if (_doorTween != null)
+        {
+            _doorTween.Kill(false);
+            _doorTween = null;
+        }
+
+        _isMoving = false;
+
+        // 문 상태 복원
+        isOpened = data.isOpened;
+        isLocked = data.isLocked;
+        isAdditionalLocked = data.isAdditionalLocked;
+        isRepairNeed = data.isRepairNeed;
+
+        // 문 회전값 복원
+        _doorAxis.localEulerAngles =
+            data.localRotation.ToVector3();
+
+        // 오클루전 상태 복원
+        if (_occlusionPortal != null)
+        {
+            _occlusionPortal.open =
+                data.isDestroyed || data.isOpened;
+        }
+
+        // 문 오브젝트의 파괴 여부 복원
+        gameObject.SetActive(!data.isDestroyed);
+    }
+    #endregion
 }

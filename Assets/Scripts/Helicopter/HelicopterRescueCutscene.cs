@@ -54,7 +54,7 @@ public class HelicopterRescueCutscene : MonoBehaviour
 
         IsCutScene = true;
 
-        helicopterController.StartRescue();
+        helicopterController.LockedHelicopterState();
 
         DeepSeaInventoryManager.Instance.UnselectSlot(); // 슬롯 장착 해제
 
@@ -646,7 +646,7 @@ public class HelicopterRescueCutscene : MonoBehaviour
         }
 
         // 전달받은 엔딩 타입으로 게임 종료
-        GameManager.instance.GameOver(endingType);
+        GameManager.instance.GameClear(endingType);
     }
     #endregion
 
@@ -768,7 +768,7 @@ public class HelicopterRescueCutscene : MonoBehaviour
         // 구조 요원을 처리하고 헬기 추락 업적 달성
         AchievementManager.UnlockAchievement(GameAchievementID.VANISHED_WITHOUT_TRACE);
 
-        GameManager.instance.GameOver(EEndingType.KillAndVanish);
+        GameManager.instance.GameClear(EEndingType.KillAndVanish);
     }
 
     /// <summary>

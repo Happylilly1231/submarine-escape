@@ -39,6 +39,9 @@ public class KeyPadController : PuzzleController
     private int _removedScrewCount = 0;
     public bool IsActionProcessing { get; private set; } = false; // 애니메이션 중 입력 방지
 
+    // 선원실 키패드 퍼즐 해결 여부
+    public bool IsUnlocked => currentState == EPuzzleState.Success;
+
     #region 퍼즐 시작/종료
     public override void ActivatePuzzle()
     {
@@ -304,7 +307,6 @@ public class KeyPadController : PuzzleController
             ObjectiveManager.Instance.CompleteObjective("EscapeCrewRoom");
             // if (SteamManager.Instance != null)
             //     SteamManager.Instance.UnlockAchievement(SteamAchievementID.ACH_ESCAPE_CREW_ROOM); // 스팀 도전 과제 달성 코드 (테스트용)
-            SavePointManager.Instance.UpdateSavePoint(ESavePointType.CrewKeyPad, GameTime.Instance.TimeSinceStart);
         }
 
         // 선원실 탈출 업적 달성
@@ -344,6 +346,8 @@ public class KeyPadController : PuzzleController
             door.OpenDoor(0f, false); // 회전 없이 문 열기
             IsActionProcessing = false;
             ExitPuzzle();
+
+            SavePointManager.Instance.UpdateSavePoint(ESavePointType.CrewKeyPad, GameTime.Instance.TimeSinceStart);
         });
     }
 
@@ -358,33 +362,75 @@ public class KeyPadController : PuzzleController
 
     #endregion
 
+    #region 저장 및 복원
+    /// <summary>
+    /// 선원실 키패드 퍼즐 해결 상태 즉시 복원
+    /// </summary>
     public void ForceOpen()
     {
+        // 퍼즐 성공 상태 복원
         currentState = EPuzzleState.Success;
+        IsActionProcessing = false;
 
+        _removedScrewCount = screws.Length;
+        _selectedScrew = null;
+        _selectedBatterySlot = null;
+
+        // 외부 패널 제거
+        outerPanel.IsCompleted = true;
         outerPanel.gameObject.SetActive(false);
+
+        // 내부 패널 완료 처리
         interPanel.IsCompleted = true;
 
-        Door door = doorPivot.GetChild(0).GetComponent<Door>();
-        door.isLocked = false; // 문 잠금 해제
-        door.OpenDoor(0f, false); // 회전 없이 문 열기
-        doorPivot.localRotation = Quaternion.Euler(0, 70f, 0);
+        // 퍼즐 연출용 조명 비활성화
+        flashlight.SetActive(false);
+        successFlashlight.SetActive(false);
 
+        // 문 상태 즉시 복원
+        Door door = doorPivot.GetChild(0).GetComponent<Door>();
+
+        DoorSaveData doorData = door.GetSaveData();
+
+        doorData.isLocked = false;
+        doorData.isOpened = true;
+        doorData.localRotation = new SerializableVector3(new Vector3(0f, 70f, 0f));
+
+        door.RestoreSaveData(doorData);
+
+        // 배터리 슬롯 상태 복원
         for (int i = 0; i < batterySlots.Length; i++)
         {
-            if (batterySlots[i] == null) continue;
+            KeyPadBatterySlot slot = batterySlots[i];
 
-            batterySlots[i].GreenLED();
+            if (slot == null)
+                continue;
 
-            Transform slotTransform = batterySlots[i].transform;
+            // 초록색 LED 활성화
+            slot.GreenLED();
 
-            // 첫 번째 자식 비활성화 (Index 0)
+            Transform slotTransform = slot.transform;
+
+            // 기존 배터리 오브젝트 비활성화
             if (slotTransform.childCount > 0)
+            {
                 slotTransform.GetChild(0).gameObject.SetActive(false);
+            }
 
-            // 두 번째 자식 활성화 (Index 1)
+            // 정상 배터리 오브젝트 활성화
             if (slotTransform.childCount > 2)
+            {
                 slotTransform.GetChild(2).gameObject.SetActive(true);
+            }
+
+            // 배터리 슬롯 상호작용 비활성화
+            BoxCollider col = slot.GetComponent<BoxCollider>();
+
+            if (col != null)
+                col.enabled = false;
         }
+
+        Debug.Log("[KeyPadController] 선원실 탈출 상태 복원 완료");
     }
+    #endregion
 }

@@ -288,7 +288,7 @@ public class HQBaseCutsceneController : MonoBehaviour
         AchievementManager.UnlockAchievement(GameAchievementID.GAS_BOMB_DETONATED);
 
         // 복수 엔딩 - 가스 폭탄을 터트리고 떠남
-        GameManager.instance.GameOver(EEndingType.GasBombDetonation);
+        GameManager.instance.GameClear(EEndingType.GasBombDetonation);
 
         yield break;
     }
