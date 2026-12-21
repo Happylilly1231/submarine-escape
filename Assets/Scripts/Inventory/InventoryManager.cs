@@ -653,4 +653,72 @@ public class InventoryManager : MonoBehaviour
         }
         return false;
     }
+
+    #region Save & Load
+    /// <summary>
+    /// 인벤토리 전체 초기화
+    /// </summary>
+    public void ClearInventory()
+    {
+        // 현재 장착 중인 아이템 해제
+        if (_itemEquipController != null &&
+            _itemEquipController.HasItem)
+        {
+            _itemEquipController.UnequipItem();
+        }
+
+        // 모든 슬롯 초기화
+        foreach (InventorySlot slot in inventorySlots)
+        {
+            if (slot != null)
+                slot.ClearSlot();
+        }
+
+        // 슬롯 선택 및 교체 상태 초기화
+        _isSwapMode = false;
+        SelectSlot(-1);
+    }
+
+    /// <summary>
+    /// 저장된 아이템을 지정된 슬롯에 복원
+    /// </summary>
+    public void RestoreInventorySlot(
+        int slotIndex,
+        Item item,
+        int count,
+        int itemInstanceNum,
+        string uniqueID)
+    {
+        if (slotIndex < 0 || slotIndex >= inventorySlots.Length)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(slotIndex)
+            );
+        }
+
+        if (item == null)
+        {
+            throw new ArgumentNullException(nameof(item));
+        }
+
+        if (count <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(count));
+        }
+
+        InventorySlot slot = inventorySlots[slotIndex];
+
+        if (slot == null)
+        {
+            throw new InvalidOperationException($"인벤토리 슬롯이 존재하지 않습니다: {slotIndex}");
+        }
+
+        slot.SetSlot(
+            item,
+            count,
+            itemInstanceNum,
+            uniqueID
+        );
+    }
+    #endregion
 }

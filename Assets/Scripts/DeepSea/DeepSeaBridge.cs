@@ -20,10 +20,6 @@ public class DeepSeaBridge : MonoBehaviour
     public bool HasContactedHQ { get; private set; } = false;
 
     public float HQContactTime { get; private set; } = -1f; // SOS 통신 성공 시간
-    private const float HelicopterArrivalDelay = 10f * 60f; // 헬기 도착까지 걸리는 시간
-    private const float HelicopterStayDuration = 30f * 60f; // 헬기가 머무르는 시간
-    public float HelicopterArrivalTime => HQContactTime + HelicopterArrivalDelay; // 헬기 도착 예정 시간
-    public float HelicopterDepartureTime => HelicopterArrivalTime + HelicopterStayDuration; // 헬기 출발 예정 시간
 
     private void Awake()
     {
@@ -70,41 +66,14 @@ public class DeepSeaBridge : MonoBehaviour
             HQContactTime = GameTime.Instance.TimeSinceStart;
 
             Debug.Log($"SOS 통신 성공: {HQContactTime}초");
-            Debug.Log($"헬기 도착 예정: {HelicopterArrivalTime}초");
-            Debug.Log($"헬기 출발 예정: {HelicopterDepartureTime}초");
+            Debug.Log($"헬기 도착 예정: {HQContactTime + 600f}초");
+            Debug.Log($"헬기 출발 예정: {HQContactTime + 1800f}초");
         }
         else
         {
             HasContactedHQ = false;
             HQContactTime = -1f;
         }
-    }
-
-    /// <summary>
-    /// 테스트용 함수
-    /// </summary>
-    /// <param name="contacted"></param>
-    public void SetContactedHQForce(bool contacted)
-    {
-#if UNITY_EDITOR
-        if (contacted)
-        {
-            // 이미 통신에 성공했다면 시간 갱신 방지
-            if (HasContactedHQ) return;
-
-            HasContactedHQ = true;
-            HQContactTime = -600f;
-
-            Debug.Log($"SOS 통신 성공: {HQContactTime}초");
-            Debug.Log($"헬기 도착 예정: {HelicopterArrivalTime}초");
-            Debug.Log($"헬기 출발 예정: {HelicopterDepartureTime}초");
-        }
-        else
-        {
-            HasContactedHQ = false;
-            HQContactTime = -1f;
-        }
-#endif
     }
 
     /// <summary>

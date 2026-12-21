@@ -53,6 +53,8 @@ public class SubmarineInGameManager : MonoBehaviour
     public PlayerInteractor playerInteractor { get; private set; }
     public PlayerCameraController playerCameraController { get; private set; }
     public PlayerMove playerMove { get; private set; }
+    public PlayerStat PlayerStat { get; private set; }
+    public PlayerMutation PlayerMutation { get; private set; }
 
     // 내부 괴물
     public Transform innerMonsterTransform;
@@ -82,10 +84,16 @@ public class SubmarineInGameManager : MonoBehaviour
     private AudioSource _audioSource;
 
     // 인벤토리 & 아이템 관련
+    [Header("Inventory & Item")]
     [SerializeField] private InventoryManager inventoryManager;
     public InventoryManager InventoryManager => inventoryManager;
     [SerializeField] private ItemEquipController itemEquipController;
     public ItemEquipController ItemEquipController => itemEquipController;
+
+    [Header("Radar")]
+    [SerializeField] private RadarController radarController;
+
+    public RadarController RadarController => radarController;
 
     // UI
     [SerializeField] private GameObject statUI;
@@ -147,7 +155,10 @@ public class SubmarineInGameManager : MonoBehaviour
     void Start()
     {
         // 문 가져오기(후에 doorManager를 추가해 옮길 수 있음)
-        _doors = FindObjectsOfType<Door>();
+        _doors = FindObjectsByType<Door>(
+            FindObjectsInactive.Include, // 활성화 및 비활성화된 오브젝트 모두 탐색
+            FindObjectsSortMode.None // 활성화된 오브젝트만 탐색
+        );
 
         // 내부 괴물 레이어 가져오기
         monsterLayer = LayerMask.GetMask("Monster");
@@ -157,6 +168,8 @@ public class SubmarineInGameManager : MonoBehaviour
         playerInteractor = player.GetComponent<PlayerInteractor>(); // 플레이어 인터랙터 컴포넌트 가져오기
         playerCameraController = Camera.main.GetComponent<PlayerCameraController>(); // 플레이어 카메라 컨트롤러 컴포넌트 가져오기
         playerMove = player.GetComponent<PlayerMove>(); // 플레이어 이동 컴포넌트 가져오기
+        PlayerStat = player.GetComponent<PlayerStat>(); // 플레이어 스탯 컴포넌트 가져오기
+        PlayerMutation = player.GetComponent<PlayerMutation>(); // 플레이어 괴물화 컴포넌트 가져오기
 
         // InitGame();
     }
@@ -232,6 +245,51 @@ public class SubmarineInGameManager : MonoBehaviour
 
         Debug.LogError($"[AlertManager] {alertArea} 구역 정보를 찾을 수 없습니다!");
         return null;
+    }
+
+    /// <summary>
+    /// 세이브 데이터에 따른 경보 및 내부 괴물 폭주 복원
+    /// <para> - 일반 경보 발생에 따른 부가 효과는 실행하지 않음 </para>
+    /// <para> - 경보 위치 및 파괴 대상 설정 후 폭주 시작 </para>
+    /// </summary>
+    public void RestoreAlertState(bool isAlerting, AlertArea alertArea, int destroyEquipmentIndex)
+    {
+        // 경보가 발생하지 않은 상태
+        if (!isAlerting)
+        {
+            AlertOff();
+            return;
+        }
+
+        if (alertArea == AlertArea.None)
+        {
+            Debug.LogError("[SubmarineInGameManager] 복원할 경보 구역이 없습니다.");
+            return;
+        }
+
+        // 경보 상태 복원
+        _isAlerting = true;
+
+        // 경보 위치 및 파괴 대상 복원
+        ChangeCurrentAlertPos(alertArea, destroyEquipmentIndex);
+
+        // 경보 사운드 재생
+        AudioManager.Instance.PlaySoundSafe(_audioSource, alertSound);
+
+        // 내부 괴물 폭주 시작
+        if (alertArea == AlertArea.MachinerySpace)
+        {
+            OnMachinerySpaceAlertStarted?.Invoke();
+        }
+        else
+        {
+            OnNonMachinerySpaceAlertStarted?.Invoke();
+        }
+
+        Debug.Log(
+            $"[SubmarineInGameManager] 경보 상태 복원 완료 " +
+            $"({alertArea}, 장치 번호: {destroyEquipmentIndex})"
+        );
     }
 
     /// <summary>
@@ -352,5 +410,41 @@ public class SubmarineInGameManager : MonoBehaviour
         {
             PlayerManager.Instance.playerAbility.abilityUI.SetShowAbilityUI(isActive);
         }
+    }
+
+    /// <summary>
+    /// 현재 잠수함 씬에 존재하는 아이템 가져오기
+    /// <para> - 플레이어가 장착한 아이템 제외 </para>
+    /// <para> - 비활성화된 월드 아이템 포함 </para>
+    /// </summary>
+    public ItemPickUp[] GetWorldItems()
+    {
+        ItemPickUp[] allItems = FindObjectsByType<ItemPickUp>(
+            FindObjectsInactive.Include,
+            FindObjectsSortMode.None
+        );
+
+        List<ItemPickUp> worldItems = new List<ItemPickUp>();
+
+        foreach (ItemPickUp item in allItems)
+        {
+            if (item == null || item.Item == null)
+                continue;
+
+            // 현재 씬에 존재하는 아이템만 포함
+            if (item.gameObject.scene != gameObject.scene)
+                continue;
+
+            // 플레이어가 장착한 아이템 제외
+            if (ItemEquipController != null &&
+                ItemEquipController.IsEquippedItem(item.transform))
+            {
+                continue;
+            }
+
+            worldItems.Add(item);
+        }
+
+        return worldItems.ToArray();
     }
 }
