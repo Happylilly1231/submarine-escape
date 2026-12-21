@@ -18,6 +18,9 @@ public class KeyPadBatterySlot : MonoBehaviour
     [SerializeField] private AudioClip sparkSound;
     [SerializeField] private AudioClip ejectExplosionSound;
 
+    [Header("Save System")]
+    [SerializeField] private string installedBatteryID;
+
     private bool _isBurnt = true;
     public bool IsBurnt => _isBurnt;
     private Item _currentBatteryData = null;
@@ -71,6 +74,9 @@ public class KeyPadBatterySlot : MonoBehaviour
         Vector3 startWorldPos = transform.TransformPoint(startLocalPos);
 
         battery = Instantiate(batteryItem.ItemPrefab, startWorldPos, transform.rotation);
+
+        // 생성된 배터리 인스턴스에 고유 ID 부여
+        AssignInstalledBatteryID(battery);
 
         battery.transform.SetParent(this.transform);
         battery.transform.localScale = Vector3.one;
@@ -170,5 +176,19 @@ public class KeyPadBatterySlot : MonoBehaviour
                 _isBurnt = false;
             }
         });
+    }
+
+    /// <summary>
+    /// 설치된 배터리의 고유 ID 설정
+    /// </summary>
+    public void AssignInstalledBatteryID(GameObject batteryObject)
+    {
+        if (batteryObject == null)
+            return;
+
+        if (batteryObject.TryGetComponent(out ItemPickUp itemPickUp))
+        {
+            itemPickUp.uniqueID = installedBatteryID;
+        }
     }
 }

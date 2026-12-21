@@ -21,6 +21,7 @@ public class DeepSeaAreaController : MonoBehaviour
     [SerializeField] private AudioSource audioSource;
     [SerializeField] private AudioSource waveAudioSource;
     [SerializeField] private AudioLowPassFilter waveAudiolowPassFilter;
+    [SerializeField] private DeepSeaMonsterController monsterController;
 
     [Header("=== 1. Boundary Settings (XZ Circle) ===")]
     [SerializeField] private Vector3 mapCenter = Vector3.zero; // 원형 맵의 중심점
@@ -50,6 +51,7 @@ public class DeepSeaAreaController : MonoBehaviour
 
     [Header("=== References ===")]
     [SerializeField] private DeepSeaPlayerMove playerMove;
+    private HelicopterController _helicopterController;
 
     public float SurfaceY => surfaceY;
     public float BottomY => bottomY;
@@ -61,6 +63,9 @@ public class DeepSeaAreaController : MonoBehaviour
 
     public event Action<SeaZone> OnCurrentSeaZoneChanged;
 
+    private bool _isRestoringSurface;
+    private bool _hasSavedDeepSeaEscape;
+
     public static DeepSeaAreaController Instance { get; private set; }
 
     private void Awake()
@@ -68,6 +73,8 @@ public class DeepSeaAreaController : MonoBehaviour
         if (Instance == null)
         {
             Instance = this;
+
+            _helicopterController = FindAnyObjectByType<HelicopterController>();
         }
         else
         {
@@ -92,6 +99,13 @@ public class DeepSeaAreaController : MonoBehaviour
             }
         }
 
+        // 심해 탈출 로드 시 SaveHandler에서 수면 환경 적용
+        if (SavePointManager.Instance != null &&
+            SavePointManager.Instance.IsDeepSeaEscapeLoad)
+        {
+            return;
+        }
+
         // 게임 시작 시 현재 위치 기반으로 즉시 환경 설정 적용
         UpdateZoneState(true);
     }
@@ -110,6 +124,13 @@ public class DeepSeaAreaController : MonoBehaviour
     private void LateUpdate()
     {
         if (playerTransform == null) return;
+
+        // 심해 탈출 로드 시 SaveHandler에서 수면 환경 적용
+        if (SavePointManager.Instance != null &&
+            SavePointManager.Instance.IsDeepSeaEscapeLoad)
+        {
+            return;
+        }
 
         ClampPlayerPosition();
         CheckDepthAndSwitchEnvironment();
@@ -243,7 +264,12 @@ public class DeepSeaAreaController : MonoBehaviour
             RenderSettings.fog = false; // 안개 제거
             Camera.main.GetComponent<UnderwaterCameraController>().cameraLight.enabled = false; // 조명 끄기
 
-            SavePointManager.Instance.UpdateSavePoint(ESavePointType.DeepSeaEscape, GameTime.Instance.TimeSinceStart);
+            // 세이브 로드 시 환경 및 조작 전환까지만 실행
+            if (_isRestoringSurface)
+                return;
+
+            // 심해 탈출 세이브 포인트 저장 조건 확인
+            TrySaveDeepSeaEscape();
 
             //심해 탈출 업적 달성
             AchievementManager.UnlockAchievement(GameAchievementID.DEEPSEA_ESCAPE);
@@ -254,10 +280,21 @@ public class DeepSeaAreaController : MonoBehaviour
                 PlayerManager.Instance.playerAbility.RemoveTransformLock(); // 변신 금지 상태 해제
             }
 
-            bool hasContactedHQ = DeepSeaBridge.Instance != null && DeepSeaBridge.Instance.HasContactedHQ;
-            if (!hasContactedHQ && !_hasTriggeredNoHelicopterEnding)
+            // 현재 헬기의 구조 가능 여부 확인
+            // 현재 헬기의 구조 가능 여부 확인
+            bool isHelicopterAvailable =
+                _helicopterController != null &&
+                _helicopterController.CanRescue();
+
+            // 헬기 미도착 또는 구조 대기 시간 초과 시
+            if (!isHelicopterAvailable && !_hasTriggeredNoHelicopterEnding)
             {
                 _hasTriggeredNoHelicopterEnding = true;
+
+                // 헬기 상태 고정
+                _helicopterController?.LockedHelicopterState();
+
+                // 헬기 미도착 엔딩 실행
                 StartCoroutine(TriggerNoHelicopterEndingAfterDelay());
             }
         }
@@ -332,5 +369,106 @@ public class DeepSeaAreaController : MonoBehaviour
         // 바닥선 (검은색/파란색)
         Gizmos.color = Color.blue;
         Gizmos.DrawLine(mapCenter + new Vector3(-maxRadius, bottomY, 0), mapCenter + new Vector3(maxRadius, bottomY, 0));
+    }
+
+    /// <summary>
+    /// 최종 패턴 완료 및 헬기 구조 가능 시
+    /// 심해 탈출 세이브 포인트 저장
+    /// </summary>
+    public void TrySaveDeepSeaEscape()
+    {
+        SavePointManager manager = SavePointManager.Instance;
+
+        if (manager == null ||
+            manager.HasPendingLoad ||
+            _isRestoringSurface ||
+            _hasSavedDeepSeaEscape ||
+            _hasTriggeredNoHelicopterEnding ||
+            GameManager.instance.IsAbilityActive)
+        {
+            return;
+        }
+
+        // 수면 도달 여부
+        if (_currentZone != SeaZone.Surface)
+            return;
+
+        // 최종 패턴 클리어 여부
+        if (monsterController == null || !monsterController.IsFinalPatternClear)
+        {
+            return;
+        }
+
+        // 헬리콥터 구조 가능 여부
+        if (_helicopterController == null || !_helicopterController.CanRescue())
+        {
+            return;
+        }
+
+        SavePointData previous = manager.GetSavePointData(ESavePointType.DeepSeaEscape);
+
+        manager.UpdateSavePoint(ESavePointType.DeepSeaEscape, GameTime.Instance.TimeSinceStart);
+
+        SavePointData saved = manager.GetSavePointData(ESavePointType.DeepSeaEscape);
+
+        // 실제 저장 성공 여부 확인
+        _hasSavedDeepSeaEscape = saved != null && !ReferenceEquals(previous, saved);
+    }
+
+    /// <summary>
+    /// 심해 탈출 세이브 포인트 로드 시
+    /// 플레이어 스폰 및 수면 환경 복원
+    /// </summary>
+    public void RestoreSurfaceEnvironment(Transform spawnPoint)
+    {
+        if (spawnPoint == null || playerTransform == null)
+        {
+            throw new InvalidOperationException("플레이어 또는 수면 스폰 위치가 없습니다.");
+        }
+
+        _isRestoringSurface = true;
+
+        try
+        {
+            _hasSavedDeepSeaEscape = true;
+            _hasTriggeredNoHelicopterEnding = false;
+
+            // 지정한 스폰 위치 사용
+            Vector3 spawnPosition = spawnPoint.position;
+
+            // 수면 높이에 맞게 보정
+            spawnPosition.y = surfaceY;
+
+            Quaternion spawnRotation = spawnPoint.rotation;
+
+            Rigidbody rb = playerTransform.GetComponent<Rigidbody>();
+
+            if (rb != null)
+            {
+                if (!rb.isKinematic)
+                {
+                    rb.velocity = Vector3.zero;
+                    rb.angularVelocity = Vector3.zero;
+                }
+
+                rb.position = spawnPosition;
+                rb.rotation = spawnRotation;
+            }
+
+            // 플레이어 위치 및 회전 적용
+            playerTransform.SetPositionAndRotation(spawnPosition, spawnRotation
+            );
+
+            Physics.SyncTransforms();
+
+            // 현재 위치를 기준으로 수면 환경 강제 적용
+            UpdateZoneState(true);
+
+            Debug.Log("[DeepSeaAreaController] 수면 환경 복원 완료");
+        }
+        finally
+        {
+            _isRestoringSurface = false;
+        }
     }
 }

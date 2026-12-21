@@ -28,6 +28,18 @@ public class InnerMonsterSpinalCord : MonoBehaviour, IInteractable
     private InnerMonsterController _innerMonsterController;
     private GameObject _currentExtractorObj = null; // 현재 생체 데이터 추출기 오브젝트
 
+    // 생체 데이터 추출 완료 여부
+    public bool IsMutationDataExtracted { get; private set; }
+
+    // 생체 데이터 추출기 인스턴스 번호
+    public int ExtractorInstanceNum { get; private set; }
+
+    // 생체 데이터 추출기 고유 ID
+    public string ExtractorUniqueID { get; private set; }
+
+    // 추출 완료 후 괴물 척수에 남아 있는 주사기
+    public GameObject ExtractedBioDataItem { get; private set; }
+
     private float _monsterAnimatorSpeed;
 
     private void Awake()
@@ -106,13 +118,33 @@ public class InnerMonsterSpinalCord : MonoBehaviour, IInteractable
         // 3. 추출기 아이템 관련 로직
         // 현재 들고 있는 아이템의 오브젝트(카메라 밑에 생성된 프리팹)를 현재 생체 데이터 추출기 오브젝트로 설정
         // 3-1. 추출기 아이템 소모 
-        int itemInstanceNum = _inventoryManager.InventorySlots[_inventoryManager.SelectedSlotIndex].ItemInstanceNum; // 현재 선택된 슬롯의 인스턴스 번호 저장
+        // 현재 선택한 생체 데이터 추출기 슬롯
+        InventorySlot selectedSlot =
+            _inventoryManager.InventorySlots[_inventoryManager.SelectedSlotIndex];
+
+        // 아이템 개별 정보 보관
+        ExtractorInstanceNum = selectedSlot.ItemInstanceNum;
+        ExtractorUniqueID = selectedSlot.ItemUniqueID;
+
+        IsMutationDataExtracted = false;
         _inventoryManager.ConsumeItemInSlot(_itemEquipController.HeldItemData); // 손에 들고 있던 추출기 아이템을 인벤토리에서 소모(기존 들고 있던 프리팹 파괴됨)
+
         // 3-2. 해당 아이템 프리팹을 괴물 척수에 새로 생성(개별 데이터는 유지되어야 함)
         _currentExtractorObj = Instantiate(bioDataExtractorItem.ItemPrefab, extractPos); // 추출기 아이템 생성
         _currentExtractorObj.transform.localPosition = Vector3.zero; // 위치 초기화 (부모와 동일하게)
         _currentExtractorObj.transform.localRotation = Quaternion.identity; // 회전값 초기화 (부모와 동일하게)
-        StatableItemManager.Instance.RestoreItemState(_currentExtractorObj, itemInstanceNum); // 해당 아이템 오브젝트(인스턴스)의 저장된 상태가 있다면, 저장된 상태로 복원
+        // 기존 아이템 고유 ID 유지
+        ItemPickUp itemPickUp = _currentExtractorObj.GetComponent<ItemPickUp>();
+        if (itemPickUp != null)
+        {
+            if (string.IsNullOrWhiteSpace(ExtractorUniqueID))
+            {
+                ExtractorUniqueID = System.Guid.NewGuid().ToString();
+            }
+
+            itemPickUp.uniqueID = ExtractorUniqueID;
+        }
+        StatableItemManager.Instance.RestoreItemState(_currentExtractorObj, ExtractorInstanceNum); // 해당 아이템 오브젝트(인스턴스)의 저장된 상태가 있다면, 저장된 상태로 복원
         // 3-3. 해당 아이템 프리팹 오브젝트는 못 줍게 변경
         _currentExtractorObj.GetComponent<BoxCollider>().enabled = false; // 아이템 못 줍게 콜라이더 컴포넌트 비활성화
         _currentExtractorObj.GetComponent<SphereCollider>().enabled = false; // 아이템 못 줍게 콜라이더 컴포넌트 비활성화
@@ -309,6 +341,8 @@ public class InnerMonsterSpinalCord : MonoBehaviour, IInteractable
         // 피 충전(3칸 전부 다)
         _currentExtractorObj.GetComponent<BioDataExtractor>().Fill();
 
+        IsMutationDataExtracted = true;
+
         // 연출
         Sequence seq = DOTween.Sequence();
 
@@ -325,6 +359,7 @@ public class InnerMonsterSpinalCord : MonoBehaviour, IInteractable
             // 아이템 관련
             _currentExtractorObj.GetComponent<Collider>().enabled = true; // 아이템 다시 주을 수 있게 콜라이더 컴포넌트 활성화
             _currentExtractorObj.GetComponent<SphereCollider>().enabled = true; // 아이템 다시 주을 수 있게 콜라이더 컴포넌트 활성화
+            ExtractedBioDataItem = _currentExtractorObj; // 추출 완료된 주사기 참조 보관
             _currentExtractorObj = null; // 현재 추출기 아이템 초기화(추출 끝났으므로)
 
             // 상태
@@ -332,6 +367,9 @@ public class InnerMonsterSpinalCord : MonoBehaviour, IInteractable
             // SubmarineInGameManager.instance.SetFocus(false); // 포커스 해제
             GameTime.Instance.SetPauseInBackroom(false); // 백룸 나왔으니 게임 시간 정지 해제
             _innerMonsterController.IsBeingExtracted = false; // 추출 중 아님으로 설정
+
+            // 백룸 탈출 세이브 포인트 저장
+            SavePointManager.Instance.UpdateSavePoint(ESavePointType.BackroomEscape, GameTime.Instance.TimeSinceStart);
         });
 
         seq.AppendInterval(2f); // 약간의 대기 시간 (괴물이 정지한 채로 있음 - 추출기 아이템 줍기 쉽도록)
@@ -346,5 +384,91 @@ public class InnerMonsterSpinalCord : MonoBehaviour, IInteractable
 
             Debug.Log("추출 완료!");
         });
+    }
+
+    /// <summary>
+    /// 백룸 탈출 세이브 포인트 로드 시 생체 데이터가 충전된 추출기 복원
+    /// </summary>
+    public void RestoreExtractedBioData(PuzzleSaveData data)
+    {
+        if (!data.isBackroomEscaped ||
+            !data.isMutationDataExtracted)
+        {
+            return;
+        }
+
+        // 개별 아이템 정보 복원
+        IsMutationDataExtracted = true;
+
+        ExtractorInstanceNum = data.bioDataExtractorInstanceNum;
+        ExtractorUniqueID = data.bioDataExtractorUniqueID;
+
+        // 중복 생성 방지
+        if (ExtractedBioDataItem != null)
+        {
+            ExtractedBioDataItem.SetActive(false);
+            Destroy(ExtractedBioDataItem);
+        }
+
+        // 괴물 척수에 주사기 생성
+        ExtractedBioDataItem = Instantiate(bioDataExtractorItem.ItemPrefab, extractPos);
+
+        Transform extractorTransform = ExtractedBioDataItem.transform;
+
+        extractorTransform.localPosition = Vector3.zero;
+        extractorTransform.localRotation = Quaternion.identity;
+
+        // 아이템 고유 ID 복원
+        ItemPickUp itemPickUp = ExtractedBioDataItem.GetComponent<ItemPickUp>();
+
+        if (itemPickUp != null)
+        {
+            itemPickUp.uniqueID = ExtractorUniqueID;
+        }
+
+        // 아이템 인스턴스 상태 복원
+        StatableItemManager.Instance.RestoreItemState(ExtractedBioDataItem, ExtractorInstanceNum);
+
+        // 괴물 생체 데이터 3칸 충전
+        BioDataExtractor extractor = ExtractedBioDataItem.GetComponent<BioDataExtractor>();
+        extractor.Fill();
+
+        // 플레이어가 획득할 수 있도록 활성화
+        ExtractedBioDataItem.GetComponent<BoxCollider>().enabled = true;
+        ExtractedBioDataItem.GetComponent<SphereCollider>().enabled = true;
+
+        // 괴물 추출 상태 해제
+        _innerMonsterController.IsBeingExtracted = false;
+
+        // 주사기 획득 유예 시간 제공
+        StartCoroutine(RestoreMonsterAfterDelay());
+
+        Debug.Log(
+            $"[InnerMonsterSpinalCord] 생체 데이터 복원 완료\n" +
+            $"InstanceNum: {ExtractorInstanceNum}\n" +
+            $"UniqueID: {ExtractorUniqueID}"
+        );
+    }
+
+    /// <summary>
+    /// 주사기를 획득할 수 있도록 괴물을 잠시 정지
+    /// </summary>
+    private IEnumerator RestoreMonsterAfterDelay()
+    {
+        float originalSpeed = _innerMonsterController.Animator.speed;
+
+        // 괴물 정지
+        _innerMonsterController.CanMove(false);
+        _innerMonsterController.Animator.speed = 0f;
+        _innerMonsterController.audioSource.Pause();
+
+        yield return new WaitForSeconds(2f);
+
+        // 괴물 정지 해제
+        _innerMonsterController.CanMove(true);
+        _innerMonsterController.Animator.speed = originalSpeed;
+        _innerMonsterController.audioSource.UnPause();
+
+        Debug.Log("[InnerMonsterSpinalCord] 괴물 이동 재개");
     }
 }

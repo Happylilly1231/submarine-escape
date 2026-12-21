@@ -75,6 +75,7 @@ public class TelegraphKey : PuzzleController, IInteractable
     public bool IsBrokenWithJumpscare { get; private set; } = false;
 
     private bool _hasCompletedFirstResponse = false; // 첫 응답 수신을 '완전히' 끝냈는지 여부
+    public bool HasCompletedFirstResponse => _hasCompletedFirstResponse;
 
     [SerializeField] private Renderer bodyRenderer;
 
@@ -605,8 +606,6 @@ public class TelegraphKey : PuzzleController, IInteractable
             Debug.Log("SOS 신호 성공! 본부 잠수함 응답 시퀀스 시작.");
             DeepSeaBridge.Instance.SetContactedHQ(true);
 
-            SavePointManager.Instance.UpdateSavePoint(ESavePointType.HQContacted, GameTime.Instance.TimeSinceStart);
-
             // 본부와 SOS 통신 업적 달성
             AchievementManager.UnlockAchievement(GameAchievementID.HQ_CONTACTED);
             yield return StartCoroutine(SuccessResponse());
@@ -669,6 +668,9 @@ public class TelegraphKey : PuzzleController, IInteractable
             Click.started -= OnClickStarted;
             Click.canceled -= OnClickCanceled;
             RightClick.performed -= OnRightClickPerformed;
+
+            // 본부 응답 수신 직전 세이브 포인트 저장
+            SavePointManager.Instance.UpdateSavePoint(ESavePointType.HQContacted, GameTime.Instance.TimeSinceStart);
         }
 
         // HAS 문장 수신
@@ -848,5 +850,42 @@ public class TelegraphKey : PuzzleController, IInteractable
         IsBrokenWithJumpscare = true;
         bodyRenderer.material.color = Color.black; // 검정색으로 변경
     }
+    #endregion
+
+    #region Save & Load
+
+    /// <summary>
+    /// 본부 통신 상태 복원
+    /// <para> - SOS 통신 성공 여부 복원 </para>
+    /// <para> - 본부 첫 응답 수신 완료 여부 복원 </para>
+    /// <para> - 본부 잠수함 후퇴 여부 복원 </para>
+    /// </summary>
+    public void RestoreCommunicationState(bool isSOSSuccessed, bool hasCompletedFirstResponse, bool isSubmarineLeft)
+    {
+        IsSuccessed = isSOSSuccessed;
+        _hasCompletedFirstResponse = hasCompletedFirstResponse;
+        IsSubmarineLeft = isSubmarineLeft;
+
+        // 통신 진행 관련 상태 초기화
+        IsCommunicating = false;
+        _isResponding = false;
+        _isPuzzleInputLocked = false;
+        _isHoldForceOver = false;
+
+        // 기존 입력 및 텍스트 초기화
+        _currentWord.Clear();
+        UpdateMorseDisplayUI();
+
+        // 통신 소리 및 신호등 초기화
+        StopRecording();
+
+        Debug.Log(
+            $"[TelegraphKey] 통신 상태 복원 완료\n" +
+            $"SOS 성공: {IsSuccessed}\n" +
+            $"첫 응답 완료: {_hasCompletedFirstResponse}\n" +
+            $"본부 잠수함 후퇴: {IsSubmarineLeft}"
+        );
+    }
+
     #endregion
 }

@@ -54,6 +54,9 @@ public class BackroomManager : MonoBehaviour
     public bool isPlayingBackroom { get; private set; } = false; // 백룸 플레이 중 여부
     private Door[] _allDoors; // 모든 문 배열
 
+    // 백룸 탈출 성공 여부
+    public bool IsBackroomEscaped { get; private set; }
+
     public static BackroomManager Instance { get; private set; }
 
     private void Awake()
@@ -256,8 +259,6 @@ public class BackroomManager : MonoBehaviour
         FocusManager.Instance.PushFocusState(GameFocusState.GameTimePauseSequence); // 게임 시간 정지 포커스 상태로 변경
         // SubmarineInGameManager.instance.SetFocus(true);
 
-        SavePointManager.Instance.UpdateSavePoint(ESavePointType.BackroomEscape, GameTime.Instance.TimeSinceStart);
-
         // 백룸 탈출 업적 달성
         AchievementManager.UnlockAchievement(GameAchievementID.BACKROOM_ESCAPE);
 
@@ -295,6 +296,8 @@ public class BackroomManager : MonoBehaviour
 
         seq.OnComplete(() =>
         {
+            // 백룸 탈출 완료
+            IsBackroomEscaped = true;
             innerMonsterSpinalCord.CompleteExtractingBioData(); // 생체 데이터 추출 완료
         });
     }
@@ -369,5 +372,20 @@ public class BackroomManager : MonoBehaviour
             longCorridorDoorWall.SetActive(false);
             longCorridorDoorNotExistWall.SetActive(true);
         }
+    }
+
+    /// <summary>
+    /// 백룸 탈출 상태 복원
+    /// </summary>
+    public void RestoreBackroomState(bool isEscaped)
+    {
+        IsBackroomEscaped = isEscaped;
+        isPlayingBackroom = false;
+
+        // 백룸 비활성화
+        totalBackroom.SetActive(false);
+
+        // 백룸 게임 시간 정지 해제
+        GameTime.Instance.SetPauseInBackroom(false);
     }
 }
