@@ -515,8 +515,7 @@ public class SavePointManager : MonoBehaviour
 
             // 본부 통신 상태 복원
             DeepSeaBridge.Instance.RestoreHQContactState(
-                pendingData.helicopterData.hasContactedHQ,
-                pendingData.helicopterData.hqContactTime
+                pendingData.helicopterData.hasContactedHQ
             );
 
             // 심해 씬 진입에 필요한 아이템 데이터 복원
@@ -529,8 +528,7 @@ public class SavePointManager : MonoBehaviour
             Debug.Log(
                 $"[SavePointManager] 공통 데이터 복원 완료\n" +
                 $"PlayTime: {pendingData.playTime}\n" +
-                $"HasContactedHQ: {pendingData.helicopterData.hasContactedHQ}\n" +
-                $"HQContactTime: {pendingData.helicopterData.hqContactTime}"
+                $"HasContactedHQ: {pendingData.helicopterData.hasContactedHQ}\n"
             );
 
             return true;

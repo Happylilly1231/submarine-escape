@@ -488,10 +488,10 @@ public class TelegraphKey : PuzzleController, IInteractable
         IsCommunicating = false;
 
         DeepSeaBridge.Instance.SetContactedHQ(true);
+        ObjectiveManager.Instance.CompleteObjective("RequestHelicopterSupport"); // 세이브보다 먼저 목표 갱신
         AchievementManager.UnlockAchievement(GameAchievementID.HQ_CONTACTED);
         radarController.LeaveSubmarine();
         SavePointManager.Instance.UpdateSavePoint(ESavePointType.HQContacted, GameTime.Instance.TimeSinceStart);
-        ObjectiveManager.Instance.CompleteObjective("RequestHelicopterSupport");
 
         FinishSequence(EPuzzleState.CompletedSuccess);
     }

@@ -135,7 +135,7 @@ public class DeepSeaInventoryManager : MonoBehaviour
         {
             Debug.LogWarning("[DeepSeaInventoryManager] 전달받은 아이템 데이터가 없어 테스트용 데이터를 적용합니다.");
 
-            DeepSeaBridge.Instance.SetContactedHQForce(true); // 테스트용
+            DeepSeaBridge.Instance.SetContactedHQ(true); // 테스트용
 
             PlayerItemStates playerItemStates = new PlayerItemStates
             {
