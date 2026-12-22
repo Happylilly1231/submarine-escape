@@ -5,20 +5,13 @@ using UnityEngine;
 public enum EHelicopterState
 {
     NotRequested,   // 구조 요청하지 않음
-    EnRoute,        // 헬기 이동 중
     Waiting,        // 헬기 구조 대기 중
-    Departed        // 헬기 출발 완료
 }
 
 public class HelicopterController : MonoBehaviour
 {
     [Header("References")]
     [SerializeField] private GameObject helicopter;
-
-    private const float HelicopterArrivalDelay = 10f * 60f; // 헬기 도착까지 걸리는 시간
-    private const float HelicopterStayDuration = 30f * 60f; // 헬기가 머무르는 시간
-    public float HelicopterArrivalTime => DeepSeaBridge.Instance.HQContactTime + HelicopterArrivalDelay; // 헬기 도착 예정 시간
-    public float HelicopterDepartureTime => HelicopterArrivalTime + HelicopterStayDuration; // 헬기 출발 예정 시간
 
     private EHelicopterState currentState; // 현재 헬기 상태
 
@@ -31,49 +24,32 @@ public class HelicopterController : MonoBehaviour
         ApplyHelicopterState();
     }
 
-    private void Update()
-    {
-        // 컷씬이 시작되면 상태 변경 중지
-        if (_isStateLocked) return;
+    // private void Update()
+    // {
+    //     // 컷씬이 시작되면 상태 변경 중지
+    //     if (_isStateLocked) return;
 
-        EHelicopterState newState = GetHelicopterState();
+    //     EHelicopterState newState = GetHelicopterState();
 
-        // 상태가 변경되지 않았다면 종료
-        if (currentState == newState) return;
+    //     // 상태가 변경되지 않았다면 종료
+    //     if (currentState == newState) return;
 
-        currentState = newState;
+    //     currentState = newState;
 
-        Debug.Log($"헬기 상태 변경: {currentState}");
+    //     Debug.Log($"헬기 상태 변경: {currentState}");
 
-        ApplyHelicopterState();
-    }
+    //     ApplyHelicopterState();
+    // }
 
     /// <summary>
     /// 현재 게임 시간에 따른 헬기 상태 반환
     /// </summary>
     public EHelicopterState GetHelicopterState()
     {
-        // 컷씬 진행 중에는 확정된 상태 반환
-        if (_isStateLocked)
-            return currentState;
-
-        // 본부와 sos 통신하지 않아 헬기 안 옴
-        if (DeepSeaBridge.Instance == null ||
-            !DeepSeaBridge.Instance.HasContactedHQ)
-            return EHelicopterState.NotRequested;
-
-        float currentTime = GameTime.Instance.TimeSinceStart;
-
-        // 헬기 이동 중
-        if (currentTime < HelicopterArrivalTime)
-            return EHelicopterState.EnRoute;
-
-        // 헬기 구조 대기 중
-        if (currentTime < HelicopterDepartureTime)
+        if (DeepSeaBridge.Instance != null && DeepSeaBridge.Instance.HasContactedHQ)
             return EHelicopterState.Waiting;
-
-        // 헬기 출발 완료
-        return EHelicopterState.Departed;
+        else
+            return EHelicopterState.NotRequested;
     }
 
     /// <summary>
@@ -123,10 +99,10 @@ public class HelicopterController : MonoBehaviour
         // 복원된 인게임 시간 기준 헬기 상태 계산
         currentState = GetHelicopterState();
 
-        if (currentState != EHelicopterState.Waiting)
-        {
-            throw new System.InvalidOperationException("저장된 헬리콥터 구조 대기 시간이 올바르지 않습니다.");
-        }
+        // if (currentState != EHelicopterState.Waiting)
+        // {
+        //     throw new System.InvalidOperationException("저장된 헬리콥터 구조 대기 시간이 올바르지 않습니다.");
+        // }
 
         // 헬리콥터 오브젝트 및 UI 활성화
         ApplyHelicopterState();

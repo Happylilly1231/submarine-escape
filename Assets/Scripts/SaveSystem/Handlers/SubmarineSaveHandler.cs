@@ -392,14 +392,12 @@ public class SubmarineSaveHandler : MonoBehaviour, ISaveSceneHandler
         }
 
         data.hasContactedHQ = bridge.HasContactedHQ;
-        data.hqContactTime = bridge.HQContactTime;
     }
 
     private void RestoreHelicopter(HelicopterSaveData data)
     {
         DeepSeaBridge.Instance.RestoreHQContactState(
-            data.hasContactedHQ,
-            data.hqContactTime
+            data.hasContactedHQ
         );
     }
     #endregion

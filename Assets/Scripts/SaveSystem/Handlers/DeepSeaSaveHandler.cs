@@ -50,9 +50,8 @@ public class DeepSeaSaveHandler : MonoBehaviour, ISaveSceneHandler
         // 잠수복 및 심해 아이템 저장
         data.deepSeaData.playerItemStates = SavePlayerItemStates(bridge.PlayerItemStates);
 
-        // 본부 통신 상태 및 시간 저장
+        // 본부 통신 상태 저장
         data.helicopterData.hasContactedHQ = bridge.HasContactedHQ;
-        data.helicopterData.hqContactTime = bridge.HQContactTime;
 
         Debug.Log("[DeepSeaSaveHandler] 심해 진입 데이터 저장 완료");
     }
