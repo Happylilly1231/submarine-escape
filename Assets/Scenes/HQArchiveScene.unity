@@ -96,7 +96,8 @@ LightmapSettings:
     m_ExportTrainingData: 0
     m_TrainingDataDestination: TrainingData
     m_LightProbeSampleCountMultiplier: 4
-  m_LightingDataAsset: {fileID: 0}
+  m_LightingDataAsset: {fileID: 112000000, guid: 14077df9d06c183479cfca41722ff139,
+    type: 2}
   m_LightingSettings: {fileID: 0}
 --- !u!196 &4
 NavMeshSettings:
@@ -16122,6 +16123,11 @@ PrefabInstance:
       propertyPath: m_Data.m_Target
       value: 
       objectReference: {fileID: 0}
+    - target: {fileID: 5085338377856657758, guid: 56ae13bcd975bcd448a584c5719f4f71,
+        type: 3}
+      propertyPath: m_CastShadows
+      value: 3
+      objectReference: {fileID: 0}
     - target: {fileID: 5468070354649259029, guid: 56ae13bcd975bcd448a584c5719f4f71,
         type: 3}
       propertyPath: m_Enabled
@@ -20643,6 +20649,7 @@ MonoBehaviour:
   isLocked: 0
   isAdditionalLocked: 0
   isRepairNeed: 0
+  uniqueID: 
 --- !u!114 &701150832
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -20665,6 +20672,7 @@ MonoBehaviour:
   isLocked: 0
   isAdditionalLocked: 0
   isRepairNeed: 0
+  uniqueID: 
   sceneName: Title3DScene
   viewPoint: {fileID: 1977379721}
   gameModeSelectionUI: {fileID: 0}
@@ -20968,6 +20976,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b7a9f9d0a2ab83e4a944f4f0f6666434, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  showSaveDataLog: 1
 --- !u!114 &707192314
 MonoBehaviour:
   m_ObjectHideFlags: 0
