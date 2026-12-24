@@ -19,6 +19,9 @@ public class SubmarineSaveHandler : MonoBehaviour, ISaveSceneHandler
 
     [SerializeField] private PetriDish[] petriDishes = new PetriDish[3];
 
+    [Header("Furniture References")]
+    [SerializeField] private Cabinet[] lockableCabinets;
+
     private SubmarineInGameManager _inGameManager;
 
     public string SceneName => "SubmarineScene";
@@ -89,7 +92,7 @@ public class SubmarineSaveHandler : MonoBehaviour, ISaveSceneHandler
 
         // 월드 환경 저장
         SaveDoors(data.worldData);
-        // SaveFurniture(data.worldData);
+        SaveFurniture(data.worldData);
         SaveWorldItems(data.worldData, data.savePointType);
 
         // 실험 기구 내부 재료 저장
@@ -105,7 +108,7 @@ public class SubmarineSaveHandler : MonoBehaviour, ISaveSceneHandler
         // 1. 월드 환경 복원
         RestorePuzzle(data.puzzleData);
         RestoreDoors(data.worldData);
-        //RestoreFurniture(data.worldData);
+        RestoreFurniture(data.worldData);
         RestoreWorldItems(data.worldData);
 
         // 2. 실험 기구 내부 재료 복원
@@ -1039,5 +1042,37 @@ public class SubmarineSaveHandler : MonoBehaviour, ISaveSceneHandler
 
         Debug.Log("[SubmarineSaveHandler] 실험 기구 재료 복원 완료");
     }
+    #endregion
+
+    #region 가구
+    /// <summary>
+    /// 캐비넷 잠금 상태 저장
+    /// </summary>
+    private void SaveFurniture(WorldSaveData data)
+    {
+        data.cabinetLockStates = new CabinetLockType[lockableCabinets.Length];
+
+        for (int i = 0; i < lockableCabinets.Length; i++)
+        {
+            data.cabinetLockStates[i] = lockableCabinets[i].LockType;
+        }
+    }
+
+    /// <summary>
+    /// 캐비넷 잠금 상태 복원
+    /// </summary>
+    private void RestoreFurniture(WorldSaveData data)
+    {
+        if (data.cabinetLockStates == null)
+            return;
+
+        int count = Mathf.Min(lockableCabinets.Length, data.cabinetLockStates.Length);
+
+        for (int i = 0; i < count; i++)
+        {
+            lockableCabinets[i].RestoreLockState(data.cabinetLockStates[i]);
+        }
+    }
+
     #endregion
 }

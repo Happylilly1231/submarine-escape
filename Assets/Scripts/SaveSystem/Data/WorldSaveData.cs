@@ -7,8 +7,8 @@ public class WorldSaveData
     // 문 상태
     public List<DoorSaveData> doorStates = new List<DoorSaveData>();
 
-    // 가구 상태
-    public List<FurnitureSaveData> furnitureStates = new List<FurnitureSaveData>();
+    // 캐비넷 잠금 상태
+    public CabinetLockType[] cabinetLockStates;
 
     // 월드 아이템 상태
     public List<WorldItemSaveData> worldItems = new List<WorldItemSaveData>();
@@ -35,17 +35,6 @@ public class DoorSaveData
     public bool isRepairNeed;
 
     public SerializableVector3 localRotation;
-}
-
-/// <summary>
-/// 가구 상태 데이터
-/// </summary>
-[Serializable]
-public class FurnitureSaveData
-{
-    public string uniqueID; // 가구 고유 ID
-    public bool isLocked;   // 잠금 여부
-    public bool isOpened;   // 개방 여부
 }
 
 /// <summary>
