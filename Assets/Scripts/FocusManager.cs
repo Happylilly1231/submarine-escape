@@ -272,16 +272,20 @@ public class FocusManager : MonoBehaviour
                 break;
 
             case GameFocusState.Puzzle:
-                InputManager.instance.SwitchActionMapWithPermanent("Puzzle"); // 퍼즐 액션 맵으로 변경 및 활성화 (Permanant 맵도 같이 활성화)
-                if (oldState == GameFocusState.InGameMenu) // 인게임 메뉴 -> 퍼즐
+                if (oldState == GameFocusState.InGameMenu && InputManager.instance.HasSnapshot)
                 {
-                    InputManager.instance.RestoreInputsFromSnapshot(); // 인풋 복구
+                    InputManager.instance.RestoreInputsFromSnapshot("Puzzle");
+                }
+                else
+                {
+                    // 처음 퍼즐에 진입할 때
+                    InputManager.instance.SwitchActionMapWithPermanent("Puzzle");
                 }
                 break;
 
             case GameFocusState.InGameMenu:
                 bool isToggleMenuEnabled = PlayerManager.Instance.playerInput.actions["ToggleMenu"].enabled; // ESC 메뉴 토글 액션 켜져있는지 여부 저장
-                if (oldState == GameFocusState.Puzzle) // 퍼즐 -> 인게임 메뉴
+                if (oldState == GameFocusState.Puzzle || InputManager.instance.HasSnapshot) // 퍼즐 -> 인게임 메뉴
                 {
                     InputManager.instance.SaveAndDisableAllInputs(); // 저장 & 모든 인풋 비활성화
                 }

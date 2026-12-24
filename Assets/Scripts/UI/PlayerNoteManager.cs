@@ -246,6 +246,12 @@ public class PlayerNoteManager : MonoBehaviour
         {
             _currentLocalizedSprite.AssetChanged -= OnSpriteChanged;
         }
+
+        // 노트가 닫힐 때 InputField 등에 남은 UI 포커스 해제
+        if (UnityEngine.EventSystems.EventSystem.current != null)
+        {
+            UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(null);
+        }
     }
 
     /// <summary>

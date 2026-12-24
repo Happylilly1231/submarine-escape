@@ -340,13 +340,26 @@ public class InventoryManager : MonoBehaviour
         // SOS 신호 퍼즐 상호작용 메시지
         if (FocusManager.Instance.CurrentPuzzleController is TelegraphKey telegraphKey)
         {
-            if (telegraphKey.IsSuccessed)
-                AppendAction(sb, "Action/Puzzle/PlayRecording", "E");
-            else
+            // 1. 성공이든 실패든 본부 잠수함이 떠났다면 안내 텍스트 아예 숨김
+            if (telegraphKey.IsSubmarineLeft)
+            {
+                // 아무것도 Append하지 않음
+            }
+            // 2. 모스부호 입력 가능한 상태 (초기 SOS 대기 또는 피아식별 대응 입력 대기)
+            else if (telegraphKey.CanInputMorse)
             {
                 AppendAction(sb, "Action/Puzzle/InputMorseCode", "LMB");
                 AppendAction(sb, "Action/Puzzle/TransmitFinalMessage", "RMB");
+
+                // 본부 3자리 코드를 받은 뒤(대응 입력 대기 중)라면 다시 듣기(E) 추가 표시
+                if (telegraphKey.CanReplayChallenge)
+                {
+                    AppendAction(sb, "Action/Puzzle/PlayRecording", "E");
+                }
             }
+
+            // 노트 뒤페이지에 기록 가능
+            AppendAction(sb, "Action/Puzzle/WritableOnNotes");
         }
 
         actionText.text = sb.ToString();

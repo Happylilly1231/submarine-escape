@@ -404,14 +404,12 @@ public class SubmarineSaveHandler : MonoBehaviour, ISaveSceneHandler
         }
 
         data.hasContactedHQ = bridge.HasContactedHQ;
-        data.hqContactTime = bridge.HQContactTime;
     }
 
     private void RestoreHelicopter(HelicopterSaveData data)
     {
         DeepSeaBridge.Instance.RestoreHQContactState(
-            data.hasContactedHQ,
-            data.hqContactTime
+            data.hasContactedHQ
         );
     }
     #endregion
@@ -890,7 +888,8 @@ public class SubmarineSaveHandler : MonoBehaviour, ISaveSceneHandler
 
         // 본부 통신 상태
         data.isSOSSuccessed = telegraphKey.IsSuccessed;
-        data.hasCompletedFirstResponse = telegraphKey.HasCompletedFirstResponse;
+
+        data.hasSentSOS = telegraphKey.HasSentSOS;
 
         // 본부 잠수함 이탈 여부
         data.isSubmarineLeft = telegraphKey.IsSubmarineLeft;
@@ -933,8 +932,8 @@ public class SubmarineSaveHandler : MonoBehaviour, ISaveSceneHandler
         // 본부 통신 상태 복원
         telegraphKey.RestoreCommunicationState(
             data.isSOSSuccessed,
-            data.hasCompletedFirstResponse,
-            data.isSubmarineLeft || data.isHQSubmarineHit
+            data.hasSentSOS,
+            data.isSubmarineLeft
         );
 
         // 본부 잠수함 상태 복원

@@ -1,505 +1,729 @@
 using System.Collections;
-using System.Collections.Generic;
 using System.Text;
 using DG.Tweening;
 using TMPro;
 using UnityEngine;
 using UnityEngine.Animations.Rigging;
 using UnityEngine.InputSystem;
-using UnityEngine.UI;
+using UnityEngine.Localization.Settings;
 
 public class TelegraphKey : PuzzleController, IInteractable
 {
-    [SerializeField] private GameObject telegraphUI; // 통신 UI
-    [SerializeField] private GameObject morseCodeChartUI; // 모스부호 표
-    [SerializeField] private GameObject communicationTextUI; // 하단 통신 텍스트 UI
-    [SerializeField] private Item morseCodeChartItem; // 모스부호 표 아이템
-    [SerializeField] private Renderer communicationLightRenderer; // 통신 신호등(모스부호 누르는 거에 따라 켜짐)
-    [SerializeField] private TextMeshProUGUI contextText; // 통신 내용 텍스트
-    [SerializeField] private RadarController radarController; // 레이더 컨트롤러
-    [SerializeField] private Transform communicationText; // 통신 텍스트
+    public enum EPuzzleState
+    {
+        WaitingSOS,             // SOS 입력 대기
+        PlayingSIL,             // SIL 재생 (재입장 시 WaitingSOS로 복귀)
+        PlayingRPT,             // RPT 재생 (재입장 시 WaitingSOS로 복귀)
+        PlayingSOSIntro,        // SOS 입력 후 컷씬/안내 연출
+        PlayingChallengeCode,   // 본부 랜덤 3자리 모스부호 송신
+        WaitingChallengeInput,  // 플레이어 대응 3자리 입력 대기 (다시 듣기 가능)
+        PlayingRetryPrompt,     // 재응답, 마지막 기회 안내
+        PlayingConfirmSuccess,  // 응답 확인, 헬기 지원 안내
+        PlayingNoResponseFail,  // "... ..." 실패 안내
+        CompletedSuccess,       // 종료: 헬기 지원 확정
+        CompletedFail           // 종료: 응답 없음/실패
+    }
+
+    #region 상수
+    private const char DOT = '.';
+    private const char DASH = 'ㅡ';
+
+    private const string MORSE_SOS = "...ㅡㅡㅡ...";
+    private const string MORSE_SIL = "... .. .ㅡ..";
+    private const string MORSE_RPT = ".ㅡ. .ㅡㅡ. ㅡ";
+
+    // 입력 판정
+    private const float HOLD_THRESHOLD = 0.2f;      // 이 시간 이상 누르면 장음
+    private const float MAX_HOLD_DURATION = 0.3f;   // 이 시간이 넘으면 강제 장음 확정
+    private const float AUTO_SESSION_END_TIME = 5f;
+    private const int MAX_ATTEMPTS = 2;
+
+    // 모스 재생 타이밍
+    private const float DOT_DURATION = 0.2f;
+    private const float DASH_DURATION = 0.6f;
+    private const float SYMBOL_GAP = 0.5f;
+    private const float LETTER_GAP = 1.2f;
+    private const float WORD_GAP = 2.5f;
+
+    // 텍스트 연출
+    private const float TEXT_INTERVAL = 0.1f;
+    private const float NOISY_TEXT_HOLD = 1.5f;
+
+    // 송신기 버튼/모션
+    private const float BUTTON_ORIGINAL_Y = 0.09396236f;
+    private const float BUTTON_PRESS_Y = 0.09f;
+    private const float TRANSMITTER_WAYPOINT_Z = 0.215f;
+
+    // 피아식별 치환표: 본부 문자 -> 플레이어 응답 문자
+    // ※ 인게임 피아식별 코드표 UI/오브젝트와 반드시 일치시켜야 함.
+    private const string CIPHER_LETTERS = "FTMXKARZPWENCLYIVGUBSQJDOH"; // A~Z 순서
+    private const string CIPHER_DIGITS = "5698701432";                   // 0~9 순서
+    #endregion
+
+    #region 인스펙터 필드
+    [SerializeField] private GameObject telegraphUI;            // 통신 UI
+    [SerializeField] private GameObject morseCodeChartUI;       // 모스부호 표
+    [SerializeField] private GameObject communicationTextUI;    // 하단 통신 텍스트 UI
+    [SerializeField] private Item morseCodeChartItem;           // 모스부호 표 아이템
+    [SerializeField] private Renderer communicationLightRenderer; // 통신 신호등
+    [SerializeField] private TextMeshProUGUI contextText;       // 통신 내용 텍스트
+    [SerializeField] private RadarController radarController;   // 레이더 컨트롤러
+    [SerializeField] private Transform communicationText;       // (미사용: 인스펙터 연결 유지용)
 
     [Header("송신기 모션")]
-    [SerializeField] private Transform transmitterTransform; // 송신기(들고 누르는 거) 트랜스폼
-    [SerializeField] private Transform transmitterOriginalTransform; // 송신기 원래 위치 트랜스폼
-    [SerializeField] private Transform transmitterPickUpTransform; // 송신기 들었을 때 위치 트랜스폼
-    [SerializeField] private Transform transmitterButtonTransform; // 송신기 버튼 트랜스폼
-    [SerializeField] private TwoBoneIKConstraint rightHandIK; // 오른손 IK
-    private float _buttonOriginalY = 0.09396236f;
-    private float _buttonPressY = 0.09f;
-    private Sequence _buttonSequence;
-    private float _transmitterWaypointZPos = 0.215f;
-
+    [SerializeField] private Transform transmitterTransform;
+    [SerializeField] private Transform transmitterOriginalTransform;
+    [SerializeField] private Transform transmitterPickUpTransform;
+    [SerializeField] private Transform transmitterButtonTransform;
+    [SerializeField] private TwoBoneIKConstraint rightHandIK;   // (미사용: 인스펙터 연결 유지용)
 
     [Header("Audio")]
     [SerializeField] private AudioSource morseAudioSource;
     [SerializeField] private AudioSource noiseAudioSource;
 
-    private const string HAS_SIGNAL = ".... .ㅡ ...*.ㅡㅡㅡㅡ ㅡㅡㅡㅡㅡ*...ㅡㅡ ㅡㅡㅡㅡㅡ"; // HAS 10 30
+    [SerializeField] private Renderer bodyRenderer;
+    #endregion
 
     // 퍼즐 컨트롤러 필수 변수
     protected override bool IsHoverRequired => false;
     protected override bool IsMouseRequiredAtFirst => true;
 
     // 통신 신호등
-    private Material _communicationLightMaterial; // 통신 신호등 머티리얼
-    private Color _shortPressColor = new Color(191f / 255f, 40f / 255f, 0f) * 4f; // 주황색 (기본)
-    private Color _longPressColor = new Color(191f / 255f, 0f, 0f) * 4f; // 빨간색 (장음 전환 시)
+    private Material _lightMaterial;
+    private static readonly Color ShortPressColor = new Color(191f / 255f, 40f / 255f, 0f) * 4f; // 주황
+    private static readonly Color LongPressColor = new Color(191f / 255f, 0f, 0f) * 4f;          // 빨강
+    private static readonly Color ReplayColor = Color.green * 4f;
 
-    // 소리 관련
+    // 소리
+    private float _maxAudioVolume;
+    private const float FADE_OUT_DURATION = 0.05f;
+
+    // 상태 / 입력
+    private EPuzzleState _currentState = EPuzzleState.WaitingSOS;
+    private readonly StringBuilder _currentWord = new StringBuilder();
+    private float _clickStartedTime;
+    private bool _isHoldForceOver;
+    private bool _isResponding;
+
+    // 코루틴 핸들
+    private Coroutine _activeSequenceCoroutine;
+    private Coroutine _holdCheckCoroutine;
+    private Coroutine _autoSessionEndCheckCoroutine;
     private Coroutine _audioFadeCoroutine;
-    private float _fadeOutDuration = 0.05f; // 소리가 꺼질 때 부드럽게 감쇄되는 시간 (초)
-    private float _maxAudioVolume; // 오디오 소스의 기본 볼륨 저장용
 
-    // 필요 변수
-    private Coroutine _holdCheckCoroutine = null; // 홀드 체크 코루틴(시간 계산)
-    private float _clickStartedTime; // 클릭 시작 시간(누른 시간 계산용)
-    private float _holdThreshold = 0.2f;
-    private float _maxHoldDuration = 0.3f;
-    private StringBuilder _currentWord = new StringBuilder();
-    public bool IsSubmarineLeft { get; set; } = false; // 본부 잠수함이 떠났는지 여부
-    public bool IsSuccessed { get; private set; } = false;
-    private bool _isHoldForceOver = false;
-    private bool _isResponding = false; // 본부가 응답 중 여부
-    public bool IsCommunicating { get; private set; } = false; // 통신 중 여부(심해 괴물 자극 판단에 씀)
-    private Coroutine _currentPlayRecordingCoroutine = null; // 현재 녹음 재생 중인 코루틴
-    private Coroutine _currentPlayMorseCoroutine = null; // 현재 모스부호 재생 코루틴
-    private Coroutine _currentTypeTextCoroutine = null; // 현재 타이핑 코루틴
+    // 연출
+    private Sequence _transmitterSequence;
+    private Sequence _buttonSequence;
 
-    // 세션(통신) 자동 종료
-    private Coroutine _autoSessionEndCheckCoroutine = null; // 세션 자동 종료 검사 코루틴
-    private float _autoSessionEndTime = 5f; // 세션 자동 종료 시간 (5초 동안 입력 없으면 종료)
+    // 피아식별 퍼즐 데이터
+    private int _remainingAttempts = MAX_ATTEMPTS;
+    private string _challengePlainCode = string.Empty;       // 예: "A3B"
+    private string _challengeMorseCode = string.Empty;       // 본부가 송신하는 모스부호
+    private string _expectedReplyMorseCode = string.Empty;   // 플레이어가 입력해야 할 정답
 
-    private bool _isPuzzleInputLocked = false;
+    // 외부 공개 상태
+    public bool IsSubmarineLeft { get; set; }                // 본부 잠수함이 떠났는지
+    public bool IsSuccessed { get; private set; }            // 헬기 지원 최종 성공 여부
+    public bool IsCommunicating { get; private set; }        // 통신 중 여부 (심해 괴물 자극 판단용)
+    public bool IsBrokenWithJumpscare { get; private set; }
+    public bool HasSentSOS { get; private set; }
 
-    public bool IsBrokenWithJumpscare { get; private set; } = false;
+    public bool CanInputMorse => _currentState == EPuzzleState.WaitingSOS || _currentState == EPuzzleState.WaitingChallengeInput;
+    public bool CanReplayChallenge => _currentState == EPuzzleState.WaitingChallengeInput;
 
-    private bool _hasCompletedFirstResponse = false; // 첫 응답 수신을 '완전히' 끝냈는지 여부
-    public bool HasCompletedFirstResponse => _hasCompletedFirstResponse;
-
-    [SerializeField] private Renderer bodyRenderer;
+    private bool IsHQSubmarineHit => radarController != null && radarController.IsHQSubmarineHit;
+    private bool IsUsable => !IsBrokenWithJumpscare && !IsHQSubmarineHit && LightingManager.instance.IsPowerOn;
 
     private void Awake()
     {
-        telegraphUI.SetActive(false); // 통신 UI 비활성화
-        morseCodeChartUI.SetActive(false); // 모스부호 UI 비활성화
+        telegraphUI.SetActive(false);
+        morseCodeChartUI.SetActive(false);
 
-        // 통신 조명 머티리얼 가져오기 & 조명 끄기
-        _communicationLightMaterial = communicationLightRenderer.material;
-        _communicationLightMaterial.DisableKeyword("_EMISSION");
+        _lightMaterial = communicationLightRenderer.material;
+        SetLamp(false);
 
-        // 소리 초기화
         _maxAudioVolume = morseAudioSource.volume;
-        morseAudioSource.loop = true; // 코드가 실행될 때 확실하게 루프 켜기
+        morseAudioSource.loop = true;
         morseAudioSource.volume = 0f;
 
-        // 데이터와 화면 UI를 깨끗하게 비워줌
-        _currentWord.Clear();
-        UpdateMorseDisplayUI();
+        ClearWord();
     }
 
     #region IInteractable
-    public bool CanInteractwithSelectedItem(Item item)
-    {
-        return false;
-    }
+
+    public bool CanInteractwithSelectedItem(Item item) => false;
 
     public string GetInteractText()
     {
         if (IsBrokenWithJumpscare) return LocalizationHelper.GetLocalizedText("Interact/PermanentFailure");
-
-        if (!LightingManager.instance.IsPowerOn) // 전력 없을 때 -> 전력 필요
-            return LocalizationHelper.GetLocalizedText("Interact/PowerRestorationRequired");
+        if (IsHQSubmarineHit) return LocalizationHelper.GetLocalizedText("Interact/CommunicationUnavailable");
+        if (!LightingManager.instance.IsPowerOn) return LocalizationHelper.GetLocalizedText("Interact/PowerRestorationRequired");
 
         return LocalizationHelper.GetLocalizedText("Interact/UseMorseRadio", "E");
     }
 
     public void Interact()
     {
-        if (IsBrokenWithJumpscare) return;
-
-        if (!LightingManager.instance.IsPowerOn) // 전력 없을 때 -> 상호작용 X
-            return;
-
+        if (!IsUsable) return;
         ActivatePuzzle();
     }
+
     #endregion
 
     #region PuzzleController
+
     public override void ActivatePuzzle()
     {
-        SubmarineInGameManager.instance.SetActiveInGameUI(false); // 인게임 UI 비활성화
-        inventoryManager.CloseInventory(); // 인벤토리 닫기 (슬롯 선택 해제 (안하면 아이템 장착 해제해도 아이템 이름 보임))
-        itemEquipController.UnequipItem(); // 아이템 장착 해제
-        SubmarineInGameManager.instance.InteractorUI.SetActive(true); // 상호작용 UI 활성화
+        SubmarineInGameManager.instance.SetActiveInGameUI(false);
+        inventoryManager.CloseInventory();
+        itemEquipController.UnequipItem();
+        SubmarineInGameManager.instance.InteractorUI.SetActive(true);
 
-        telegraphUI.SetActive(true); // 통신 UI 활성화
-        communicationTextUI.SetActive(false); // 하단 통신 텍스트 UI 비활성화
-        // 모스부호 표 아이템 갖고 있는지 여부에 따라 모스부호 표 UI 활성화 여부 설정
-        bool hasMorseCodeChartItem = inventoryManager.CheckHasItemInInventory(morseCodeChartItem);
-        morseCodeChartUI.SetActive(hasMorseCodeChartItem);
+        telegraphUI.SetActive(true);
+        communicationTextUI.SetActive(false);
+        morseCodeChartUI.SetActive(inventoryManager.CheckHasItemInInventory(morseCodeChartItem));
 
         base.ActivatePuzzle();
     }
 
     public override void StartPuzzle()
     {
-        PickUpTransmitter(); // 송신기 들기
+        PickUpTransmitter();
     }
 
     public override void ExitPuzzle()
     {
         UnsubscribeEvents();
+        ClearWord();
 
-        // 데이터와 화면 UI를 깨끗하게 비워줌
-        _currentWord.Clear();
-        UpdateMorseDisplayUI();
+        telegraphUI.SetActive(false);
+        SubmarineInGameManager.instance.SetActiveInGameUI(true);
 
-        telegraphUI.SetActive(false); // 통신 UI 비활성화
-        SubmarineInGameManager.instance.SetActiveInGameUI(true); // 인게임 UI 활성화
-
-        // 플레이어가 모스 부호를 입력 중이었을 때 -> 피드백 종료
-        if (_holdCheckCoroutine != null)
-        {
-            StopCoroutine(_holdCheckCoroutine);
-            _holdCheckCoroutine = null;
-        }
+        StopRoutine(ref _holdCheckCoroutine);
+        StopRoutine(ref _autoSessionEndCheckCoroutine);
         StopFeedback();
-
-        // 2. 녹음 및 모스부호 재생 완전 강제 정지 (수정)
-        StopRecording();
-
-        // 3. 오디오 및 머티리얼 강제 리셋 (나가면 모든 소리/불빛 즉시 정지)
-        morseAudioSource.Stop();
-        noiseAudioSource.Stop();
-        _communicationLightMaterial.DisableKeyword("_EMISSION");
+        StopAllActiveSequences();
 
         _isResponding = false;
         IsCommunicating = false;
 
-        // 세션 자동 종료 코루틴 실행 중이면 중지 (종료됐으니까)
-        if (_autoSessionEndCheckCoroutine != null)
-        {
-            StopCoroutine(_autoSessionEndCheckCoroutine);
-        }
+        // SIL / RPT 재생 중 나갔다면 다음 입장 시 WaitingSOS 상태로 복귀
+        if (_currentState == EPuzzleState.PlayingSIL || _currentState == EPuzzleState.PlayingRPT)
+            _currentState = EPuzzleState.WaitingSOS;
 
-        // 5. 나갈 때는 반드시 모든 Input Action Lock을 해제하여 재입장 시 클릭이 먹히도록 조치
         SetMorseInputLock(false);
-
-        // 송신기 내려놓기
         PutDownTransmitter();
     }
 
     protected override void UnsubscribeEvents()
     {
         base.UnsubscribeEvents();
+        UnbindInputEvents();
+    }
 
+    #endregion
+
+    #region 입력 이벤트
+    private void BindMorseInputEvents()
+    {
+        Click.started += OnClickStarted;
+        Click.canceled += OnClickCanceled;
+        RightClick.performed += OnRightClickPerformed;
+    }
+
+    private void UnbindInputEvents()
+    {
         Click.started -= OnClickStarted;
         Click.canceled -= OnClickCanceled;
         RightClick.performed -= OnRightClickPerformed;
-        // 무조건 E키 구독 해제 (IsSuccessed 조건 제거하여 중복 구독 방지)
         KeyE.performed -= OnKeyEPerformed;
     }
-    #endregion
 
-    #region 입력 이벤트 함수
-    /// <summary>
-    /// 좌클릭 시작 -> 한 글자 입력 시작
-    /// </summary>
-    /// <param name="ctx"></param>
     public void OnClickStarted(InputAction.CallbackContext ctx)
     {
-        // 다른 입력 금지
         RightClick.Disable();
         KeyE.Disable();
 
         PressButton(true);
+        PlayFeedback();
 
         _clickStartedTime = Time.time;
+        _isHoldForceOver = false;
 
-        _isHoldForceOver = false; // 홀드 강제 종료 여부 초기화
-
-        PlayFeedback(); // 소리 & 조명 ON
-
-        // 세션 자동 종료 검사 코루틴 시작 (진행 중이었으면 종료하고 다시 시작)
-        if (_autoSessionEndCheckCoroutine != null)
-        {
-            StopCoroutine(_autoSessionEndCheckCoroutine);
-        }
+        StopRoutine(ref _autoSessionEndCheckCoroutine);
         _autoSessionEndCheckCoroutine = StartCoroutine(AutoSessionEndCheckCoroutine());
-
-        // 홀드 체크 코루틴 시작
         _holdCheckCoroutine = StartCoroutine(HoldCheckCoroutine());
     }
 
-    /// <summary>
-    /// 좌클릭 끝 -> 한 글자 입력 완료
-    /// </summary>
-    /// <param name="ctx"></param>
     public void OnClickCanceled(InputAction.CallbackContext ctx)
     {
-        // 다른 입력 금지 해제
         RightClick.Enable();
-        KeyE.Enable();
+        if (CanReplayChallenge) KeyE.Enable(); // 다시 듣기는 대응 입력 대기 상태에서만
 
         PressButton(false);
 
-        if (_isHoldForceOver)
-        {
-            Debug.Log("이미 0.3초 제한으로 종료된 입력이므로 손을 떼도 무시합니다.");
-            return;
-        }
+        if (_isHoldForceOver) return; // 이미 HoldCheckCoroutine에서 장음 처리됨
 
-        // 홀드 체크 코루틴 종료
-        if (_holdCheckCoroutine != null)
-        {
-            StopCoroutine(_holdCheckCoroutine);
-            _holdCheckCoroutine = null;
-        }
-
-        // 누른 시간 검사
-        float duration = Time.time - _clickStartedTime;
-        Debug.Log($"버튼을 유지한 시간: {duration}초");
-
-        // 누른 시간에 따라 탭 - 단음 / 홀드 - 장음 판정
-        if (duration < _holdThreshold)
-            ExecuteTapLogic(); // 단음(.) 추가
-        else
-            ExecuteHoldLogic(); // 장음(ㅡ) 추가
-
-        // 피드백 종료
+        StopRoutine(ref _holdCheckCoroutine);
+        AppendSymbol(Time.time - _clickStartedTime < HOLD_THRESHOLD ? DOT : DASH);
         StopFeedback();
     }
 
-    // 마우스 우클릭 -> 전체 메시지 제출(메시지 송신)
+    // 우클릭 -> 완성된 모스부호 제출
     public void OnRightClickPerformed(InputAction.CallbackContext ctx)
     {
-        // 세션 자동 종료 코루틴 실행 중이면 중지
-        if (_autoSessionEndCheckCoroutine != null)
-        {
-            StopCoroutine(_autoSessionEndCheckCoroutine);
-            _autoSessionEndCheckCoroutine = null;
-        }
-
-        // 아무것도 입력 안 했을 때는 무시
+        StopRoutine(ref _autoSessionEndCheckCoroutine);
         if (_currentWord.Length == 0) return;
-
-        // 완성된 모스부호 전송
-        StartCoroutine(SubmitCode(_currentWord.ToString()));
+        SubmitCode(_currentWord.ToString());
     }
 
-    // E키 -> 녹음 재생
+    // E키 -> 본부 코드 다시 듣기
     public void OnKeyEPerformed(InputAction.CallbackContext ctx)
     {
-        PlayRecording();
+        if (!CanReplayChallenge) return;
+        ChangeState(EPuzzleState.PlayingChallengeCode);
+    }
+
+    #endregion
+
+    #region 상태 머신
+
+    private void ChangeState(EPuzzleState newState)
+    {
+        StopAllActiveSequences();
+        StopRoutine(ref _autoSessionEndCheckCoroutine);
+
+        _currentState = newState;
+
+        UnbindInputEvents();
+        KeyE.Disable(); // 송신 중 다시 듣기 방지
+        ClearWord();
+
+        switch (newState)
+        {
+            case EPuzzleState.WaitingSOS:
+                EnterWaitingState(allowReplay: false);
+                break;
+            case EPuzzleState.WaitingChallengeInput:
+                EnterWaitingState(allowReplay: true);
+                break;
+
+            case EPuzzleState.PlayingSIL:
+                StartSequence(PlayMorseThen(MORSE_SIL, EPuzzleState.WaitingSOS));
+                break;
+            case EPuzzleState.PlayingRPT:
+                StartSequence(PlayMorseThen(MORSE_RPT, EPuzzleState.WaitingSOS));
+                break;
+            case EPuzzleState.PlayingSOSIntro:
+                StartSequence(PlaySOSIntroRoutine());
+                break;
+            case EPuzzleState.PlayingChallengeCode:
+                StartChallengeCodePlayback();
+                break;
+            case EPuzzleState.PlayingRetryPrompt:
+                StartSequence(PlayRetryPromptRoutine());
+                break;
+            case EPuzzleState.PlayingConfirmSuccess:
+                StartSequence(PlayConfirmSuccessRoutine());
+                break;
+            case EPuzzleState.PlayingNoResponseFail:
+                StartSequence(PlayNoResponseFailRoutine());
+                break;
+
+            case EPuzzleState.CompletedSuccess:
+                EnterCompletedState("Puzzle/SOS/ConfirmSuccess");
+                break;
+            case EPuzzleState.CompletedFail:
+                EnterCompletedState("Puzzle/SOS/NoResponse");
+                break;
+        }
+
+        if (inventoryManager != null) inventoryManager.UpdateActionText();
+    }
+
+    private void EnterWaitingState(bool allowReplay)
+    {
+        IsCommunicating = false;
+        BindMorseInputEvents();
+        SetMorseInputLock(false);
+
+        if (allowReplay)
+        {
+            KeyE.performed += OnKeyEPerformed;
+            KeyE.Enable();
+        }
+    }
+
+    private void EnterCompletedState(string localizationKey)
+    {
+        IsCommunicating = false;
+        SetMorseInputLock(true);
+        if (contextText != null)
+            contextText.text = LocalizationHelper.GetLocalizedText(localizationKey);
+    }
+
+    /// <summary>재생/연출 상태 공통 시작: 입력 잠금 + 시퀀스 코루틴 등록</summary>
+    private void StartSequence(IEnumerator routine)
+    {
+        SetMorseInputLock(true);
+        _activeSequenceCoroutine = StartCoroutine(routine);
+    }
+
+    /// <summary>시퀀스 코루틴 마지막에서 다음 상태로 전이</summary>
+    private void FinishSequence(EPuzzleState next)
+    {
+        _activeSequenceCoroutine = null; // ChangeState가 자기 자신을 멈추지 않도록 먼저 비움
+        ChangeState(next);
+    }
+
+    private void StartChallengeCodePlayback()
+    {
+        if (string.IsNullOrEmpty(_challengeMorseCode))
+            GenerateChallengeCode();
+
+        Debug.Log($"[본부 피아식별 코드 송신] 원문: {_challengePlainCode} / 모스: {_challengeMorseCode} / 기대 응답: {_expectedReplyMorseCode}");
+        StartSequence(PlayMorseThen(_challengeMorseCode, EPuzzleState.WaitingChallengeInput));
+    }
+
+    /// <summary>제출된 모스부호 판정 (상태에 따라 SOS 판정 또는 피아식별 판정)</summary>
+    private void SubmitCode(string submittedMorse)
+    {
+        ClearWord();
+
+        switch (_currentState)
+        {
+            case EPuzzleState.WaitingSOS:
+                SubmitSOSStage(submittedMorse);
+                break;
+            case EPuzzleState.WaitingChallengeInput:
+                SubmitChallengeStage(submittedMorse);
+                break;
+        }
+    }
+
+    private void SubmitSOSStage(string submittedMorse)
+    {
+        if (IsSubmarineLeft)
+        {
+            ChangeState(EPuzzleState.CompletedFail);
+            return;
+        }
+
+        if (submittedMorse == MORSE_SOS)
+        {
+            Debug.Log("SOS 신호 성공! 본부 잠수함 응답 시퀀스 시작.");
+            HasSentSOS = true;
+            _remainingAttempts = MAX_ATTEMPTS;
+            GenerateChallengeCode();
+            ChangeState(EPuzzleState.PlayingSOSIntro);
+            return;
+        }
+
+        // 유효한 모스 문자면 SIL, 아니면 RPT
+        bool isValidCode = MorseDictionary.MorseToText.ContainsKey(submittedMorse);
+        ChangeState(isValidCode ? EPuzzleState.PlayingSIL : EPuzzleState.PlayingRPT);
+    }
+
+    private void SubmitChallengeStage(string submittedMorse)
+    {
+        // 글자 사이 공백 없이 연속 입력해도 정답 인정
+        bool isCorrect = submittedMorse.Replace(" ", "") == _expectedReplyMorseCode.Replace(" ", "");
+
+        if (isCorrect)
+        {
+            Debug.Log($"[피아식별 성공] 입력: {submittedMorse} / 정답: {_expectedReplyMorseCode}");
+            ChangeState(EPuzzleState.PlayingConfirmSuccess);
+            return;
+        }
+
+        _remainingAttempts--;
+        Debug.Log($"[피아식별 오답] 입력: {submittedMorse} / 정답: {_expectedReplyMorseCode} / 남은 기회: {_remainingAttempts}");
+        ChangeState(_remainingAttempts > 0 ? EPuzzleState.PlayingRetryPrompt : EPuzzleState.PlayingNoResponseFail);
+    }
+
+    #endregion
+
+    #region 상태별 시퀀스
+
+    /// <summary>모스부호 재생 후 지정 상태로 전이 (SIL / RPT / 본부 코드 송신 공통)</summary>
+    private IEnumerator PlayMorseThen(string pattern, EPuzzleState next)
+    {
+        IsCommunicating = true;
+        yield return PlayMorse(pattern);
+        IsCommunicating = false;
+        FinishSequence(next);
+    }
+
+    private IEnumerator PlaySOSIntroRoutine()
+    {
+        IsCommunicating = true;
+        noiseAudioSource.Play();
+
+        yield return TypeAndWait(LocalizationHelper.GetLocalizedText("Puzzle/SOS/SosDetails"), TEXT_INTERVAL, 2f);
+        yield return TypeAndWait("... ...", TEXT_INTERVAL, 1f, speedUpForEnglish: false);
+
+        if (contextText != null) contextText.text = "";
+        noiseAudioSource.Stop();
+
+        FinishSequence(EPuzzleState.PlayingChallengeCode);
+    }
+
+    private IEnumerator PlayRetryPromptRoutine()
+    {
+        IsCommunicating = true;
+        // "재응답하라. 마지막 기회다."
+        yield return PlayNoisyText(LocalizationHelper.GetLocalizedText("Puzzle/SOS/RetryLastChance"));
+        IsCommunicating = false;
+
+        FinishSequence(EPuzzleState.WaitingChallengeInput);
+    }
+
+    private IEnumerator PlayConfirmSuccessRoutine()
+    {
+        IsCommunicating = true;
+        // "응답 확인. 헬기를 지원하겠다."
+        yield return PlayNoisyText(LocalizationHelper.GetLocalizedText("Puzzle/SOS/ConfirmSuccess"));
+
+        IsSuccessed = true;
+        IsCommunicating = false;
+
+        DeepSeaBridge.Instance.SetContactedHQ(true);
+        ObjectiveManager.Instance.CompleteObjective("RequestHelicopterSupport"); // 세이브보다 먼저 목표 갱신
+        AchievementManager.UnlockAchievement(GameAchievementID.HQ_CONTACTED);
+        radarController.LeaveSubmarine();
+        SavePointManager.Instance.UpdateSavePoint(ESavePointType.HQContacted, GameTime.Instance.TimeSinceStart);
+
+        FinishSequence(EPuzzleState.CompletedSuccess);
+    }
+
+    private IEnumerator PlayNoResponseFailRoutine()
+    {
+        IsCommunicating = true;
+        // "... ..." 응답 없음
+        yield return PlayNoisyText("... ...", speedUpForEnglish: false);
+
+        IsSuccessed = false;
+        IsCommunicating = false;
+        radarController.LeaveSubmarine();
+
+        FinishSequence(EPuzzleState.CompletedFail);
+    }
+
+    /// <summary>노이즈 재생 + 타이핑 + 대기 + 노이즈 정지</summary>
+    private IEnumerator PlayNoisyText(string message, bool speedUpForEnglish = true)
+    {
+        noiseAudioSource.Play();
+        yield return TypeAndWait(message, TEXT_INTERVAL, NOISY_TEXT_HOLD, speedUpForEnglish);
+        noiseAudioSource.Stop();
+    }
+
+    private IEnumerator TypeAndWait(string message, float interval, float waitAfter, bool speedUpForEnglish = true)
+    {
+        yield return TypeText(message, interval, speedUpForEnglish);
+        yield return new WaitForSeconds(waitAfter);
+    }
+
+    private IEnumerator TypeText(string message, float interval, bool speedUpForEnglish = true)
+    {
+        if (contextText == null) yield break;
+        contextText.text = "";
+
+        if (speedUpForEnglish && IsEnglishLocale())
+            interval *= 0.5f;
+
+        foreach (char letter in message)
+        {
+            contextText.text += letter;
+
+            // 일반 대사일 때만 공백 스킵 (특수 기호 연출은 공백 간격 유지)
+            if (speedUpForEnglish && letter == ' ') continue;
+
+            yield return new WaitForSeconds(interval);
+        }
+    }
+
+    private static bool IsEnglishLocale()
+    {
+        string code = LocalizationSettings.SelectedLocale?.Identifier.Code ?? "";
+        return code.StartsWith("en", System.StringComparison.OrdinalIgnoreCase);
+    }
+
+    private IEnumerator PlayMorse(string pattern)
+    {
+        _isResponding = true;
+        noiseAudioSource.Play();
+        SetLampFeedback(ReplayColor);
+        yield return new WaitForSeconds(1f);
+
+        foreach (char c in pattern)
+        {
+            if (c == ' ')
+            {
+                yield return new WaitForSeconds(LETTER_GAP);
+                continue;
+            }
+            if (c == '*')
+            {
+                yield return new WaitForSeconds(WORD_GAP);
+                continue;
+            }
+
+            morseAudioSource.Play();
+            yield return new WaitForSeconds(c == DOT ? DOT_DURATION : DASH_DURATION);
+            StopFeedback();
+            yield return new WaitForSeconds(SYMBOL_GAP);
+        }
+
+        yield return new WaitForSeconds(0.5f);
+        SetLamp(false);
+        noiseAudioSource.Stop();
+        _isResponding = false;
+    }
+
+    /// <summary>입력 없이 일정 시간이 지나면 안내 문구를 띄우고 입력 초기화</summary>
+    private IEnumerator AutoSessionEndCheckCoroutine()
+    {
+        IsCommunicating = true;
+        yield return new WaitForSeconds(AUTO_SESSION_END_TIME);
+        IsCommunicating = false;
+
+        SetMorseInputLock(true);
+        yield return TypeAndWait(LocalizationHelper.GetLocalizedText("Puzzle/SOS/AutoCloseNoInput"), 0.05f, 1f);
+
+        ClearWord();
+        SetMorseInputLock(false);
+        _autoSessionEndCheckCoroutine = null;
+    }
+
+    private IEnumerator HoldCheckCoroutine()
+    {
+        yield return new WaitForSeconds(HOLD_THRESHOLD);
+        SetLampFeedback(LongPressColor);
+
+        yield return new WaitForSeconds(MAX_HOLD_DURATION - HOLD_THRESHOLD);
+        _isHoldForceOver = true;
+        AppendSymbol(DASH);
+        StopFeedback();
+        _holdCheckCoroutine = null;
+    }
+
+    #endregion
+
+    #region 피아식별 코드 생성
+
+    /// <summary>본부 랜덤 3자리(알파벳 + 숫자 + 중복 없는 알파벳) 및 정답 모스부호 생성</summary>
+    private void GenerateChallengeCode()
+    {
+        int firstIdx = Random.Range(0, 26);
+        int secondIdx = Random.Range(0, 25);
+        if (secondIdx >= firstIdx) secondIdx++; // 첫 알파벳과 중복 방지
+
+        char[] chars =
+        {
+            (char)('A' + firstIdx),
+            (char)('0' + Random.Range(0, 10)),
+            (char)('A' + secondIdx)
+        };
+
+        var challengeMorse = new string[chars.Length];
+        var replyMorse = new string[chars.Length];
+        for (int i = 0; i < chars.Length; i++)
+        {
+            challengeMorse[i] = MorseDictionary.CharToMorse[chars[i]];
+            replyMorse[i] = MorseDictionary.CharToMorse[ToReplyChar(chars[i])];
+        }
+
+        _challengePlainCode = new string(chars);
+        _challengeMorseCode = string.Join(" ", challengeMorse);
+        _expectedReplyMorseCode = string.Join(" ", replyMorse);
+    }
+
+    private static char ToReplyChar(char c)
+    {
+        return char.IsDigit(c) ? CIPHER_DIGITS[c - '0'] : CIPHER_LETTERS[c - 'A'];
     }
     #endregion
 
-    #region 퍼즐용 함수
-    /// <summary>
-    /// 송신기 들기
-    /// </summary>
+    #region 송신기 모션 / 피드백 / 유틸
     private void PickUpTransmitter()
     {
-        Sequence seq = DOTween.Sequence();
-
-        seq.Append(transmitterTransform.DOLocalMoveZ(_transmitterWaypointZPos, 0.5f)
-        .SetEase(Ease.OutQuad));
-
-        seq.Append(transmitterTransform.DOMove(transmitterPickUpTransform.position, 1f)
-        .SetEase(Ease.OutQuad));
-        seq.Join(transmitterTransform.DORotateQuaternion(transmitterPickUpTransform.rotation, 1f)
-        .SetEase(Ease.OutQuad));
-
-        seq.OnComplete(() =>
+        _transmitterSequence?.Kill();
+        _transmitterSequence = DOTween.Sequence();
+        _transmitterSequence.Append(transmitterTransform.DOLocalMoveZ(TRANSMITTER_WAYPOINT_Z, 0.5f).SetEase(Ease.OutQuad));
+        _transmitterSequence.Append(transmitterTransform.DOMove(transmitterPickUpTransform.position, 1f).SetEase(Ease.OutQuad));
+        _transmitterSequence.Join(transmitterTransform.DORotateQuaternion(transmitterPickUpTransform.rotation, 1f).SetEase(Ease.OutQuad));
+        _transmitterSequence.OnComplete(() =>
         {
             base.StartPuzzle();
-
-            communicationTextUI.SetActive(true); // 하단 통신 텍스트 UI 활성화
-
-            // 이벤트 중복 구독 방지를 위해 먼저 Safe Unsubscribe
-            KeyE.performed -= OnKeyEPerformed;
-            Click.started -= OnClickStarted;
-            Click.canceled -= OnClickCanceled;
-            RightClick.performed -= OnRightClickPerformed;
-
-            // 1. SOS 성공 후 첫 응답을 다 듣지 못하고 나갔다가 다시 들었을 때
-            if (IsSuccessed && !_hasCompletedFirstResponse)
-            {
-                // 첫 응답 재생 재개
-                StartCoroutine(SuccessResponse());
-            }
-            // 2. 이미 첫 응답까지 완전히 완료된 상태 (녹음 재생만 가능)
-            else if (IsSuccessed)
-            {
-                KeyE.performed += OnKeyEPerformed;
-            }
-            // 3. 퍼즐 진행 중 (모스부호 입력 및 송신 가능)
-            else
-            {
-                Click.started += OnClickStarted;
-                Click.canceled += OnClickCanceled;
-                RightClick.performed += OnRightClickPerformed;
-            }
-
-            // 현재 퍼즐 인풋 잠금 여부에 따라 다시 설정
-            SetMorseInputLock(_isPuzzleInputLocked);
+            communicationTextUI.SetActive(true);
+            ChangeState(_currentState); // base.StartPuzzle() 이후에 호출하여 입력 잠금 보장
         });
     }
 
-    /// <summary>
-    /// 송신기 내려놓기
-    /// </summary>
     private void PutDownTransmitter()
     {
+        _transmitterSequence?.Kill();
         SetInputLock(true);
 
-        Sequence seq = DOTween.Sequence();
-
         Vector3 waypointPos = transmitterOriginalTransform.localPosition;
-        waypointPos.z = _transmitterWaypointZPos;
+        waypointPos.z = TRANSMITTER_WAYPOINT_Z;
 
-        seq.Append(transmitterTransform.DOLocalMove(waypointPos, 1f)
-        .SetEase(Ease.OutQuad));
-        seq.Join(transmitterTransform.DORotateQuaternion(Quaternion.identity, 1f)
-        .SetEase(Ease.OutQuad));
-
-        seq.Append(transmitterTransform.DOLocalMoveZ(0f, 0.5f)
-        .SetEase(Ease.OutQuad));
-
-        seq.OnComplete(() =>
+        _transmitterSequence = DOTween.Sequence();
+        _transmitterSequence.Append(transmitterTransform.DOLocalMove(waypointPos, 1f).SetEase(Ease.OutQuad));
+        _transmitterSequence.Join(transmitterTransform.DORotateQuaternion(Quaternion.identity, 1f).SetEase(Ease.OutQuad));
+        _transmitterSequence.Append(transmitterTransform.DOLocalMoveZ(0f, 0.5f).SetEase(Ease.OutQuad));
+        _transmitterSequence.OnComplete(() =>
         {
             SetInputLock(false);
-
             base.ExitPuzzle();
         });
     }
 
-    /// <summary>
-    /// 버튼 누르기/떼기
-    /// </summary>
-    /// <param name="isPress">누르는 여부</param>
     private void PressButton(bool isPress)
     {
-        float yPos = isPress ? _buttonPressY : _buttonOriginalY;
-
         if (_buttonSequence != null && _buttonSequence.IsActive())
-        {
             _buttonSequence.Kill();
-        }
 
         _buttonSequence = DOTween.Sequence();
-
-        _buttonSequence.Append(transmitterButtonTransform.DOLocalMoveY(yPos, 0.05f)
-        .SetEase(Ease.OutQuad));
+        _buttonSequence.Append(transmitterButtonTransform
+            .DOLocalMoveY(isPress ? BUTTON_PRESS_Y : BUTTON_ORIGINAL_Y, 0.05f)
+            .SetEase(Ease.OutQuad));
     }
 
-    /// <summary>
-    /// 세션 자동 종료 검사 코루틴
-    /// </summary>
-    /// <returns></returns>
-    private IEnumerator AutoSessionEndCheckCoroutine()
+    private void AppendSymbol(char symbol)
     {
-        IsCommunicating = true;
-        yield return new WaitForSeconds(_autoSessionEndTime); // 세션 자동 종료 시간이 지날 때까지 대기 (지나지 않으면 이후 로직 실행 X)
+        _currentWord.Append(symbol);
+        UpdateMorseDisplayUI();
+    }
 
-        IsCommunicating = false;
-
-        SetMorseInputLock(true); // 모스 부호 입력 막음
-
-        // 자동 종료 이유 설명
-        _currentTypeTextCoroutine = StartCoroutine(TypeText(LocalizationHelper.GetLocalizedText("Puzzle/SOS/AutoCloseNoInput"), 0.05f));
-        yield return _currentTypeTextCoroutine;
-        yield return new WaitForSeconds(1f);
-
+    private void ClearWord()
+    {
         _currentWord.Clear();
         UpdateMorseDisplayUI();
-
-        SetMorseInputLock(false); // 모스 부호 입력 막은 거 해제
-
-        _autoSessionEndCheckCoroutine = null;
     }
 
-    /// <summary>
-    /// 홀드 체크 코루틴(시간 계산해서 홀드 판정 시 빨간 불 켜줌)
-    /// </summary>
-    /// <returns></returns>
-    private IEnumerator HoldCheckCoroutine()
-    {
-        // 장음 기준 시간만큼 조용히 대기
-        yield return new WaitForSeconds(_holdThreshold);
-
-        SetLampFeedback(_longPressColor); // 빨간 불로 전환
-        Debug.Log("<color=red>[실시간 알림]</color> 장음 도달!");
-
-        // 최대 누르기 시간(0.3초)까지 남은 시간만큼 더 대기 (0.3초 - 0.2초 = 0.1초)
-        float remainingTime = _maxHoldDuration - _holdThreshold;
-        yield return new WaitForSeconds(remainingTime);
-
-        // 0.3초가 지날 때까지 플레이어가 손을 안 뗐다면 여기서 강제 컷
-        Debug.Log("<color=yellow>[타임아웃]</color> 0.3초 초과! 입력을 강제로 중단합니다.");
-
-        _isHoldForceOver = true; // 홀드 강제 종료 여부 true로 설정
-
-        ExecuteHoldLogic();  // 장음 추가
-        StopFeedback();      // 피드백 종료
-
-        _holdCheckCoroutine = null;
-    }
-
-    /// <summary>
-    /// 단음 입력
-    /// </summary>
-    private void ExecuteTapLogic()
-    {
-        _currentWord.Append(".");
-
-        // UI 텍스트가 연결되어 있다면 실시간으로 갱신
-        UpdateMorseDisplayUI();
-
-        // 개발자 디버그용 로그 (노란색으로 현재까지 쌓인 기호 표시)
-        Debug.Log($"<color=yellow>[단음 . 입력]</color> 현재 기호: {_currentWord}");
-    }
-
-    /// <summary>
-    /// 장음 입력
-    /// </summary>
-    private void ExecuteHoldLogic()
-    {
-        _currentWord.Append("ㅡ");
-
-        // UI 텍스트가 연결되어 있다면 실시간으로 갱신
-        UpdateMorseDisplayUI();
-
-        // 개발자 디버그용 로그
-        Debug.Log($"<color=red>[장음 ㅡ 입력]</color> 현재 기호: {_currentWord}");
-    }
-
-    /// <summary>
-    /// UI 텍스트 갱신 함수
-    /// </summary>
     private void UpdateMorseDisplayUI()
     {
         if (contextText != null)
-        {
             contextText.text = _currentWord.ToString();
-        }
     }
 
-    /// <summary>
-    /// 클릭된 순간 실행 (소리 ON, 단음색 ON)
-    /// </summary>
+    private void SetLamp(bool on)
+    {
+        if (on) _lightMaterial.EnableKeyword("_EMISSION");
+        else _lightMaterial.DisableKeyword("_EMISSION");
+    }
+
+    private void SetLampFeedback(Color color)
+    {
+        _lightMaterial.SetColor("_EmissionColor", color);
+        SetLamp(true);
+    }
+
     private void PlayFeedback()
     {
-        // 페이드 아웃 코루틴 종료
-        if (_audioFadeCoroutine != null)
-        {
-            StopCoroutine(_audioFadeCoroutine);
-            _audioFadeCoroutine = null;
-        }
-
-        // 💡 처음 켤 때는 기본 주황색(shortPressColor)으로 세팅
-        SetLampFeedback(_shortPressColor);
+        StopRoutine(ref _audioFadeCoroutine);
+        SetLampFeedback(ShortPressColor);
 
         if (morseAudioSource != null)
         {
@@ -508,61 +732,32 @@ public class TelegraphKey : PuzzleController, IInteractable
         }
     }
 
-    /// <summary>
-    /// 불빛과 텍스처 Emission을 동시에 제어
-    /// </summary>
-    /// <param name="targetColor"></param>
-    private void SetLampFeedback(Color targetColor)
-    {
-        _communicationLightMaterial.SetColor("_EmissionColor", targetColor);
-        _communicationLightMaterial.EnableKeyword("_EMISSION");
-    }
-
-    /// <summary>
-    /// 버튼에서 손을 뗀 순간 실행 (소리 OFF, 불빛 OFF) ───
-    /// </summary>
     private void StopFeedback()
     {
-        // 소리 끄기 (뚝 끊기면 귀가 아프니 부드럽게 줄어들며 꺼지도록 코루틴 실행)
-        if (morseAudioSource != null && morseAudioSource.isPlaying)
-        {
-            if (_audioFadeCoroutine != null) StopCoroutine(_audioFadeCoroutine);
-            _audioFadeCoroutine = StartCoroutine(FadeOutAudio());
-        }
+        if (morseAudioSource == null || !morseAudioSource.isPlaying) return;
+
+        StopRoutine(ref _audioFadeCoroutine);
+        _audioFadeCoroutine = StartCoroutine(FadeOutAudio());
     }
 
-    /// <summary>
-    /// 아주 빠르게 볼륨을 줄여 뚝 끊기는 느낌을 없애는 코루틴
-    /// </summary>
-    /// <returns></returns>
     private IEnumerator FadeOutAudio()
     {
         float startVolume = morseAudioSource.volume;
         float timer = 0f;
-
-        while (timer < _fadeOutDuration)
+        while (timer < FADE_OUT_DURATION)
         {
             timer += Time.deltaTime;
-            morseAudioSource.volume = Mathf.Lerp(startVolume, 0f, timer / _fadeOutDuration);
+            morseAudioSource.volume = Mathf.Lerp(startVolume, 0f, timer / FADE_OUT_DURATION);
             yield return null;
         }
 
-        // 응답 중이 아니라 플레이어가 입력한 경우에만
-        if (!_isResponding)
-            _communicationLightMaterial.DisableKeyword("_EMISSION"); // 소리 끝나는 타이밍에 불 끄기
-
+        if (!_isResponding) SetLamp(false);
         morseAudioSource.Stop();
-        morseAudioSource.volume = _maxAudioVolume; // 다음 재생을 위해 원래 볼륨으로 리셋
+        morseAudioSource.volume = _maxAudioVolume;
     }
 
-    /// <summary>
-    /// 모스 부호 입력(+제출) 잠금 여부 설정
-    /// </summary>
-    /// <param name="isLock">잠금 여부</param>
     private void SetMorseInputLock(bool isLock)
     {
-        _isPuzzleInputLocked = isLock;
-
         if (isLock)
         {
             Click.Disable();
@@ -575,314 +770,62 @@ public class TelegraphKey : PuzzleController, IInteractable
         }
     }
 
-    /// <summary>
-    /// 전체 메시지 제출
-    /// </summary>
-    /// <param name="morseCode">코드 메시지</param>
-    private IEnumerator SubmitCode(string morseCode)
+    private void StopRoutine(ref Coroutine routine)
     {
-        SetMorseInputLock(true); // 모스부호 입력 막음
-
-        // 데이터와 화면 UI를 깨끗하게 비워줌
-        _currentWord.Clear();
-        UpdateMorseDisplayUI();
-
-        Debug.Log($"<color=green>[통신 전송 완료]</color> 최종 전송된 부호: {morseCode}");
-
-        // 입력된 모스 부호에 따른 응답 로직
-        if (IsSubmarineLeft) // 본부 잠수함이 이미 떠난 경우 -> 응답 없음
-        {
-            _currentTypeTextCoroutine = StartCoroutine(TypeText(LocalizationHelper.GetLocalizedText("Puzzle/SOS/NoResponse"), 0.1f));
-            yield return _currentTypeTextCoroutine;
-            _currentTypeTextCoroutine = null;
-            SetMorseInputLock(false);
-            yield break;
-        }
-
-        IsCommunicating = true;
-
-        if (morseCode == "...ㅡㅡㅡ...") // SOS -> 응답 시퀀스 시작
-        {
-            Debug.Log("SOS 신호 성공! 본부 잠수함 응답 시퀀스 시작.");
-            DeepSeaBridge.Instance.SetContactedHQ(true);
-
-            // 본부와 SOS 통신 업적 달성
-            AchievementManager.UnlockAchievement(GameAchievementID.HQ_CONTACTED);
-            yield return StartCoroutine(SuccessResponse());
-            // 모스부호 입력 막은 걸 풀어주지 않음 (이제 더 이상 입력할 일이 없으므로)
-        }
-        else
-        {
-            // 코드표에 등록된 모스 부호인지 사전에서 확인
-            bool isValidCode = MorseDictionary.MorseToText.ContainsKey(morseCode);
-
-            // 코드표에 있는 모스부호를 보낸 경우 -> SIL (침묵 명령)
-            if (isValidCode)
-            {
-                Debug.Log($"코드표 확인 완료 ({MorseDictionary.MorseToText[morseCode]}). 본부: SIL 송신");
-                _currentPlayMorseCoroutine = StartCoroutine(PlayMorseString("... .. .ㅡ.."));
-                yield return _currentPlayMorseCoroutine;
-                _currentPlayMorseCoroutine = null;
-            }
-            // 코드표에 없는 잘못된 모스부호를 보낸 경우 -> RPT (재요청)
-            else
-            {
-                Debug.Log("알 수 없는 부호. 본부: RPT 송신");
-                _currentPlayMorseCoroutine = StartCoroutine(PlayMorseString(".ㅡ. .ㅡㅡ. ㅡ"));
-                yield return _currentPlayMorseCoroutine;
-                _currentPlayMorseCoroutine = null;
-
-            }
-            SetMorseInputLock(false); // 모스부호 입력 막은 거 해제
-        }
-
-        IsCommunicating = false;
+        if (routine == null) return;
+        StopCoroutine(routine);
+        routine = null;
     }
 
-    /// <summary>
-    /// 성공 응답
-    /// </summary>
-    /// <returns></returns>
-    private IEnumerator SuccessResponse()
+    private void StopAllActiveSequences()
     {
-        if (!IsSuccessed)
-        {
-            IsSuccessed = true;
+        StopRoutine(ref _activeSequenceCoroutine); // 중첩(yield return) 코루틴도 함께 정지됨
+        StopRoutine(ref _audioFadeCoroutine);
 
-            SetInputLock(true); // 나가지 못하도록 입력 막기
-            noiseAudioSource.Play(); // 노이즈 재생
-
-            yield return StartCoroutine(TypeText(LocalizationHelper.GetLocalizedText("Puzzle/SOS/SosDetails"), 0.1f));
-            yield return new WaitForSeconds(2f);
-
-            yield return StartCoroutine(TypeText("... ...", 0.1f));
-            yield return new WaitForSeconds(1f);
-            contextText.text = ""; // 기존 텍스트 초기화
-
-            noiseAudioSource.Stop(); // 노이즈 중지
-            SetInputLock(false); // 입력 잠금 해제
-
-            // 모스 부호 입력 관련 구독은 해제 -> 더 이상 클릭, 우클릭으로 입력 불가
-            Click.started -= OnClickStarted;
-            Click.canceled -= OnClickCanceled;
-            RightClick.performed -= OnRightClickPerformed;
-
-            // 본부 응답 수신 직전 세이브 포인트 저장
-            SavePointManager.Instance.UpdateSavePoint(ESavePointType.HQContacted, GameTime.Instance.TimeSinceStart);
-        }
-
-        // HAS 문장 수신
-        _currentPlayMorseCoroutine = StartCoroutine(PlayMorseString(HAS_SIGNAL));
-        yield return _currentPlayMorseCoroutine;
-        _currentPlayMorseCoroutine = null;
-
-        // 끝까지 다 들었을 때만 완료 처리!
-        _hasCompletedFirstResponse = true;
-
-        _currentTypeTextCoroutine = StartCoroutine(TypeText(LocalizationHelper.GetLocalizedText("Puzzle/SOS/RecComplete"), 0.1f));
-        yield return _currentTypeTextCoroutine;
-        _currentTypeTextCoroutine = null;
-
-        yield return new WaitForSeconds(1f);
-
-        // 본부 잠수함 떠남
-        radarController.LeaveSubmarine();
-
-        // 방어적 중복 제거 후 등록 -> 안 나가고 바로 E키 눌러서 녹음 재생 가능
-        KeyE.performed -= OnKeyEPerformed;
-        KeyE.performed += OnKeyEPerformed; // E키 사용 가능
-        inventoryManager.UpdateActionText(); // 액션 텍스트 업데이트
-    }
-
-    /// <summary>
-    /// 본부 잠수함의 모스부호 응답을 소리와 불빛으로 재생하는 코루틴
-    /// </summary>
-    /// <param name="morsePattern">현재 응답</param>
-    /// <returns></returns>
-    private IEnumerator PlayMorseString(string morsePattern)
-    {
-        _isResponding = true;
-        noiseAudioSource.Play();
-
-        // 단음/장음 기준 시간 설정
-        float dotDuration = 0.2f; // 1단위
-        float dashDuration = 0.6f; // 3단위
-        float symbolGap = 0.5f; // 1단위 + 0.05f(소리 페이드 아웃)
-        float letterGap = 1.2f; // 3단위
-        float wordGap = 2.5f; // 7단위
-
-        // 응답 시작 시 초록불 켜주기
-        SetLampFeedback(Color.green * 4f);
-        yield return new WaitForSeconds(1f);
-
-        foreach (char c in morsePattern)
-        {
-            if (c == ' ')
-            {
-                // 글자 사이의 공백
-                yield return new WaitForSeconds(letterGap);
-                continue;
-            }
-            else if (c == '*')
-            {
-                // 단어 사이의 공백
-                yield return new WaitForSeconds(wordGap);
-                continue;
-            }
-
-            // 1. 소리와 불빛 켜기
-            morseAudioSource.Play();
-            // SetLampFeedback(_shortPressColor); // 본부 신호는 기본 주황색으로 깜빡이게 처리
-
-            // 2. 신호 종류(. 또는 ㅡ)에 따라 정해진 시간만큼 소리 유지
-            if (c == '.')
-            {
-                yield return new WaitForSeconds(dotDuration);
-            }
-            else if (c == 'ㅡ')
-            {
-                yield return new WaitForSeconds(dashDuration);
-            }
-
-            StopFeedback();
-
-            // 심볼(점, 선) 사이의 공백
-            yield return new WaitForSeconds(symbolGap);
-        }
-
-        // 신호등, 소리 끄기
-        yield return new WaitForSeconds(0.5f);
-        _communicationLightMaterial.DisableKeyword("_EMISSION");
-        noiseAudioSource.Stop();
-
-        _isResponding = false;
-    }
-
-    /// <summary>
-    /// 텍스트를 한 글자씩 빠르게 타이핑하는 코루틴
-    /// </summary>
-    private IEnumerator TypeText(string message, float typingDuration)
-    {
-        if (contextText == null) yield break;
-
-        contextText.text = ""; // 기존 텍스트 초기화
-
-        // 문자열을 한 글자씩 쪼개서 붙여나갑니다.
-        foreach (char letter in message)
-        {
-            contextText.text += letter;
-
-            // typingAudioSource.PlayOneShot(typeClickSound, 0.5f);
-
-            yield return new WaitForSeconds(typingDuration);
-        }
-    }
-
-    /// <summary>
-    /// 녹음 재생
-    /// </summary>
-    public void PlayRecording()
-    {
-        _currentPlayRecordingCoroutine = StartCoroutine(PlayRecordingCoroutine());
-    }
-
-    /// <summary>
-    /// 녹음 재생 코루틴
-    /// </summary>
-    /// <returns></returns>
-    private IEnumerator PlayRecordingCoroutine()
-    {
-        noiseAudioSource.Play();
-        contextText.text = ""; // 기존 텍스트 초기화
-
-        _currentPlayMorseCoroutine = StartCoroutine(PlayMorseString(HAS_SIGNAL));
-        yield return _currentPlayMorseCoroutine;
-        _currentPlayMorseCoroutine = null;
-
-        yield return new WaitForSeconds(1f);
-
-        _currentTypeTextCoroutine = StartCoroutine(TypeText(LocalizationHelper.GetLocalizedText("Puzzle/SOS/PlaybackComplete"), 0.1f));
-        yield return _currentTypeTextCoroutine;
-        _currentTypeTextCoroutine = null;
-
-        noiseAudioSource.Stop();
-
-        _currentPlayRecordingCoroutine = null;
-    }
-
-    private void StopRecording()
-    {
-        if (_currentPlayRecordingCoroutine != null)
-        {
-            StopCoroutine(_currentPlayRecordingCoroutine);
-            _currentPlayRecordingCoroutine = null;
-        }
-
-        if (_currentPlayMorseCoroutine != null)
-        {
-            StopCoroutine(_currentPlayMorseCoroutine);
-            _currentPlayMorseCoroutine = null;
-
-        }
-
-        if (_currentTypeTextCoroutine != null)
-        {
-            StopCoroutine(_currentTypeTextCoroutine);
-            _currentTypeTextCoroutine = null;
-        }
-
-        if (_communicationLightMaterial != null)
-            _communicationLightMaterial.DisableKeyword("_EMISSION");
-
+        if (_lightMaterial != null) SetLamp(false);
         _isResponding = false;
 
         if (noiseAudioSource != null) noiseAudioSource.Stop();
         if (morseAudioSource != null) morseAudioSource.Stop();
     }
 
-    /// <summary>
-    /// 점프스케어 시 즉시 파괴를 통한 고장
-    /// </summary>
     public void BrokeWithJumpscare()
     {
         IsBrokenWithJumpscare = true;
-        bodyRenderer.material.color = Color.black; // 검정색으로 변경
+        bodyRenderer.material.color = Color.black;
     }
+
     #endregion
 
     #region Save & Load
 
-    /// <summary>
-    /// 본부 통신 상태 복원
-    /// <para> - SOS 통신 성공 여부 복원 </para>
-    /// <para> - 본부 첫 응답 수신 완료 여부 복원 </para>
-    /// <para> - 본부 잠수함 후퇴 여부 복원 </para>
-    /// </summary>
-    public void RestoreCommunicationState(bool isSOSSuccessed, bool hasCompletedFirstResponse, bool isSubmarineLeft)
+    public void RestoreCommunicationState(bool isSOSSuccessed, bool hasSentSOS, bool isSubmarineLeft)
     {
         IsSuccessed = isSOSSuccessed;
-        _hasCompletedFirstResponse = hasCompletedFirstResponse;
+        HasSentSOS = hasSentSOS;
         IsSubmarineLeft = isSubmarineLeft;
+        _remainingAttempts = MAX_ATTEMPTS; // 로드 시 기회는 항상 초기화
 
-        // 통신 진행 관련 상태 초기화
+        if (IsSubmarineLeft)
+        {
+            _currentState = IsSuccessed ? EPuzzleState.CompletedSuccess : EPuzzleState.CompletedFail;
+        }
+        else if (HasSentSOS)
+        {
+            GenerateChallengeCode();
+            _currentState = EPuzzleState.PlayingSOSIntro; // 또는 PlayingChallengeCode
+        }
+        else
+        {
+            _currentState = EPuzzleState.WaitingSOS;
+        }
+
         IsCommunicating = false;
         _isResponding = false;
-        _isPuzzleInputLocked = false;
         _isHoldForceOver = false;
 
-        // 기존 입력 및 텍스트 초기화
-        _currentWord.Clear();
-        UpdateMorseDisplayUI();
-
-        // 통신 소리 및 신호등 초기화
-        StopRecording();
-
-        Debug.Log(
-            $"[TelegraphKey] 통신 상태 복원 완료\n" +
-            $"SOS 성공: {IsSuccessed}\n" +
-            $"첫 응답 완료: {_hasCompletedFirstResponse}\n" +
-            $"본부 잠수함 후퇴: {IsSubmarineLeft}"
-        );
+        ClearWord();
+        StopAllActiveSequences();
     }
 
     #endregion

@@ -58,6 +58,7 @@ public class ObjectiveManager : MonoBehaviour
         // [메인 목표] ----------------------------------------------------
         mainObjectives.Add(new ObjectiveProgress { objectiveName = "EscapeCrewRoom", localizationKey = "Objective/Main/EscapeCrewRoom", isUnlocked = true });
         mainObjectives.Add(new ObjectiveProgress { objectiveName = "RestorePower", localizationKey = "Objective/Main/RestorePower" });
+        mainObjectives.Add(new ObjectiveProgress { objectiveName = "RequestHelicopterSupport", localizationKey = "Objective/Main/RequestHelicopterSupport" });
         mainObjectives.Add(new ObjectiveProgress { objectiveName = "CheckDB", localizationKey = "Objective/Main/CheckDB" });
         mainObjectives.Add(new ObjectiveProgress { objectiveName = "GetSample", localizationKey = "Objective/Main/GetSample" });
         mainObjectives.Add(new ObjectiveProgress { objectiveName = "CraftCure", localizationKey = "Objective/Main/CraftCure" });
@@ -164,7 +165,7 @@ public class ObjectiveManager : MonoBehaviour
     }
 
     /// <summary>
-    /// 클러이한 목표 다음에 활성화될 목표들 해금
+    /// 클리어한 목표 다음에 활성화될 목표들 해금
     /// </summary>
     /// <param name="clearedObjectiveName"></param>
     private void CheckAndUnlockNextObjectives(string clearedObjectiveName)
@@ -180,7 +181,8 @@ public class ObjectiveManager : MonoBehaviour
         // 2. 전력 복구 성공 시
         else if (clearedObjectiveName == "RestorePower")
         {
-            // 메인 - 연구실 3개 해금
+            // 메인 - 헬기 지원 요청 + 연구실 3개 해금
+            UnlockObjective("RequestHelicopterSupport");
             UnlockObjective("CheckDB");
             UnlockObjective("GetSample");
             UnlockObjective("CraftCure");
