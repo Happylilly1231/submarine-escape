@@ -12,6 +12,12 @@ public class WorldSaveData
 
     // 월드 아이템 상태
     public List<WorldItemSaveData> worldItems = new List<WorldItemSaveData>();
+
+    // 실험실 시험관
+    public LabEquipmentSaveData[] testTubeStates;
+
+    // 실험실 페트리 접시
+    public LabEquipmentSaveData[] petriDishStates;
 }
 
 /// <summary>

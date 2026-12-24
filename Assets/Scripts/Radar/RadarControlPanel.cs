@@ -17,6 +17,7 @@ public class RadarControlPanel : InteractableBase
 
     private bool _isPowerOn = false; // 전력 켜져 있는지 여부
     private bool _isBroken = false; // 고장 여부
+    public bool IsBroken => _isBroken;
 
     private InventoryManager inventoryManager;
 
@@ -88,12 +89,18 @@ public class RadarControlPanel : InteractableBase
     /// </summary>
     private void SetPower(bool isPowerOn)
     {
+        _isPowerOn = isPowerOn;
+
+        // 세이브 데이터 복원 중에는 심해 괴물 접근 시작 시간을 변경하지 않음
+        if (SavePointManager.Instance != null && SavePointManager.Instance.HasPendingLoad)
+            return;
+
+        // 최초 전력 복구 시 접근 시작
         if (isPowerOn && !radarController.IsUpdateStart)
         {
             radarController.IsUpdateStart = true;
             radarController.CurrentMonsterAppearTime = GameTime.Instance.TimeSinceStart;
         }
-        _isPowerOn = isPowerOn;
     }
 
     /// <summary>
@@ -137,5 +144,26 @@ public class RadarControlPanel : InteractableBase
         FocusManager.Instance.PopFocusState(); // 이전 포커스 복구
         SubmarineInGameManager.instance.SetActiveInGameUI(true); // 인게임 UI 활성화
         _isBroken = false;
+    }
+
+    /// <summary>
+    /// 레이더 패널 전력 상태 복원
+    /// </summary>
+    public void RestorePowerState(bool isPowerOn)
+    {
+        _isPowerOn = isPowerOn;
+    }
+
+    /// <summary>
+    /// 레이더 고장 상태 복원
+    /// </summary>
+    public void RestoreBrokenState(bool isBroken)
+    {
+        _isBroken = isBroken;
+
+        if (isBroken)
+        {
+            radarController.SetTurnOnScreen(false);
+        }
     }
 }

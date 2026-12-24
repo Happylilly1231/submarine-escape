@@ -9,9 +9,15 @@ public class SubmarineSaveHandler : MonoBehaviour, ISaveSceneHandler
     [SerializeField] private KeyPadController crewKeyPadController;
     [SerializeField] private PowerSwitch powerSwitch;
     [SerializeField] private TelegraphKey telegraphKey;
+    [SerializeField] private RadarControlPanel radarControlPanel;
 
     [Header("Objective References")]
     [SerializeField] private ObjectiveManager objectiveManager;
+
+    [Header("Lab Equipment References")]
+    [SerializeField] private TestTube[] testTubes = new TestTube[6];
+
+    [SerializeField] private PetriDish[] petriDishes = new PetriDish[3];
 
     private SubmarineInGameManager _inGameManager;
 
@@ -86,6 +92,9 @@ public class SubmarineSaveHandler : MonoBehaviour, ISaveSceneHandler
         // SaveFurniture(data.worldData);
         SaveWorldItems(data.worldData, data.savePointType);
 
+        // 실험 기구 내부 재료 저장
+        SaveLabEquipment(data.worldData);
+
         Debug.Log("[SubmarineSaveHandler] 게임 상태 저장 데이터 수집 완료");
     }
 
@@ -99,22 +108,25 @@ public class SubmarineSaveHandler : MonoBehaviour, ISaveSceneHandler
         //RestoreFurniture(data.worldData);
         RestoreWorldItems(data.worldData);
 
-        // 2. 플레이어 상태 복원
+        // 2. 실험 기구 내부 재료 복원
+        RestoreLabEquipment(data.worldData);
+
+        // 3. 플레이어 상태 복원
         RestorePlayer(data.playerData);
         RestoreInventory(data.playerData);
 
-        // 3. 기타 게임 상태 복원
+        // 4. 기타 게임 상태 복원
         RestoreHelicopter(data.helicopterData);
         RestoreObjectives(data.objectiveData);
         RestorePlayerNote(data);
 
-        // 4. 몬스터 위치 및 상태 복원
+        // 5. 몬스터 위치 및 상태 복원
         RestoreMonster(data.monsterData);
 
-        // 5. 모든 복원 완료 후 몬스터 폭주 시작
+        // 6. 모든 복원 완료 후 몬스터 폭주 시작
         RestoreMonsterRage(data.monsterData);
 
-        // 6. 백룸 탈출 직후 생체 데이터 및 주사기 복원
+        // 7. 백룸 탈출 직후 생체 데이터 및 주사기 복원
         if (data.savePointType == ESavePointType.BackroomEscape)
         {
             SpinalCord.RestoreExtractedBioData(data.puzzleData);
@@ -330,7 +342,7 @@ public class SubmarineSaveHandler : MonoBehaviour, ISaveSceneHandler
         data.currentAlertArea = _inGameManager.CurrentAlertArea; // 경보 구역 저장
         data.currentDestroyEquipmentIndex = _inGameManager.CurrentDestroyEquipmentIndex; // 현재 파괴할 장치 인덱스 저장
 
-        data.deepSeaMonsterTimerData = Radar.CaptureMonsterTimerData();// 심해 괴물 타이머 저장
+        data.deepSeaMonsterTimerData = Radar.SaveMonsterTimerData();// 심해 괴물 타이머 저장
         data.torpedoHitCount = DeepSeaMonster.TorpedoHitCount;// 심해 괴물 어뢰 명중 횟수 저장
     }
 
@@ -867,17 +879,20 @@ public class SubmarineSaveHandler : MonoBehaviour, ISaveSceneHandler
         // 어뢰 발사 횟수
         data.torpedoLaunchCount = Radar.CurrentTorpedoIndex;
 
-        // 심해 괴물 명중 여부
+        // 심해 괴물 어뢰 명중 여부
         data.isTorpedoFireSuccess = _inGameManager.IsFireSuccess;
 
-        // 본부 잠수함 명중 여부
+        // 레이더 고장 여부
+        data.isRadarBroken = radarControlPanel.IsBroken;
+
+        // 본부 잠수함 어뢰 명중 여부
         data.isHQSubmarineHit = Radar.IsHQSubmarineHit;
 
-        // 본부 통신 상태 저장
+        // 본부 통신 상태
         data.isSOSSuccessed = telegraphKey.IsSuccessed;
-
         data.hasCompletedFirstResponse = telegraphKey.HasCompletedFirstResponse;
 
+        // 본부 잠수함 이탈 여부
         data.isSubmarineLeft = telegraphKey.IsSubmarineLeft;
 
         // 백룸 탈출 상태
@@ -903,23 +918,127 @@ public class SubmarineSaveHandler : MonoBehaviour, ISaveSceneHandler
         // 전력 복구 및 전원 상태
         powerSwitch.RestorePowerState(data.isPowerRestored, data.isPowerOn);
 
+        // 레이더 패널 전력 상태 복원
+        radarControlPanel.RestorePowerState(data.isPowerOn);
+
+        // 레이더 고장 상태 복원
+        radarControlPanel.RestoreBrokenState(data.isRadarBroken);
+
+        // 어뢰 발사 횟수 복원
+        Radar.RestoreTorpedoLaunchCount(data.torpedoLaunchCount);
+
+        // 심해 괴물 어뢰 명중 여부 복원
+        _inGameManager.IsFireSuccess = data.isTorpedoFireSuccess;
+
         // 본부 통신 상태 복원
         telegraphKey.RestoreCommunicationState(
             data.isSOSSuccessed,
             data.hasCompletedFirstResponse,
-            data.isSubmarineLeft
+            data.isSubmarineLeft || data.isHQSubmarineHit
         );
 
         // 본부 잠수함 상태 복원
-        Radar.RestoreHQSubmarineState(
-            data.isSubmarineLeft,
-            data.isHQSubmarineHit
-        );
+        Radar.RestoreHQSubmarineState(data.isSubmarineLeft, data.isHQSubmarineHit);
 
         // 백룸 탈출 상태 복원
         Backroom.RestoreBackroomState(data.isBackroomEscaped);
 
         Debug.Log("[SubmarineSaveHandler] 퍼즐 상태 복원 완료");
+    }
+    #endregion
+
+    #region 실험실
+    /// <summary>
+    /// 실험실 기구 내부 재료 저장
+    /// </summary>
+    private void SaveLabEquipment(WorldSaveData data)
+    {
+        // 시험관 저장
+        data.testTubeStates = new LabEquipmentSaveData[testTubes.Length];
+
+        for (int i = 0; i < testTubes.Length; i++)
+        {
+            if (testTubes[i] == null)
+            {
+                throw new InvalidOperationException($"시험관 참조 누락: {i}");
+            }
+
+            data.testTubeStates[i] = testTubes[i].GetSaveData();
+        }
+
+        // 페트리 접시 저장
+        data.petriDishStates = new LabEquipmentSaveData[petriDishes.Length];
+
+        for (int i = 0; i < petriDishes.Length; i++)
+        {
+            if (petriDishes[i] == null)
+            {
+                throw new InvalidOperationException($"페트리 접시 참조 누락: {i}");
+            }
+
+            data.petriDishStates[i] = petriDishes[i].GetSaveData();
+        }
+
+        Debug.Log(
+            $"[SubmarineSaveHandler] 실험 기구 저장 완료\n" +
+            $"시험관: {testTubes.Length}개\n" +
+            $"페트리 접시: {petriDishes.Length}개"
+        );
+    }
+
+    /// <summary>
+    /// 실험실 기구 내부 재료 복원
+    /// </summary>
+    private void RestoreLabEquipment(WorldSaveData data)
+    {
+        // Resources/Items에 존재하는 아이템 검색
+        Dictionary<string, Item> itemDictionary = GetItemDictionary();
+
+        // 시험관 복원
+        if (data.testTubeStates != null)
+        {
+            int count = Mathf.Min(
+                testTubes.Length,
+                data.testTubeStates.Length
+            );
+
+            for (int i = 0; i < count; i++)
+            {
+                if (testTubes[i] == null)
+                {
+                    throw new InvalidOperationException($"시험관 참조 누락: {i}");
+                }
+
+                testTubes[i].RestoreSaveData(data.testTubeStates[i], itemDictionary);
+            }
+        }
+
+        // 페트리 접시 복원
+        if (data.petriDishStates != null)
+        {
+            int count = Mathf.Min(
+                petriDishes.Length,
+                data.petriDishStates.Length
+            );
+
+            for (int i = 0; i < count; i++)
+            {
+                if (petriDishes[i] == null)
+                {
+                    throw new InvalidOperationException($"페트리 접시 참조 누락: {i}");
+                }
+
+                petriDishes[i].RestoreSaveData(
+                    data.petriDishStates[i],
+                    itemDictionary
+                );
+            }
+        }
+
+        // 실험 기구 슬롯 UI 갱신
+        SampleSlotUIManager.Instance?.UpdateSampleUI();
+
+        Debug.Log("[SubmarineSaveHandler] 실험 기구 재료 복원 완료");
     }
     #endregion
 }
