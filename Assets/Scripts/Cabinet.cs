@@ -20,6 +20,8 @@ public class Cabinet : InteractableBase
     [SerializeField] private float openAngle = -90f;
     [SerializeField] private float rotateDuration = 0.5f;
 
+    public CabinetLockType LockType => lockType;
+
     private bool _isOpen = false; // 열린/닫힌 상태
     private bool _isMoving = false; // 이동 여부
     private Quaternion _closedRot; // 초기 회전값
@@ -105,4 +107,14 @@ public class Cabinet : InteractableBase
         if (lockType == CabinetLockType.None) return false;
         return item == keyItem;
     }
+
+    #region Save & Load
+    /// <summary>
+    /// 캐비넷 잠금 상태 복원
+    /// </summary>
+    public void RestoreLockState(CabinetLockType savedLockType)
+    {
+        lockType = savedLockType;
+    }
+    #endregion
 }

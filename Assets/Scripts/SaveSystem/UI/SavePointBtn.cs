@@ -25,44 +25,51 @@ public class SavePointBtn : MonoBehaviour
         if (SavePointManager.Instance == null)
             return;
 
-        List<SavePointData> allSavePoints = SavePointManager.Instance.GetSavePoints();
+        // 실제 저장 순서대로 세이브 포인트 가져오기
+        List<SavePointData> orderedSavePoints = SavePointManager.Instance.GetOrderedSavePoints();
 
-        for (int i = 0; i < saveBtns.Count; i++)
+        // 버튼 초기화
+        foreach (Button btn in saveBtns)
         {
-            Button btn = saveBtns[i];
-
             if (btn == null)
                 continue;
 
-            // 기존 버튼 클릭 이벤트 제거
             btn.onClick.RemoveAllListeners();
 
-            // 세이브 데이터가 존재하지 않는 경우
-            if (i >= allSavePoints.Count)
-            {
-                btn.gameObject.SetActive(false);
-                continue;
-            }
+            btn.gameObject.SetActive(false);
+        }
 
-            SavePointData data = allSavePoints[i];
+        // 표시 가능한 버튼 검색
+        List<Button> availableButtons = saveBtns.FindAll(btn => btn != null);
 
-            // 해금되지 않은 세이브 포인트 비활성화
-            if (data == null || !data.isUnlocked)
-            {
-                btn.gameObject.SetActive(false);
-                continue;
-            }
+        // 실제 Hierarchy 순서대로 버튼 정렬
+        availableButtons.Sort((a, b) => a.transform.GetSiblingIndex().CompareTo(b.transform.GetSiblingIndex()));
 
-            // 해금된 세이브 포인트 활성화
+        int count = Mathf.Min(availableButtons.Count, orderedSavePoints.Count);
+
+        // 저장 순서대로 버튼 정보 적용
+        for (int i = 0; i < count; i++)
+        {
+            Button btn = availableButtons[i];
+
+            SavePointData data = orderedSavePoints[i];
+
+            // 버튼 활성화
             btn.gameObject.SetActive(true);
 
-            // 세이브 포인트 정보 표시
+            // 버튼 내용 갱신
             UpdateButtonContent(btn, data);
 
-            // 버튼 클릭 이벤트 연결
+            // 실제 세이브 포인트 종류 연결
             ESavePointType targetType = data.savePointType;
 
             btn.onClick.AddListener(() => OnSavePointButtonClicked(targetType));
+        }
+
+        // 버튼 개수 부족 검사
+        if (orderedSavePoints.Count > availableButtons.Count)
+        {
+            Debug.LogWarning("[SavePointBtn] 세이브 포인트 버튼 개수가 부족합니다.");
         }
     }
 

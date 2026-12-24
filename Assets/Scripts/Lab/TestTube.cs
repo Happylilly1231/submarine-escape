@@ -240,4 +240,49 @@ public class TestTube : LabEquipment
         if (obj is PetriDish) return true;
         return base.CanInsert(obj);
     }
+
+    #region 세이브 시스템
+
+    /// <summary>
+    /// 시험관 재료 및 조합 결과 저장
+    /// </summary>
+    public override LabEquipmentSaveData GetSaveData()
+    {
+        LabEquipmentSaveData data = base.GetSaveData();
+
+        // 조합 결과물 여부
+        data.isResult = _isResultTube;
+
+        // 치료제 분석 결과
+        data.isSuccess = IsSuccess;
+        data.isH1 = IsH1;
+        data.isH2S1 = IsH2S1;
+
+        return data;
+    }
+
+    /// <summary>
+    /// 시험관 재료 및 조합 결과 복원
+    /// </summary>
+    public override void RestoreSaveData(LabEquipmentSaveData data, Dictionary<string, Item> itemDictionary)
+    {
+        if (data == null)
+            return;
+
+        // 샘플 및 괴물의 피 복원
+        base.RestoreSaveData(data, itemDictionary);
+
+        // 조합 결과물 여부 복원
+        _isResultTube = data.isResult;
+
+        // 치료제 분석 결과 복원
+        IsSuccess = data.isSuccess;
+        IsH1 = data.isH1;
+        IsH2S1 = data.isH2S1;
+
+        // 시험관 외관 갱신
+        UpdateVisuals();
+    }
+
+    #endregion
 }

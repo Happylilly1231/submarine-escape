@@ -81,7 +81,11 @@ public class PetriDish : LabEquipment, IInteractable
 
         for (int i = 0; i < sampleRenderers.Length; i++)
         {
-            if (i >= MaxSlots) break;
+            if (i >= MaxSlots || i >= slots.Length)
+            {
+                sampleRenderers[i].gameObject.SetActive(false);
+                continue;
+            }
 
             // 데이터가 있으면 켜고, 없으면 끔
             bool hasData = !Slots[i].IsEmpty;
@@ -248,4 +252,60 @@ public class PetriDish : LabEquipment, IInteractable
 
         // seq.Append(sampleRenderers[i].DOColor(new Color(120f / 255f, 90f / 255f, 100f / 255f), 1.5f));
     }
+
+    #region 세이브 시스템
+
+    /// <summary>
+    /// 페트리 접시 재료 및 실험 결과 저장
+    /// </summary>
+    public override LabEquipmentSaveData GetSaveData()
+    {
+        LabEquipmentSaveData data = base.GetSaveData();
+
+        // 조합 결과물 여부
+        data.isResult = _containsResult;
+
+        // 치료제 분석 결과
+        data.isSuccess = IsSuccess;
+        data.isH1 = IsH1;
+        data.isH2S1 = IsH2S1;
+
+        // 괴물의 피 투입 및 혼합 여부
+        data.isMonsterBloodDropped = isMonsterBloodDropped;
+        data.isMonsterBloodMixed = isMonsterBloodMixed;
+
+        return data;
+    }
+
+    /// <summary>
+    /// 페트리 접시 재료 및 실험 결과 복원
+    /// </summary>
+    public override void RestoreSaveData(LabEquipmentSaveData data, Dictionary<string, Item> itemDictionary)
+    {
+        if (data == null)
+            return;
+
+        // 샘플 복원
+        base.RestoreSaveData(data, itemDictionary);
+
+        // 조합 결과물 여부 복원
+        _containsResult = data.isResult;
+
+        // 치료제 분석 결과 복원
+        IsSuccess = data.isSuccess;
+        IsH1 = data.isH1;
+        IsH2S1 = data.isH2S1;
+
+        // 괴물의 피 투입 및 혼합 여부 복원
+        isMonsterBloodDropped = data.isMonsterBloodDropped;
+        isMonsterBloodMixed = data.isMonsterBloodMixed;
+
+        // 혼합 연출 진행 상태 초기화
+        isMixing = false;
+
+        // 외관 갱신
+        RefreshVisuals();
+    }
+
+    #endregion
 }

@@ -77,11 +77,6 @@ public class RadarLauncher : MonoBehaviour
     /// </summary>
     public void RealFire()
     {
-        Debug.LogWarning(
-        $"[RadarLauncher] 실제 어뢰 발사 요청\n" +
-        $"CurrentTorpedoIndex: {_radarController.CurrentTorpedoIndex}\n" +
-        $"StackTrace:\n{System.Environment.StackTrace}"
-        );
         // 현재 실행 중이던 발사 코루틴 중지
         StopFireAnimationLoop();
 
@@ -204,10 +199,10 @@ public class RadarLauncher : MonoBehaviour
         }
         _radarDisplay.ResetUIAfterFire(); // UI 초기화
 
-        // 실제 발사가 완료된 경우에만 세이브 포인트 갱신
-        if (fireMode == FireMode.Real)
+        // 명중한 모든 타겟의 상태 변경 완료 후 저장
+        if (fireMode == FireMode.Real && currentExplosionTargets.Count > 0)
         {
-            UpdateTorpedoSavePoint();
+            SaveTorpedoLaunchPoint();
         }
     }
 
@@ -241,15 +236,29 @@ public class RadarLauncher : MonoBehaviour
     {
         List<ExplosionTarget> explosionTargets = new List<ExplosionTarget>();
 
-        Vector3[] targetPositions = { deepSeaMonster.CurrentPos, submarine2.CurrentPos };
+        // Vector3[] targetPositions = { deepSeaMonster.CurrentPos, submarine2.CurrentPos };
 
-        for (int i = 0; i < targetPositions.Length; i++)
+        // for (int i = 0; i < targetPositions.Length; i++)
+        // {
+        //     // 현재 어뢰와 타겟과의 3차원 거리가 폭발 가능 거리 내에 있을 때 -> 폭발 가능 타겟 리스트에 추가
+        //     if (Vector3.Distance(currentTorpedoPos, targetPositions[i]) <= availableDistance) // Z좌표까지 고려할 때 반경 내에 있음
+        //     {
+        //         explosionTargets.Add((ExplosionTarget)i);
+        //     }
+        // }
+
+        // 심해 괴물 충돌 판정
+        if (deepSeaMonster.IsCurrentActive &&
+            Vector3.Distance(currentTorpedoPos, deepSeaMonster.CurrentPos) <= availableDistance)
         {
-            // 현재 어뢰와 타겟과의 3차원 거리가 폭발 가능 거리 내에 있을 때 -> 폭발 가능 타겟 리스트에 추가
-            if (Vector3.Distance(currentTorpedoPos, targetPositions[i]) <= availableDistance) // Z좌표까지 고려할 때 반경 내에 있음
-            {
-                explosionTargets.Add((ExplosionTarget)i);
-            }
+            explosionTargets.Add(ExplosionTarget.DeepSeaMonster);
+        }
+
+        // 본부 잠수함 충돌 판정
+        if (submarine2.IsCurrentActive && !_radarController.IsHQSubmarineHit &&
+            Vector3.Distance(currentTorpedoPos, submarine2.CurrentPos) <= availableDistance)
+        {
+            explosionTargets.Add(ExplosionTarget.Submarine2);
         }
 
         return explosionTargets;
@@ -268,12 +277,14 @@ public class RadarLauncher : MonoBehaviour
                 HitMonster(); // 심해 괴물 맞춤
                 break;
             case ExplosionTarget.Submarine2: // 다른 잠수함에 닿으면 -> 즉시 폭발, 이후 레이더에서 아예 사라짐(통신 불가)
+                if (!submarine2.IsCurrentActive)
+                    return;
+                _radarController.HitHQSubmarine();
                 Debug.Log("다른 잠수함 닿아서 폭발");
-                submarine2.IsCurrentActive = false; // 다른 잠수함 위치 갱신 중 아님으로 설정
-                _radarController.IsHQSubmarineHit = true;
+                //submarine2.IsCurrentActive = false; // 다른 잠수함 위치 갱신 중 아님으로 설정
                 // 어뢰로 본부 잠수함 맞춤 업적 달성
                 AchievementManager.UnlockAchievement(GameAchievementID.TORPEDO_HIT_HQ);
-                StartCoroutine(_radarDisplay.FadeInOut(false, submarine2, _fadeDuration)); // 다른 잠수함 페이드 아웃되면서 물러남(이후 아예 사라짐)
+                //StartCoroutine(_radarDisplay.FadeInOut(false, submarine2, _fadeDuration)); // 다른 잠수함 페이드 아웃되면서 물러남(이후 아예 사라짐)
                 break;
         }
     }
@@ -283,65 +294,88 @@ public class RadarLauncher : MonoBehaviour
     /// </summary>
     private void HitMonster()
     {
+        if (!deepSeaMonster.IsCurrentActive)
+            return;
+
         // 어뢰로 심해 괴물 맞춤 업적 달성
         AchievementManager.UnlockAchievement(GameAchievementID.TORPEDO_HIT_MONSTER);
 
-        SubmarineInGameManager.instance.DeepSeaMonsterController.OnTorpedoHit(); // 심해 괴물 어뢰 맞았을 때 함수 호출
+        // 심해 괴물 명중 횟수 증가
+        SubmarineInGameManager.instance.DeepSeaMonsterController.OnTorpedoHit();
         SubmarineInGameManager.instance.IsFireSuccess = true;
-        _radarController.MonsterAudioSource.Stop();
-        _radarController.MonsterAudioSource.volume = 0f;
-        _radarController.LastShakeMinute = 0;
-        //StartCoroutine(RunAwayMonster()); // 심해 괴물 도망
 
-        // 심해 괴물 후퇴 및 재등장 타이머 시작
-        _radarController.StartMonsterRetreat(_monsterWaitTime);
+        // // 어뢰 발사 횟수에 따른 세이브 포인트 저장
+        // ESavePointType savePointType = _radarController.CurrentTorpedoIndex switch
+        // {
+        //     1 => ESavePointType.TorpedoFirstLaunch,
+        //     2 => ESavePointType.TorpedoSecondLaunch,
+        //     3 => ESavePointType.TorpedoThirdLaunch,
+        //     _ => throw new ArgumentOutOfRangeException()
+        // };
+        // SavePointManager.Instance.UpdateSavePoint(savePointType, GameTime.Instance.TimeSinceStart);
 
-        // 후퇴 연출
-        StartCoroutine(_radarDisplay.FadeInOut(true, deepSeaMonster, _fadeDuration));
+        // SubmarineInGameManager.instance.DeepSeaMonsterController.OnTorpedoHit(); // 심해 괴물 어뢰 맞았을 때 함수 호출
+        // SubmarineInGameManager.instance.IsFireSuccess = true;
+        // _radarController.MonsterAudioSource.Stop();
+        // _radarController.MonsterAudioSource.volume = 0f;
+        // _radarController.LastShakeMinute = 0;
+
+        RunAwayMonster(); // 심해 괴물 도망
     }
 
     /// <summary>
-    /// 심해 괴물 도망 코루틴
+    /// 심해 괴물 후퇴 및 재등장 시간 설정
     /// </summary>
-    private IEnumerator RunAwayMonster()
+    private void RunAwayMonster()
     {
-        // 심해 괴물 위치 갱신 중 아님으로 설정
-        deepSeaMonster.IsCurrentActive = false;
+        _radarController.BeginMonsterRetreat(_monsterWaitTime, _fadeDuration);
+        // // 심해 괴물 위치 갱신 중 아님으로 설정
+        // deepSeaMonster.IsCurrentActive = false;
 
-        // 심해 괴물 좌표 텍스트 초기화
-        deepSeaMonster.posText.text = "";
+        // // 심해 괴물 좌표 텍스트 초기화
+        // deepSeaMonster.posText.text = "";
 
-        // 후퇴
-        StartCoroutine(_radarDisplay.FadeInOut(false, deepSeaMonster, _fadeDuration)); // 심해 괴물 페이드 아웃되면서 물러남(코루틴 완료될 때까지 대기)
+        // // 후퇴
+        // StartCoroutine(_radarDisplay.FadeInOut(false, deepSeaMonster, _fadeDuration)); // 심해 괴물 페이드 아웃되면서 물러남(코루틴 완료될 때까지 대기)
 
-        // 대기
-        yield return new WaitForSeconds(_monsterWaitTime); // 심해 괴물 다시 나타날 때까지 대기 시간만큼 대기
+        // // 대기
+        // yield return new WaitForSeconds(_monsterWaitTime); // 심해 괴물 다시 나타날 때까지 대기 시간만큼 대기
 
-        // 재등장
-        _radarController.CurrentMonsterAppearTime = GameTime.Instance.TimeSinceStart;
-        _radarController.CurrentMonsterPeriodIndex++;
-        deepSeaMonster.CurrentMonsterPeriod = deepSeaMonster.MonsterPeriods[_radarController.CurrentMonsterPeriodIndex] / 0.7712f; // (잠수함과의 거리가 5f 되는 시점이 전체 시간의 0.771f 정도이기 때문에 해당 시점을 원하는 시간으로 맞추기 위해 0.7712f로 원하는 시간으로 나누어준다.(약간의 널널함을 주기 위해 0.0002f 더함))
-        deepSeaMonster.IsCurrentActive = true; // 심해 괴물 위치 갱신 중으로 설정
-        _radarController.MonsterStartAngle += 90f; // 시작 위치 변경을 위해 시작 각도 90 더해주기
-        StartCoroutine(_radarDisplay.FadeInOut(true, deepSeaMonster, _fadeDuration)); // 심해 괴물 페이드 인되면서 나타남
+        // // 재등장
+        // _radarController.CurrentMonsterAppearTime = GameTime.Instance.TimeSinceStart;
+        // _radarController.CurrentMonsterPeriodIndex++;
+        // deepSeaMonster.CurrentMonsterPeriod = deepSeaMonster.MonsterPeriods[_radarController.CurrentMonsterPeriodIndex] / 0.7712f; // (잠수함과의 거리가 5f 되는 시점이 전체 시간의 0.771f 정도이기 때문에 해당 시점을 원하는 시간으로 맞추기 위해 0.7712f로 원하는 시간으로 나누어준다.(약간의 널널함을 주기 위해 0.0002f 더함))
+        // deepSeaMonster.IsCurrentActive = true; // 심해 괴물 위치 갱신 중으로 설정
+        // _radarController.MonsterStartAngle += 90f; // 시작 위치 변경을 위해 시작 각도 90 더해주기
+        // StartCoroutine(_radarDisplay.FadeInOut(true, deepSeaMonster, _fadeDuration)); // 심해 괴물 페이드 인되면서 나타남
     }
 
     /// <summary>
-    /// 어뢰 발사 횟수에 따른 세이브 포인트 갱신
+    /// 어뢰 발사 결과 세이브 포인트 저장
     /// </summary>
-    private void UpdateTorpedoSavePoint()
+    private void SaveTorpedoLaunchPoint()
     {
-        ESavePointType savePointType = _radarController.CurrentTorpedoIndex switch
+        ESavePointType type;
+
+        switch (_radarController.CurrentTorpedoIndex)
         {
-            1 => ESavePointType.TorpedoFirstLaunch,
-            2 => ESavePointType.TorpedoSecondLaunch,
-            3 => ESavePointType.TorpedoThirdLaunch,
+            case 1:
+                type = ESavePointType.TorpedoFirstLaunch;
+                break;
 
-            _ => throw new ArgumentOutOfRangeException(
-                nameof(_radarController.CurrentTorpedoIndex)
-            )
-        };
+            case 2:
+                type = ESavePointType.TorpedoSecondLaunch;
+                break;
 
-        SavePointManager.Instance.UpdateSavePoint(savePointType, GameTime.Instance.TimeSinceStart);
+            case 3:
+                type = ESavePointType.TorpedoThirdLaunch;
+                break;
+
+            default:
+                Debug.LogWarning("잘못된 어뢰 발사 횟수");
+                return;
+        }
+
+        SavePointManager.Instance.UpdateSavePoint(type, GameTime.Instance.TimeSinceStart);
     }
 }

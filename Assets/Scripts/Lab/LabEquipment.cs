@@ -313,4 +313,77 @@ public abstract class LabEquipment : MonoBehaviour
         }
         return allSamples;
     }
+
+    #region 세이브 시스템
+
+    /// <summary>
+    /// 실험 기구 내부 재료 저장
+    /// </summary>
+    public virtual LabEquipmentSaveData GetSaveData()
+    {
+        LabEquipmentSaveData data = new LabEquipmentSaveData
+        {
+            sampleNames = new string[slots.Length]
+        };
+
+        for (int i = 0; i < slots.Length; i++)
+        {
+            // 일반 샘플 저장
+            if (slots[i].sample != null)
+            {
+                data.sampleNames[i] = slots[i].sample.ItemName;
+            }
+
+            // 괴물의 피 저장
+            if (slots[i].hasMonsterBlood)
+            {
+                data.hasMonsterBlood = true;
+            }
+        }
+
+        return data;
+    }
+
+    /// <summary>
+    /// 실험 기구 내부 재료 복원
+    /// </summary>
+    public virtual void RestoreSaveData(LabEquipmentSaveData data, Dictionary<string, Item> itemDictionary)
+    {
+        if (data == null)
+            return;
+
+        for (int i = 0; i < slots.Length; i++)
+        {
+            // 기존 재료 초기화
+            slots[i].sample = null;
+            slots[i].hasMonsterBlood = false;
+
+            if (data.sampleNames == null || i >= data.sampleNames.Length)
+            {
+                continue;
+            }
+
+            string sampleName = data.sampleNames[i];
+
+            if (string.IsNullOrEmpty(sampleName))
+                continue;
+
+            // 저장된 샘플 검색
+            if (!itemDictionary.TryGetValue(sampleName, out Item sample))
+            {
+                throw new InvalidOperationException($"실험실 샘플을 찾을 수 없습니다: {sampleName}");
+            }
+
+            // 기존 슬롯 위치에 샘플 복원
+            slots[i].sample = sample;
+        }
+
+        // 괴물의 피는 기존 구조에 따라 첫 번째 슬롯에 복원
+        if (data.hasMonsterBlood && slots.Length > 0)
+        {
+            slots[0].hasMonsterBlood = true;
+        }
+    }
+
+    #endregion
 }

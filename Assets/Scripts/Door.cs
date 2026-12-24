@@ -27,7 +27,7 @@ public class Door : MonoBehaviour, IInteractable, IAbilityInteractable
 
     [SerializeField] private string uniqueID;
     public string UniqueID => uniqueID;
-    public bool IsDestroyed => !gameObject.activeSelf;
+    public bool IsDestroyed => !transform.parent.gameObject.activeSelf;
 
     public static event Action OnDoorOpenStateChanged; // 문이 열리고 닫힐 때 이벤트
     public static event Action<Door> OnDoorClosed; // 문이 닫힐 때 이벤트(문을 인자로 넘겨줌)
@@ -337,8 +337,8 @@ public class Door : MonoBehaviour, IInteractable, IAbilityInteractable
                 data.isDestroyed || data.isOpened;
         }
 
-        // 문 오브젝트의 파괴 여부 복원
-        gameObject.SetActive(!data.isDestroyed);
+        // 문 회전축과 함께 키패드 및 자물쇠 활성화 상태 복원
+        _doorAxis.gameObject.SetActive(!data.isDestroyed);
     }
     #endregion
 }

@@ -13,6 +13,9 @@ public class PuzzleSaveData
     // 어뢰관 장전
     public bool isTorpedoLoaded;
 
+    // 레이더 고장 여부
+    public bool isRadarBroken;
+
     // 어뢰 발사
     public int torpedoLaunchCount;
     public bool isTorpedoFireSuccess;

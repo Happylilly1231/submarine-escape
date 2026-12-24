@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using System.Linq;
 
 /// <summary>
 /// 세이브 포인트 시스템을 총괄하는 싱글톤 매니저
@@ -19,6 +20,10 @@ public class SavePointManager : MonoBehaviour
 
     private int _currentPlayingIdx = -1; // 현재 플레이 중인 세이브 포인트 인덱스
     public int CurrentPlayingIdx => _currentPlayingIdx;
+
+    // 현재 플레이 중인 세이브 포인트의 실제 진행 순서
+    private int _currentSaveOrder = 0;
+    public int CurrentSaveOrder => _currentSaveOrder;
 
     public bool IsLoadGameMode { get; set; } // 세이브 포인트를 통해 게임을 시작했는지 여부
 
@@ -59,6 +64,22 @@ public class SavePointManager : MonoBehaviour
             Instance = null;
     }
 
+    #endregion
+
+    #region 새 게임 시작 시
+    /// <summary>
+    /// 새 게임 시작 시 현재 진행 위치 초기화
+    /// 기존 세이브 파일은 유지
+    /// </summary>
+    public void StartNewGameProgress()
+    {
+        CancelPendingLoad();
+
+        _currentPlayingIdx = -1;
+        _currentSaveOrder = 0;
+
+        Debug.Log("[SavePointManager] 새 게임 진행 위치 초기화");
+    }
     #endregion
 
     #region 세이브 포인트 데이터 초기화 및 로드
@@ -205,12 +226,29 @@ public class SavePointManager : MonoBehaviour
     /// <param name="type">현재 플레이 중인 세이브 포인트 종류</param>
     public void SetCurrentPlayingPoint(ESavePointType type)
     {
-        if (EnsureLoaded())
+        if (!EnsureLoaded())
+            return;
+
+        _currentPlayingIdx = dataCollection.savePointList.FindIndex(x => x.savePointType == type);
+
+        if (_currentPlayingIdx < 0)
         {
-            _currentPlayingIdx = dataCollection.savePointList.FindIndex(
-                x => x.savePointType == type
-            );
+            Debug.LogError($"[SavePointManager] 세이브 포인트를 찾을 수 없습니다: {type}");
+
+            return;
         }
+
+        SavePointData currentData = dataCollection.savePointList[_currentPlayingIdx];
+
+        _currentSaveOrder = currentData.saveOrder;
+
+        Debug.Log(
+            $"[SavePointManager] 현재 플레이 위치 설정\n" +
+            $"SavePoint: {type}\n" +
+            $"Index: {_currentPlayingIdx}\n" +
+            $"SaveOrder: {_currentSaveOrder}"
+        );
+
     }
 
     /// <summary>
@@ -227,6 +265,19 @@ public class SavePointManager : MonoBehaviour
         }
 
         return dataCollection.savePointList[_currentPlayingIdx];
+    }
+
+    /// <summary>
+    /// 현재 플레이 중인 세이브 포인트의 저장 순서 반환
+    /// </summary>
+    private int GetCurrentSaveOrder()
+    {
+        SavePointData currentData = GetCurrentSavePointData();
+
+        if (currentData == null || !currentData.isUnlocked)
+            return 0;
+
+        return currentData.saveOrder;
     }
 
     #endregion
@@ -297,7 +348,9 @@ public class SavePointManager : MonoBehaviour
     /// 특정 세이브 포인트의 게임 상태 저장 및 갱신
     /// <para> - 능력 플레이 및 데이터 복원 중에는 저장하지 않음 </para>
     /// <para> - 현재 씬의 Handler를 통해 게임 상태 수집 </para>
-    /// <para> - 해당 세이브 포인트만 갱신하고 다른 세이브 포인트는 유지 </para>
+    /// <para> - 현재 플레이 중인 세이브 포인트까지 유지 </para>
+    /// <para> - 이후 진행 기록 초기화 </para>
+    /// <para> - 실제 진행 순서에 따라 신규 세이브 포인트 저장 </para>
     /// <para> - 파일 저장 성공 이후 메모리 데이터 갱신 및 저장 알림 표시 </para>
     /// </summary>
     /// <param name="type">갱신할 세이브 포인트 종류</param>
@@ -350,51 +403,83 @@ public class SavePointManager : MonoBehaviour
 
         try
         {
-            // 현재 게임 상태를 저장할 새로운 데이터 생성
-            var snapshot = new SavePointData
+            // 현재 플레이 중인 세이브 포인트
+            SavePointData currentData = GetCurrentSavePointData();
+
+            // 동일한 세이브 포인트의 연속 저장 방지
+            if (currentData != null && currentData.savePointType == type)
+            {
+                Debug.Log($"[SavePointManager] 현재 세이브 포인트 중복 저장 방지: {type}");
+
+                return;
+            }
+            // 임시 데이터 컬렉션 생성
+            SavePointDataCollection candidate = new SavePointDataCollection
+            {
+                saveVersion = SavePointDataCollection.CurrentVersion,
+                savePointList = new List<SavePointData>(dataCollection.savePointList)
+            };
+
+            // 현재 진행 위치 이후의 세이브 포인트 초기화
+            ClearFutureSavePoints(candidate.savePointList, _currentSaveOrder);
+
+            // 이전 진행 기록을 다시 달성하는 경우 저장 방지
+            if (candidate.savePointList[index].isUnlocked)
+            {
+                Debug.Log($"[SavePointManager] 이전 진행 기록 유지: {type}");
+
+                return;
+            }
+
+            // 새로운 저장 순서
+            int newOrder = _currentSaveOrder + 1;
+
+            // 새로운 세이브 데이터 생성
+            SavePointData snapshot = new SavePointData
             {
                 savePointType = type,
                 isUnlocked = true,
+                saveOrder = newOrder,
                 saveDate = DateTime.Now.ToString("yyyy-MM-dd HH:mm"),
                 playTime = playTime,
                 sceneName = _currentSceneHandler.SceneName
             };
 
-            // 현재 씬의 Handler를 통해 게임 상태 저장
-            // 잠수함 탈출 시 심해 진입에 필요한 데이터만 저장
+            // 게임 상태 수집
             if (type == ESavePointType.SubmarineEscape)
             {
                 DeepSeaSaveHandler.SaveTransitionData(snapshot);
             }
             else
             {
-                // 현재 씬의 Handler를 통해 게임 상태 저장
                 _currentSceneHandler.SaveState(snapshot);
             }
 
-            // 기존 데이터를 유지하기 위한 임시 데이터 컬렉션 생성
-            var candidate = new SavePointDataCollection
-            {
-                saveVersion = SavePointDataCollection.CurrentVersion,
-
-                savePointList = new List<SavePointData>(dataCollection.savePointList)
-            };
-
-            // 해당 세이브 포인트만 새로운 데이터로 교체
+            // 신규 데이터 등록
             candidate.savePointList[index] = snapshot;
 
-            // 파일 저장 실패 시 기존 메모리 데이터 유지
+            // 파일 저장
             if (!SaveFileHandler.Save(candidate))
+            {
+                Debug.LogError("[SavePointManager] 파일 저장 실패");
+
                 return;
+            }
 
-            // 파일 저장 성공 이후 메모리 데이터 갱신
+            // 저장 성공 이후 메모리 데이터 갱신
             dataCollection = candidate;
-            _currentPlayingIdx = index;
 
-            // 저장된 데이터 디버그 출력
+            _currentPlayingIdx = index;
+            _currentSaveOrder = newOrder;
+
+            Debug.Log(
+                $"[SavePointManager] 저장 성공\n" +
+                $"SavePoint: {type}\n" +
+                $"SaveOrder: {_currentSaveOrder}"
+            );
+
             DebugSavePointData(snapshot, "SAVE SUCCESS");
 
-            // 저장 완료 알림 UI 표시
             SaveNotificationUI.Instance?.ShowSaveNotification();
         }
         catch (Exception e)
@@ -606,6 +691,46 @@ public class SavePointManager : MonoBehaviour
 
     #endregion
 
+    #region 세이브 데이터 삭제
+    /// <summary>
+    /// 현재 플레이 중인 세이브 포인트 이후의 기록 초기화
+    /// </summary>
+    private void ClearFutureSavePoints(List<SavePointData> savePointList, int currentOrder)
+    {
+        for (int i = 0; i < savePointList.Count; i++)
+        {
+            SavePointData point = savePointList[i];
+
+            if (point == null || !point.isUnlocked)
+                continue;
+
+            Debug.Log(
+            $"[SavePointManager] 진행 기록 검사\n" +
+            $"SavePoint: {point.savePointType}\n" +
+            $"SaveOrder: {point.saveOrder}\n" +
+            $"CurrentOrder: {currentOrder}"
+            );
+
+            // 현재 세이브 포인트까지는 유지
+            if (point.saveOrder <= currentOrder)
+                continue;
+
+            Debug.LogWarning(
+            $"[SavePointManager] 이후 기록 초기화 예정: " +
+            $"{point.savePointType}"
+            );
+
+            // 이후 세이브 포인트 초기화
+            savePointList[i] = new SavePointData
+            {
+                savePointType = point.savePointType,
+                isUnlocked = false,
+                saveOrder = 0
+            };
+        }
+    }
+    #endregion
+
     #region 세이브 데이터 초기화
 
     /// <summary>
@@ -633,11 +758,28 @@ public class SavePointManager : MonoBehaviour
         loadedPath = SaveFileHandler.SaveFilePath;
 
         _currentPlayingIdx = -1;
+        _currentSaveOrder = 0;
 
         // 로드 예약 및 로드 게임 모드 초기화
         CancelPendingLoad();
     }
 
+    #endregion
+
+    #region 세이브 포인트 순서 반환
+    /// <summary>
+    /// 해금된 세이브 포인트를 실제 저장 순서대로 반환
+    /// </summary>
+    public List<SavePointData> GetOrderedSavePoints()
+    {
+        if (!EnsureLoaded())
+            return new List<SavePointData>();
+
+        return dataCollection.savePointList
+            .Where(data => data != null && data.isUnlocked)
+            .OrderBy(data => data.saveOrder)
+            .ToList();
+    }
     #endregion
 
     #region 디버그
