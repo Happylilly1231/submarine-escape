@@ -27,10 +27,11 @@ public class MonsterSaveData
 [Serializable]
 public class DeepSeaMonsterTimerData
 {
+    public bool isUpdateStart; // 레이더 업데이트 시작 여부
     public bool isCurrentActive = true; // 접근 중인지 후퇴 중인지
 
     public int currentMonsterPeriodIndex; // 현재 접근 주기
-    public float currentMonsterAppearTime; // 마지막 등장 시간
+    public float currentMonsterAppearTime; // 현재 심해 괴물 등장 시간
     public float monsterStartAngle = 50f; // 레이더상 등장 위치
 
     public float bonusMonsterTime; // 통신으로 누적된 가속 시간

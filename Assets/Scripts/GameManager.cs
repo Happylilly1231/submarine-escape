@@ -174,8 +174,8 @@ public class GameManager : MonoBehaviour
         }
         else
         {
-            // 새로운 게임 시작 시 이전 로드 상태 초기화
-            saveManager?.CancelPendingLoad();
+            // 새 게임 시작
+            saveManager.StartNewGameProgress();
 
             Debug.Log($"[GameManager] 새로운 게임 시작: {targetScene}");
         }

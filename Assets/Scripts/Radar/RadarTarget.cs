@@ -15,6 +15,7 @@ public class RadarTarget
     public TextMeshProUGUI posText;
 
     public bool IsCurrentActive { get; set; } = true; // 현재 활성화 여부
+    public bool IsFading { get; set; } // 현재 페이드 연출 진행 여부
 
     private RadarController _radarController; // 레이더 컨트롤러
     private TargetType _type; // 타입 
@@ -119,5 +120,30 @@ public class RadarTarget
         if (hitBottom) dir.y = 1f;
 
         posText.rectTransform.anchoredPosition = dir * offset;
+    }
+
+    /// <summary>
+    /// 페이드 연출 없이 레이더 타겟 UI 상태 즉시 복원
+    /// </summary>
+    public void RestoreTargetUI(bool isActive)
+    {
+        IsCurrentActive = isActive;
+        IsFading = false;
+
+        dotRectTransform.gameObject.SetActive(isActive);
+
+        Color color = dotImg.color;
+        color.a = isActive ? 1f : 0f;
+        dotImg.color = color;
+
+        dotRectTransform.localScale = Vector3.one;
+
+        if (!isActive)
+        {
+            posText.text = "";
+            return;
+        }
+
+        UpdatePosUI();
     }
 }

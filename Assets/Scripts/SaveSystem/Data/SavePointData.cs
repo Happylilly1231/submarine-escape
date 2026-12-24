@@ -10,6 +10,9 @@ public class SavePointData
     public float playTime;
     public string sceneName;
 
+    // 세이브 포인트 저장 순서
+    public int saveOrder;
+
     // 플레이어
     public PlayerSaveData playerData = new PlayerSaveData();
 
