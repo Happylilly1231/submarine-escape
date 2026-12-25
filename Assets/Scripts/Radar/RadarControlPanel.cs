@@ -122,6 +122,7 @@ public class RadarControlPanel : InteractableBase
 
         FocusManager.Instance.PushFocusState(GameFocusState.Puzzle); // 퍼즐 포커스 상태로 변경
         SubmarineInGameManager.instance.SetActiveInGameUI(false); // 인게임 UI 비활성화
+        PlayerManager.Instance.playerInput.actions["Exit"].Disable(); // 나가기 금지
 
         // inventoryManager.UpdateActionText();
 

@@ -15,6 +15,7 @@ public class PlayerMutation : MonoBehaviour
     [SerializeField] private Image vignetteImg;
     [SerializeField] private Transform monsterHandsTransform; // 괴물 양손 트랜스폼
     [SerializeField] private GameObject itemOverlayCamera; // 아이템 든 거 보여주는 카메라
+    [SerializeField] private Renderer playerHeadRenderer;
 
     private float _mutationInterval = 600f; // 10분 = 600초
     public int CurrentStage = 1; // 1 ~ 5단계 (게임 시작 시 1단계)
@@ -95,6 +96,9 @@ public class PlayerMutation : MonoBehaviour
             Camera.main.transform.position = hitViewPoint.position;
             Camera.main.transform.rotation = hitViewPoint.rotation;
 
+            // 플레이어 머리 다시 안 보이게 함
+            playerHeadRenderer.shadowCastingMode = ShadowCastingMode.ShadowsOnly;
+
             // 괴물 손 활성화
             monsterHandsTransform.gameObject.SetActive(true);
         });
@@ -145,6 +149,9 @@ public class PlayerMutation : MonoBehaviour
         // 포커스
         FocusManager.Instance.PushFocusState(GameFocusState.GameTimePauseSequence); // 게임 시간 정지 포커스 상태로 변경
         // SubmarineInGameManager.instance.SetFocus(true);
+
+        // 플레이어 머리 보이게 함
+        playerHeadRenderer.shadowCastingMode = ShadowCastingMode.On;
 
         // 3인칭 시점으로 즉시 바뀌고 가시가 생성되는 등을 비춤
         Camera.main.transform.position = spawnSpikeViewPoint.position;
@@ -203,6 +210,9 @@ public class PlayerMutation : MonoBehaviour
         // 1인칭 시점으로 바뀌고 가시가 칠 바닥 즉시 클로즈업
         Camera.main.transform.position = hitViewPoint.position;
         Camera.main.transform.rotation = hitViewPoint.rotation;
+
+        // 플레이어 머리 다시 안 보이게 함
+        playerHeadRenderer.shadowCastingMode = ShadowCastingMode.ShadowsOnly;
 
         itemOverlayCamera.SetActive(true); // 아이템 든 거 비추는 카메라 활성화 (1인칭으로 다시 돌아왔으므로)
 
