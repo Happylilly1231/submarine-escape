@@ -100,29 +100,43 @@ public class DeepSeaInventoryManager : MonoBehaviour
             underwaterPlayerStat = FindObjectOfType<UnderwaterPlayerStat>();
         }
 
-        if (IsDivingsuitEquipped) // 잠수복 착용 시
+        ApplyDivingSuitState();
+    }
+
+    /// <summary>
+    /// 잠수복 착용 여부에 따른 플레이어 상태 적용
+    /// </summary>
+    private void ApplyDivingSuitState()
+    {
+        // 잠수복 헬멧 활성화 여부
+        divingHelmet.SetActive(IsDivingsuitEquipped);
+
+        if (IsDivingsuitEquipped) // 잠수복 착용
         {
             underwaterPlayerStat.SurvivalTime = 300f; // 생존 시간 300초로 설정
             underwaterPlayerStat.OxygenCostPerSec = 0.1f; // 기본 초당 산소 소모량 설정
 
-            divingHelmet.SetActive(true); // 잠수복 헬멧 오브젝트 활성화
-
-            // 잠수복 색상을 노란색(#FFE800)으로 변경
+            // 잠수복 색상 노란색으로 변경
             if (ColorUtility.TryParseHtmlString("#FFE800", out Color suitColor))
             {
                 divingSuitMaterial.SetColor("_BaseColor", suitColor);
             }
         }
-        else // 잠수복 미착용 시
+        else // 잠수복 미착용
         {
             underwaterPlayerStat.SurvivalTime = 90f; // 생존 시간 90초로 설정
             underwaterPlayerStat.OxygenCostPerSec = 1.7f; // 1분에 100% 소모되도록 초당 산소 소모량 설정
 
-            divingHelmet.SetActive(false); // 잠수복 헬멧 오브젝트 비활성화
-
-            // 잠수복 색상을 기본색(#FFFFFF)으로 변경
+            // 잠수복 색상 기본색으로 변경
             divingSuitMaterial.SetColor("_BaseColor", Color.white);
         }
+
+        Debug.Log(
+            $"[DeepSeaInventoryManager] 잠수복 상태 적용\n" +
+            $"잠수복 착용 여부: {IsDivingsuitEquipped}\n" +
+            $"헬멧 활성화 여부: {divingHelmet.activeSelf}\n" +
+            $"헬멧 실제 활성화 여부: {divingHelmet.activeInHierarchy}"
+        );
     }
 
     /// <summary>
@@ -131,28 +145,25 @@ public class DeepSeaInventoryManager : MonoBehaviour
     /// <param name="data"></param>
     private void ApplyData(PlayerItemStates data)
     {
-        if (data == null) // 테스터용
+        if (data == null)
         {
-            Debug.LogWarning("[DeepSeaInventoryManager] 전달받은 아이템 데이터가 없어 테스트용 데이터를 적용합니다.");
+            Debug.LogWarning(
+                "[DeepSeaInventoryManager] 전달받은 아이템 데이터가 없습니다."
+            );
 
-            DeepSeaBridge.Instance.SetContactedHQ(true); // 테스트용
-
-            PlayerItemStates playerItemStates = new PlayerItemStates
-            {
-                IsDivingsuitEquipped = true,
-                HasThermalProtector = true,
-                HasOxygenCapsule = true,
-                HasMonsterGasBomb = true,
-                HasSleepingGas = true
-            };
-            DeepSeaBridge.Instance.SetPlayerItemStates(playerItemStates);
-
-            return;
+            data = new PlayerItemStates();
         }
 
         IsDivingsuitEquipped = data.IsDivingsuitEquipped;
         HasOxygenCapsule = data.HasOxygenCapsule;
         HasThermalProtector = data.HasThermalProtector;
+
+        Debug.Log(
+            $"[DeepSeaInventoryManager] 아이템 데이터 적용\n" +
+            $"잠수복: {IsDivingsuitEquipped}\n" +
+            $"산소 캡슐: {HasOxygenCapsule}\n" +
+            $"열 보호 장치: {HasThermalProtector}"
+        );
     }
 
     /// <summary>
@@ -174,6 +185,10 @@ public class DeepSeaInventoryManager : MonoBehaviour
 
             if (HasThermalProtector)
                 playerInventory.Add(thermalProtectorItem);
+
+            // 남은 슬롯은 빈 슬롯으로 채우기
+            while (playerInventory.Count < 3)
+                playerInventory.Add(null);
         }
         else
         {
@@ -190,6 +205,8 @@ public class DeepSeaInventoryManager : MonoBehaviour
                 playerInventory.Add(oxygenCapsuleItem);
             else if (HasThermalProtector)
                 playerInventory.Add(thermalProtectorItem);
+            else
+                playerInventory.Add(null);
         }
     }
 
@@ -289,12 +306,26 @@ public class DeepSeaInventoryManager : MonoBehaviour
     {
         if (GameManager.instance.IsAbilityActive) return;
         if (!_isInventoryAvailable) return;
-        if (slotIdx < 0 || slotIdx >= playerInventory.Count || playerInventory[slotIdx] == null) return;
+        if (slotIdx < 0 || slotIdx >= playerInventory.Count) return;
         if (currentSlotIndex == slotIdx) return; // 이미 들고 있으면 중복 실행 방지
 
-        _itemEquipController.EquipItem(playerInventory[slotIdx]);
+        // 잠수복 미착용 시 2번 슬롯만 선택 가능
+        if (!IsDivingsuitEquipped && slotIdx != 1) return;
+
         DeepSeaUIManager.Instance?.SetSlotGlow(slotIdx);
         currentSlotIndex = slotIdx;
+
+        // 빈 슬롯 선택 시
+        if (playerInventory[slotIdx] == null)
+        {
+            _itemEquipController.UnequipItem();
+
+            // 손 원래대로
+            DOTween.To(() => playerHandRig.weight, x => playerHandRig.weight = x, 0f, 1f);
+            return;
+        }
+
+        _itemEquipController.EquipItem(playerInventory[slotIdx]); // 아이템 장착
 
         playerHandTarget.transform.position = _itemEquipController.HeldItemObject.transform.position;
 
@@ -374,4 +405,33 @@ public class DeepSeaInventoryManager : MonoBehaviour
     {
         playerHandRig.weight = weight;
     }
+
+    #region Save & Load
+
+    /// <summary>
+    /// 세이브 포인트의 심해 아이템 상태 복원
+    /// </summary>
+    public void RestoreInventory(PlayerItemStates data)
+    {
+        if (data == null)
+        {
+            Debug.LogError("[DeepSeaInventoryManager] 복원할 아이템 데이터 없음");
+            return;
+        }
+
+        // 저장된 아이템 보유 상태 적용
+        ApplyData(data);
+
+        // 잠수복, 헬멧, 생존 시간 및 산소 소모량 복원
+        ApplyDivingSuitState();
+
+        // 인벤토리 재구성
+        InitializeInventory();
+
+        // 인벤토리 UI 갱신
+        if (DeepSeaUIManager.Instance != null)
+            DeepSeaUIManager.Instance.SetItemSlotUI();
+    }
+
+    #endregion
 }

@@ -118,4 +118,35 @@ public class TorpedoTube : MonoBehaviour
             _isRotating = false;
         });
     }
+
+    #region Save & Load
+    /// <summary>
+    /// 어뢰 장전이 완료된 발사관 상태 복원
+    /// </summary>
+    public void RestoreLoadedState()
+    {
+        // 잠금장치 해제 상태 복원
+        if (!IsUnlocked)
+        {
+            foreach (Transform pivot in lockingDogPivots)
+            {
+                pivot.DOKill(false);
+
+                pivot.localRotation *= Quaternion.Euler(-90f, 0f, 0f);
+            }
+        }
+
+        IsUnlocked = true;
+
+        // 장전 완료 시 문이 닫혀 있는 상태
+        IsOpened = false;
+        IsCloseAvailable = true;
+        _isRotating = false;
+
+        SetLockingDogOutlinesShow(false);
+
+        // 수동 유압 장치의 해당 어뢰관 버튼 활성화
+        OnUnlocked?.Invoke();
+    }
+    #endregion
 }

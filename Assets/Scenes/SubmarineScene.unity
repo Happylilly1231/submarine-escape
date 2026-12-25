@@ -80075,6 +80075,18 @@ GameObject:
     type: 3}
   m_PrefabInstance: {fileID: 1256781016}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &1261309880 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 4314387012644648685, guid: b7b9b74ae1c28e5499466954a897c5e7,
+    type: 3}
+  m_PrefabInstance: {fileID: 1428526027}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1428526033}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 97dfc23157ee40b418341145be2e614e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!1001 &1263167587
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -129067,6 +129079,8 @@ MonoBehaviour:
   powerSwitch: {fileID: 906951790}
   telegraphKey: {fileID: 1950141803}
   radarControlPanel: {fileID: 1851124378}
+  torpedoAutoLoadSwitch: {fileID: 2055094875}
+  torpedoLoadPanel: {fileID: 1261309880}
   objectiveManager: {fileID: 1044020964}
   testTubes:
   - {fileID: 1263761564}
@@ -129081,6 +129095,7 @@ MonoBehaviour:
   - {fileID: 1263761556}
   lockableCabinets:
   - {fileID: 56902402}
+  escapeRoomDoorLock: {fileID: 566092084}
 --- !u!4 &1612808525
 Transform:
   m_ObjectHideFlags: 0
@@ -148105,6 +148120,18 @@ Transform:
     type: 3}
   m_PrefabInstance: {fileID: 2053099739}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &2055094875 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 2709620082973595132, guid: 979f3467fbce1724984d2df8e95d3485,
+    type: 3}
+  m_PrefabInstance: {fileID: 1416346148}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 159474787}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 88899a8e4bae871449174d78ed565679, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!224 &2056247239 stripped
 RectTransform:
   m_CorrespondingSourceObject: {fileID: 3755958387996254516, guid: 29544a1a7ca698749bca0737a6acc065,

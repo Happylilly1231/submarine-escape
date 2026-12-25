@@ -64,6 +64,9 @@ public class TorpedoLoadPanel : PuzzleController, IInteractable
     public static event Action<bool> OnLoadButtonStateChanged; // LOAD 버튼 상태(활성화 여부) 변경 이벤트
     public static event Action<TorpedoState> OnLoaded; // 탑재 이벤트 (탑재된 어뢰 상태)
 
+    public bool IsLoadCompleted => _isLoadCompleted;
+    public bool IsScrewTightened => torpedoTubeScrew.IsTightened;
+
     private void Awake()
     {
         _torpedoAutoLoadSwitch = FindAnyObjectByType<TorpedoAutoLoadSwitch>();
@@ -672,14 +675,18 @@ public class TorpedoLoadPanel : PuzzleController, IInteractable
             case 2: // 2번 발사관
                 if (torpedoTubeScrew.IsTightened) // 나사 조인 경우 -> 정상
                 {
-                    ObjectiveManager.Instance.CompleteObjective("LoadTorpedoTube");
-                    SavePointManager.Instance.UpdateSavePoint(ESavePointType.TorpedoLoaded, GameTime.Instance.TimeSinceStart);
-
                     SetInputLock(false);
                     _isLoadCompleted = true;
                     _isLoading = false;
                     OnLoaded?.Invoke(TorpedoState.Normal); // 정상 탑재되었음 알리기
+
+                    // 목표 완료
+                    ObjectiveManager.Instance.CompleteObjective("LoadTorpedoTube");
+
                     ExitPuzzle();
+
+                    // 세이브 포인트 저장
+                    SavePointManager.Instance.UpdateSavePoint(ESavePointType.TorpedoLoaded, GameTime.Instance.TimeSinceStart);
                 }
                 else // 나사 조이지 않은 경우 -> 비정상
                 {
@@ -754,6 +761,89 @@ public class TorpedoLoadPanel : PuzzleController, IInteractable
             // 버튼으로 열기 불가
             Debug.Log("버튼으로 열기 불가");
             // 안된다는 삐빅 소리 재생 추가 필요
+        }
+    }
+    #endregion
+
+    #region Save & Load
+    /// <summary>
+    /// 어뢰 장전 퍼즐 상태 저장
+    /// </summary>
+    public void SaveLoadState(PuzzleSaveData data)
+    {
+        data.isTorpedoLoadCompleted = _isLoadCompleted;
+        data.isTorpedoScrewTightened = torpedoTubeScrew.IsTightened;
+
+        if (!_isLoadCompleted)
+            return;
+
+        // 실제 장전된 발사관 검색
+        TorpedoTube loadedTube = torpedo.transform.parent.GetComponent<TorpedoTube>();
+
+        if (loadedTube == null)
+        {
+            throw new System.InvalidOperationException("장전된 어뢰의 발사관을 찾을 수 없습니다.");
+        }
+
+        data.loadedTorpedoTubeNum = loadedTube.TorpedoTubeNum;
+
+        // 발사관 기준 어뢰 위치 및 회전 저장
+        data.loadedTorpedoPosition = new SerializableVector3(torpedo.transform.localPosition);
+
+        data.loadedTorpedoRotation = new SerializableVector3(torpedo.transform.localEulerAngles);
+    }
+
+    /// <summary>
+    /// 어뢰 장전 퍼즐 상태 즉시 복원
+    /// </summary>
+    public void RestoreLoadState(PuzzleSaveData data)
+    {
+        // 나사 조임 상태 복원
+        torpedoTubeScrew.RestoreTightenedState(data.isTorpedoScrewTightened);
+
+        _isLoadCompleted = data.isTorpedoLoadCompleted;
+        _isLoading = false;
+
+        // 어뢰 장전 전이라면 기존 초기 상태 유지
+        if (!_isLoadCompleted)
+            return;
+
+        // 장전된 발사관 검색
+        TorpedoTube loadedTube = System.Array.Find(
+            torpedoTubes, tube => tube != null && tube.TorpedoTubeNum == data.loadedTorpedoTubeNum);
+
+        if (loadedTube == null)
+        {
+            throw new System.InvalidOperationException($"어뢰 발사관을 찾을 수 없습니다: {data.loadedTorpedoTubeNum}");
+        }
+
+        // 퍼즐 진행 상태 초기화
+        _isSetUp = false;
+        _canSetUp = false;
+        _canLoad = false;
+        _currentTorpedoTubeIndex = -1;
+
+        // 어뢰를 장전된 발사관의 자식으로 변경
+        torpedo.transform.SetParent(loadedTube.transform, false);
+
+        // 장전된 어뢰 위치 및 회전 복원
+        torpedo.transform.localPosition = data.loadedTorpedoPosition.ToVector3();
+        torpedo.transform.localRotation = Quaternion.Euler(data.loadedTorpedoRotation.ToVector3());
+
+        // 발사관 잠금 해제 및 문 닫힘 상태 복원
+        loadedTube.RestoreLoadedState();
+
+        // 3차 발사까지 완료했다면 어뢰 비활성화
+        torpedo.SetActive(data.torpedoLaunchCount < 3);
+
+        // 아웃라인 비활성화
+        _torpedoOutline.enabled = false;
+        _stretcherOutline.enabled = false;
+
+        foreach (Outline outline in _torpedoTubeOutlines)
+        {
+            if (outline != null)
+                outline.enabled = false;
         }
     }
     #endregion
