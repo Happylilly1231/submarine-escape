@@ -253,7 +253,7 @@ namespace InnerMonsterStates
         {
             Debug.Log(monster.currentDestroyObj + "을(를) 파괴했습니다.");
             ResetCurrentDestroyObj(monster); // 현재 파괴 오브젝트 초기화
-            FocusManager.Instance.PopFocusState(); // 포커스 해제
+            // FocusManager.Instance.PopFocusState(); // 포커스 해제
             monster.IsDestroySequencing = false; // 파괴 연출 종료
 
             if (monster.IsDestroyImmediately) // 즉시 파괴 (아직 점프스퀘어 포커스 상태)

@@ -938,15 +938,16 @@ public class InnerMonsterController : MonoBehaviour, IStateMachineOwner<InnerMon
     {
         Vector3 targetDir = targetPos - transform.position;
         targetDir.y = 0;
+
         Debug.DrawRay(transform.position, transform.forward * 5f, Color.yellow);
         Debug.DrawRay(transform.position, targetDir * 5f, Color.white);
+
         // 벡터의 제곱근 거리(sqrMagnitude)가 아주 작은 값보다 클 때만 회전 실행
         if (targetDir.sqrMagnitude > 0.001f)
         {
+            Quaternion lookRotation = Quaternion.LookRotation(targetDir);
             transform.rotation = Quaternion.LookRotation(targetDir);
         }
-        Quaternion lookRotation = Quaternion.LookRotation(targetDir);
-        transform.rotation = Quaternion.Slerp(transform.rotation, lookRotation, Time.deltaTime * 10f);
     }
 
     /// <summary>

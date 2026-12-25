@@ -20,6 +20,9 @@ public class HydraulicSystemDoorButton : HoverInteractable
     public int DoorIndex { get; private set; }
     private bool _isSelected = false;
 
+    private Sequence _viewDoorSequence;
+    private bool _isOpeningDoor = false; // 문 여는 연출 진행 중 여부
+
     public override void Awake()
     {
         base.Awake();
@@ -39,6 +42,9 @@ public class HydraulicSystemDoorButton : HoverInteractable
     {
         torpedoTube.OnUnlocked -= ActivateButton;
         torpedoTube.OnDoorOpenStateChanged -= ChangeDoorButtonColor;
+
+        _viewDoorSequence?.Kill();
+        _isOpeningDoor = false;
     }
 
     public override void OnHoverEnter()
@@ -126,16 +132,24 @@ public class HydraulicSystemDoorButton : HoverInteractable
     /// </summary>
     public void ViewDoorOpen()
     {
-        Sequence seq = DOTween.Sequence();
-        seq.Append(Camera.main.transform.DOMove(openViewPoint.position, 1.5f)
+        // 이미 카메라 이동 및 문 열기 연출 중이면 중복 실행 차단
+        if (_isOpeningDoor) return;
+        _isOpeningDoor = true;
+
+        // 혹시 남아있는 이전 카메라 트윈 정리
+        _viewDoorSequence?.Kill();
+
+        _viewDoorSequence = DOTween.Sequence();
+        _viewDoorSequence.Append(Camera.main.transform.DOMove(openViewPoint.position, 1.5f)
         .SetEase(Ease.OutQuad));
 
-        seq.Join(Camera.main.transform.DORotateQuaternion(openViewPoint.rotation, 1.5f)
+        _viewDoorSequence.Join(Camera.main.transform.DORotateQuaternion(openViewPoint.rotation, 1.5f)
         .SetEase(Ease.OutQuad));
 
-        seq.OnComplete(() =>
+        _viewDoorSequence.OnComplete(() =>
         {
             torpedoTube.SetDoorOpenState(true); // 문 열기
+            _isOpeningDoor = false;
         });
     }
 

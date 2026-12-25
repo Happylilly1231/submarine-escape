@@ -24,6 +24,9 @@ public class ManualHydraulicSystem : PuzzleController, IInteractable
     private float _decreaseSpeed = 5f;
     private int _currentSelectDoorIndex = -1; // -1은 아무것도 선택되지 않은 상태
 
+    private bool _isCompleted = false; // 중복 완료 실행 방지 플래그
+    private Tween _leverTween; // 레버 트윈 관리용
+
     private void Awake()
     {
         gaugeBarSlider.gameObject.SetActive(false);
@@ -37,14 +40,18 @@ public class ManualHydraulicSystem : PuzzleController, IInteractable
         if (GameManager.instance.IsPausing)
             return;
 
-        // 퍼즐이 시작되지 않았으면 -> 아무것도 안 함
-        if (!IsPuzzleStarted)
+        // 퍼즐이 시작되지 않았거나 이미 완료 연출 중이면 -> 아무것도 안 함
+        if (!IsPuzzleStarted || _isCompleted)
             return;
 
         if (_currentProgress > 0)
         {
             if (_currentProgress == 100f) // 달성 -> 해당 문 열고 퍼즐 종료
             {
+                _isCompleted = true; // 매 프레임 중복 실행 즉시 차단
+                SetInputLock(true); // 연출(카메라 이동 + 문 열림) 동안 모든 입력 차단
+                gaugeBarSlider.value = 1f;
+
                 doorButtons[_currentSelectDoorIndex].ViewDoorOpen();
             }
             else
@@ -97,14 +104,28 @@ public class ManualHydraulicSystem : PuzzleController, IInteractable
         Space.performed += OnSpace; // 스페이스 사용
         TorpedoTube.OnOpened += ExitAfterSuccess;
 
+        _isCompleted = false;
+        _isLeverMoving = false;
         _currentProgress = 0f;
         gaugeBarSlider.gameObject.SetActive(true);
         gaugeBarSlider.value = 0f;
+
+        leverTransform.localPosition = Vector3.zero; // 레버 위치 초기화
     }
 
     public override void ExitPuzzle()
     {
         base.ExitPuzzle();
+
+        // 선택되어 있던 버튼이 있다면 원래 상태로 복귀 (이미 열려서 비활성화된 버튼은 제외)
+        if (_currentSelectDoorIndex != -1)
+        {
+            if (doorButtons[_currentSelectDoorIndex].IsActive)
+            {
+                doorButtons[_currentSelectDoorIndex].UnselectButton();
+            }
+            _currentSelectDoorIndex = -1;
+        }
 
         gaugeBarSlider.gameObject.SetActive(false);
         _currentSelectDoorIndex = -1;
@@ -154,16 +175,17 @@ public class ManualHydraulicSystem : PuzzleController, IInteractable
     private void PumpAction()
     {
         _isLeverMoving = true;
+        _currentProgress = Mathf.Clamp(_currentProgress + _increaseAmount, 0f, 100f);
 
-        _currentProgress += _increaseAmount;
+        _leverTween?.Kill();
 
         // 레버 왕복 운동
-        leverTransform.DOLocalMove(new Vector3(0f, -12f, 12f), 0.2f / 2)
-        .SetLoops(2, LoopType.Yoyo) // 왕복(아래로 내려갔다 다시 올라옴)
-        .OnComplete(() =>
-        {
-            _isLeverMoving = false;
-        });
+        _leverTween = leverTransform.DOLocalMove(new Vector3(0f, -12f, 12f), 0.1f)
+            .SetLoops(2, LoopType.Yoyo) // 왕복(아래로 내려갔다 다시 올라옴)
+            .OnComplete(() =>
+            {
+                _isLeverMoving = false;
+            });
     }
 
     /// <summary>
@@ -171,7 +193,15 @@ public class ManualHydraulicSystem : PuzzleController, IInteractable
     /// </summary>
     private void ExitAfterSuccess()
     {
+        SetInputLock(false);
         ExitPuzzle();
     }
     #endregion
+
+    protected override void OnDisable()
+    {
+        base.OnDisable();
+        _leverTween?.Kill();
+        _isLeverMoving = false;
+    }
 }
