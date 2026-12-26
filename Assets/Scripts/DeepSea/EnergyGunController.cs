@@ -111,6 +111,9 @@ public class EnergyGunController : MonoBehaviour
         }
 
         _fovTween?.Kill();
+
+        _currentFireGauge = 0f;
+        Time.timeScale = 1f;
     }
 
     private void Start()
@@ -264,6 +267,13 @@ public class EnergyGunController : MonoBehaviour
         Debug.Log("조준 모드 비활성화");
 
         IsAming = false;
+
+        // 발사 게이지 및 UI 초기화 추가
+        _currentFireGauge = 0f;
+        if (chargeFireGuageImage != null)
+            chargeFireGuageImage.fillAmount = 0f;
+        _currentAimingSwallowWeakPoint = null;
+        UpdateTargetCircleColor();
 
         if (FocusManager.Instance != null)
             FocusManager.Instance.PopFocusState();

@@ -13,16 +13,33 @@ public class TorpedoTube : MonoBehaviour
     [SerializeField] private int torpedoTubeNum; // 1 ~ 4번
     public int TorpedoTubeNum => torpedoTubeNum;
 
+    [Header("Audio")]
+    [SerializeField] private AudioClip metalUnlockSound;
+    [SerializeField] private AudioClip openDoorSound;
+    [SerializeField] private AudioClip closeDoorSound;
+
     public bool IsOpened { get; private set; } // 문 열린 여부
     public bool IsUnlocked { get; private set; } // 잠금 해제 여부
-    public bool IsCloseAvailable { get; set; } // 문 닫기 가능 여부
+    private bool _isCloseAvailable = true;
+    public bool IsCloseAvailable // 문 닫기 가능 여부
+    {
+        get => _isCloseAvailable;
+        set
+        {
+            _isCloseAvailable = value;
+
+            // 닫기 가능 여부가 바뀌면 닫기 버튼 상태만 갱신 (열기 버튼은 건드리지 않음)
+            OnCloseButtonStateChanged?.Invoke(IsOpened && _isCloseAvailable);
+        }
+    }
 
     private bool _isRotating = false; // 문 회전 중 여부
 
     public event Action OnUnlocked; // 잠금 해제 이벤트
     public static event Action OnOpened; // 문 열림 이벤트
     public static event Action OnClosed; // 문 닫힘 이벤트
-    public event Action<bool> OnDoorOpenStateChanged; // 문 열린 상태 변경 이벤트
+    public event Action<bool> OnDoorOpenStateChanged; // 순수 문 열림/닫힘 상태 (열기 버튼용)
+    public event Action<bool> OnCloseButtonStateChanged; // 닫기 버튼 활성화 여부 (닫기 버튼용)
 
     private void Start()
     {
@@ -32,7 +49,7 @@ public class TorpedoTube : MonoBehaviour
 
         if (torpedoTubeNum == 3) // 3번 발사관은 잠금해제 된 상태임
         {
-            Unlock();
+            SetUnlockedInstant();
         }
         else
             IsUnlocked = false;
@@ -47,41 +64,75 @@ public class TorpedoTube : MonoBehaviour
     }
 
     /// <summary>
+    /// [초기화/세이브 로드용] 연출과 소리 없이 즉시 잠금 해제 상태로 세팅
+    /// </summary>
+    public void SetUnlockedInstant()
+    {
+        IsUnlocked = true;
+
+        foreach (Transform lockingDogPivot in lockingDogPivots)
+        {
+            // 현재 각도에서 -90도 더한 최종 각도로 즉시 고정
+            lockingDogPivot.localRotation *= Quaternion.Euler(-90f, 0f, 0f);
+        }
+
+        if (torpedoTubeNum == 4)
+        {
+            door.transform.localRotation *= Quaternion.Euler(0f, -3f, 0f);
+        }
+
+        OnUnlocked?.Invoke();
+    }
+
+    /// <summary>
     /// 문 잠금 해제
     /// </summary>
     public void Unlock()
     {
-        foreach (Transform lockingDogPivot in lockingDogPivots)
+        // 잠금 장치 열리는 소리
+        AudioManager.Instance.PlayGlobalOneShot(metalUnlockSound);
+
+        for (int i = 0; i < lockingDogPivots.Length; i++)
         {
-            lockingDogPivot.DOLocalRotate(new Vector3(-90f, 0f, 0f), 2f, RotateMode.LocalAxisAdd)
-            .OnComplete(() =>
+            bool isLast = (i == lockingDogPivots.Length - 1);
+
+            Tween t = lockingDogPivots[i].DOLocalRotate(new Vector3(-90f, 0f, 0f), 2f, RotateMode.LocalAxisAdd);
+
+            // 완료 콜백은 마지막 피벗 트윈에만 한 번 연결
+            if (isLast)
             {
-                switch (torpedoTubeNum)
+                t.OnComplete(HandleUnlockComplete);
+            }
+        }
+    }
+
+    private void HandleUnlockComplete()
+    {
+        switch (torpedoTubeNum)
+        {
+            case 1: // 1번 발사관 -> 문 진동하다가 폭발 사망 엔딩
+                door.transform.DOShakeRotation(2f, new Vector3(2f, 2f, 2f), 10)
+                .OnComplete(() =>
                 {
-                    case 1: // 1번 발사관 -> 문 진동하다가 폭발 사망 엔딩
-                        door.transform.DOShakeRotation(2f, new Vector3(2f, 2f, 2f), 10)
-                        .OnComplete(() =>
-                        {
-                            // 폭발 사망 엔딩
-                            GameManager.instance.GameOver(EEndingType.PuzzleExplosion); // 일단 키패드 폭발 엔딩으로 함
-                            return;
-                        });
-                        break;
-                    case 4: // 4번 발사관 -> 문이 약간 비틀어짐(비정상)
-                        door.transform.DOLocalRotate(new Vector3(0f, -3f, 0f), 1f, RotateMode.LocalAxisAdd)
-                        .OnComplete(() =>
-                        {
-                            // 비틀어지는 것까지 보여준 다음에 exit되게 함
-                            IsUnlocked = true;
-                            OnUnlocked?.Invoke();
-                        });
-                        break;
-                    default: // 나머지 경우
-                        IsUnlocked = true;
-                        OnUnlocked?.Invoke();
-                        break;
-                }
-            });
+                    // 폭발 사망 엔딩
+                    GameManager.instance.GameOver(EEndingType.PuzzleExplosion);
+                });
+                break;
+
+            case 4: // 4번 발사관 -> 문이 약간 비틀어짐(비정상)
+                door.transform.DOLocalRotate(new Vector3(0f, -3f, 0f), 1f, RotateMode.LocalAxisAdd)
+                .OnComplete(() =>
+                {
+                    // 비틀어지는 것까지 보여준 다음에 exit되게 함
+                    IsUnlocked = true;
+                    OnUnlocked?.Invoke();
+                });
+                break;
+
+            default: // 나머지 경우
+                IsUnlocked = true;
+                OnUnlocked?.Invoke();
+                break;
         }
     }
 
@@ -97,25 +148,44 @@ public class TorpedoTube : MonoBehaviour
 
         _isRotating = true;
 
+        // 문을 닫기 시작하면 즉시 닫기 버튼 비활성화 알림
+        if (!isOpen)
+        {
+            OnCloseButtonStateChanged?.Invoke(false);
+        }
+
         float rotValue;
         if (isOpen)
+        {
             rotValue = -90f;
+
+            // 문 열기 소리
+            AudioManager.Instance.PlayGlobalOneShot(openDoorSound);
+        }
         else
+        {
             rotValue = 90f;
+
+            // 문 닫기 소리
+            AudioManager.Instance.PlayGlobalOneShot(closeDoorSound);
+        }
 
         door.transform.DOLocalRotate(new Vector3(0f, rotValue, 0f), 2f, RotateMode.WorldAxisAdd)
         .OnComplete(() =>
         {
-            OnDoorOpenStateChanged?.Invoke(isOpen);
-            if (isOpen)
-            {
-                OnOpened?.Invoke();
-            }
-            else
-                OnClosed?.Invoke();
-
             IsOpened = isOpen;
             _isRotating = false;
+
+            // 순수 문 열림/닫힘 상태 알림
+            OnDoorOpenStateChanged?.Invoke(isOpen);
+
+            // 닫기 버튼 활성화 여부 알림
+            OnCloseButtonStateChanged?.Invoke(isOpen && IsCloseAvailable);
+
+            if (isOpen)
+                OnOpened?.Invoke();
+            else
+                OnClosed?.Invoke();
         });
     }
 

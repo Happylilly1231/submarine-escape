@@ -9,6 +9,9 @@ public class TorpedoTubeScrew : MonoBehaviour, IInteractable
     [SerializeField] private TorpedoTube torpedoTube; // 어뢰 발사관
     [SerializeField] private Transform ejectViewPoint; // 나사 튀어나갈 때 볼 위치
 
+    [Header("Audio")]
+    [SerializeField] private AudioClip screwEjectSound;
+
     public bool IsTightened { get; private set; } = false;
     private float _duration = 2f;
     private bool _canInteract = true;
@@ -102,6 +105,7 @@ public class TorpedoTubeScrew : MonoBehaviour, IInteractable
         rb.useGravity = true;
 
         Vector3 ejectDirection = transform.right + (Random.insideUnitSphere * 0.2f);
+        AudioManager.Instance.PlayGlobalOneShot(screwEjectSound);
         rb.AddForce(ejectDirection * 5f, ForceMode.Impulse);
         rb.AddTorque(Random.insideUnitSphere * 10f, ForceMode.Impulse);
         torpedoTube.SetDoorOpenState(true);

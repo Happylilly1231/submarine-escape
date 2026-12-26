@@ -106,7 +106,7 @@ public class RadarController : PuzzleController
         SelectPlanarPos(false);
         SelectHeight(true); // 높이는 선택됨으로 설정
 
-        GameTime.Instance.ReserveEvent(3600f, LeaveSubmarine, false);
+        GameTime.Instance.ReserveEvent(3600f, LeaveSubmarineOnTimeout, false);
     }
 
     private void OnEnable()
@@ -623,34 +623,6 @@ public class RadarController : PuzzleController
     // }
     #endregion
 
-    #region 기타
-    /// <summary>
-    /// 본부 잠수함 떠나는 함수
-    /// </summary>
-    public void LeaveSubmarine()
-    {
-        // 이미 명중했거나 이탈한 경우
-        if (IsHQSubmarineHit || telegraphKey.IsSubmarineLeft || !submarine2.IsCurrentActive)
-            return;
-
-        AudioManager.Instance.PlayGlobalOneShot(submarineLeaveSound); // 떠나는 소리 재생
-
-        // 본부 잠수함 위치 갱신 중 아님으로 설정
-        submarine2.IsCurrentActive = false;
-
-        // 본부 잠수함 좌표 텍스트 초기화
-        submarine2.posText.text = "";
-
-        telegraphKey.IsSubmarineLeft = true;
-
-        // 후퇴
-        StartCoroutine(_radarDisplay.FadeInOut(false, submarine2, 3f)); // 본부 잠수함 페이드 아웃되면서 물러남
-        Debug.Log("본부 잠수함이 떠났습니다.");
-
-        telegraphKey.IsSubmarineLeft = true; // 이제 더 이상 통신 신호를 주고받을 수 없도록 플래그 차단
-    }
-    #endregion
-
     #region 심해 괴물 후퇴 및 재등장
 
     /// <summary>
@@ -788,6 +760,41 @@ public class RadarController : PuzzleController
     #region 본부 잠수함
 
     /// <summary>
+    /// 적중 이외의 원인으로 본부 잠수함 떠나는 함수 (통신 or 타임아웃)
+    /// </summary>
+    public void LeaveSubmarine(bool isTimeOut = false)
+    {
+        // 이미 명중했거나 이탈한 경우
+        if (IsHQSubmarineHit || telegraphKey.IsSubmarineLeft || !submarine2.IsCurrentActive)
+            return;
+
+        AudioManager.Instance.PlayGlobalOneShot(submarineLeaveSound); // 떠나는 소리 재생
+
+        // 본부 잠수함 위치 갱신 중 아님으로 설정
+        submarine2.IsCurrentActive = false;
+
+        // 본부 잠수함 좌표 텍스트 초기화
+        submarine2.posText.text = "";
+
+        if (isTimeOut) // 1시간 타임아웃 시
+            telegraphKey.OnSubmarineForcedLeaveCommFail(); // 통신 강제 실패 처리
+        else // 일반적인 경우
+            telegraphKey.IsSubmarineLeft = true; // 통신에서 잠수함 떠난 것으로 설정
+
+        // 후퇴
+        StartCoroutine(_radarDisplay.FadeInOut(false, submarine2, 3f)); // 본부 잠수함 페이드 아웃되면서 물러남
+        Debug.Log("본부 잠수함이 떠났습니다.");
+    }
+
+    /// <summary>
+    /// 1시간 타임아웃 시 본부 잠수함 떠나는 함수
+    /// </summary>
+    public void LeaveSubmarineOnTimeout()
+    {
+        LeaveSubmarine(true);
+    }
+
+    /// <summary>
     /// 어뢰로 본부 잠수함 명중
     /// </summary>
     public void HitHQSubmarine()
@@ -797,13 +804,13 @@ public class RadarController : PuzzleController
             return;
         }
 
+        // 통신도 실패 상태로 강제 전환
+        telegraphKey.OnSubmarineForcedLeaveCommFail();
+
         IsHQSubmarineHit = true;
 
-        // 본부 잠수함 접근 및 통신 차단
         submarine2.IsCurrentActive = false;
         submarine2.posText.text = "";
-
-        telegraphKey.IsSubmarineLeft = true;
 
         if (_hqFadeCoroutine != null)
         {
@@ -830,14 +837,13 @@ public class RadarController : PuzzleController
 
         IsHQSubmarineHit = isHQSubmarineHit;
 
-        bool isRemoved =
-            isHQSubmarineHit || isSubmarineLeft || GameTime.Instance.TimeSinceStart >= 3600f;
-
-        // 통신 가능 여부 복원
-        telegraphKey.IsSubmarineLeft = isRemoved;
+        // 아래 로직은 TelegraphKey에서 명중/통신완료/타임아웃 시 모두 isSubmarineLeft를 false로 바꾸고, 해당 스크립트에서 직접 복구하기 때문에 지워줌
+        // bool isRemoved =
+        //     isHQSubmarineHit || isSubmarineLeft || GameTime.Instance.TimeSinceStart >= 3600f;
+        // telegraphKey.IsSubmarineLeft = isRemoved; // 통신 가능 여부 복원
 
         // 이미 명중했거나 떠난 경우
-        if (isRemoved)
+        if (isSubmarineLeft)
         {
             submarine2.RestoreTargetUI(false);
 

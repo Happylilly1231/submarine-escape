@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 
-public enum TorpedoLoadPanelButtonType { Power, Joystick, MoveUp, MoveDown, SetUp, CameraSwitch, Load, TorpedoTubeDoorButton }
+public enum TorpedoLoadPanelButtonType { Power, Joystick, MoveUp, MoveDown, SetUp, CameraSwitch, Load, TorpedoTubeDoorCloseButton }
 
 public class TorpedoLoadPanelButton : HoverInteractable
 {
@@ -23,14 +23,12 @@ public class TorpedoLoadPanelButton : HoverInteractable
 
         if (buttonType == TorpedoLoadPanelButtonType.SetUp
         || buttonType == TorpedoLoadPanelButtonType.Load
-        || buttonType == TorpedoLoadPanelButtonType.TorpedoTubeDoorButton)
+        || buttonType == TorpedoLoadPanelButtonType.TorpedoTubeDoorCloseButton)
         {
             material = GetComponent<Renderer>()?.material;
 
-            if (!isCurrentActive)
-            {
-                material.DisableKeyword("_EMISSION");
-            }
+            // 버튼 비활성화
+            SetActiveButton(false);
         }
     }
 
@@ -44,8 +42,13 @@ public class TorpedoLoadPanelButton : HoverInteractable
             case TorpedoLoadPanelButtonType.Load:
                 TorpedoLoadPanel.OnLoadButtonStateChanged += SetActiveButton;
                 break;
-            case TorpedoLoadPanelButtonType.TorpedoTubeDoorButton:
-                linkedTorpedoTube.OnDoorOpenStateChanged += ChangeDoorButtonColor;
+            case TorpedoLoadPanelButtonType.TorpedoTubeDoorCloseButton:
+                // 문이 열린 여부에 따라 버튼 활성화 여부 변경 이벤트 구독
+                if (linkedTorpedoTube != null)
+                {
+                    linkedTorpedoTube.OnCloseButtonStateChanged += SetActiveButton;
+                    SetActiveButton(linkedTorpedoTube.IsOpened && linkedTorpedoTube.IsCloseAvailable); // 활성화 시점의 현재 문 상태 동기화
+                }
                 break;
         }
     }
@@ -60,8 +63,9 @@ public class TorpedoLoadPanelButton : HoverInteractable
             case TorpedoLoadPanelButtonType.Load:
                 TorpedoLoadPanel.OnLoadButtonStateChanged -= SetActiveButton;
                 break;
-            case TorpedoLoadPanelButtonType.TorpedoTubeDoorButton:
-                linkedTorpedoTube.OnDoorOpenStateChanged -= ChangeDoorButtonColor;
+            case TorpedoLoadPanelButtonType.TorpedoTubeDoorCloseButton:
+                if (linkedTorpedoTube != null)
+                    linkedTorpedoTube.OnCloseButtonStateChanged -= SetActiveButton;
                 break;
         }
     }
@@ -73,19 +77,5 @@ public class TorpedoLoadPanelButton : HoverInteractable
             material.EnableKeyword("_EMISSION");
         else
             material.DisableKeyword("_EMISSION");
-    }
-
-    private void ChangeDoorButtonColor(bool isOpen)
-    {
-        if (isOpen)
-        {
-            material.color = Color.green;
-            material.SetColor("_EmissionColor", Color.green);
-        }
-        else
-        {
-            material.color = Color.red;
-            material.SetColor("_EmissionColor", Color.red);
-        }
     }
 }

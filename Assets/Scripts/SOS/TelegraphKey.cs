@@ -104,6 +104,7 @@ public class TelegraphKey : PuzzleController, IInteractable
     private float _clickStartedTime;
     private bool _isHoldForceOver;
     private bool _isResponding;
+    private bool _isPlayingReplay; // 녹음 재생 중 여부
 
     // 코루틴 핸들
     private Coroutine _activeSequenceCoroutine;
@@ -122,14 +123,14 @@ public class TelegraphKey : PuzzleController, IInteractable
     private string _expectedReplyMorseCode = string.Empty;   // 플레이어가 입력해야 할 정답
 
     // 외부 공개 상태
-    public bool IsSubmarineLeft { get; set; }                // 본부 잠수함이 떠났는지
+    public bool IsSubmarineLeft { get; set; } // 본부 잠수함이 떠났는지 여부
     public bool IsSuccessed { get; private set; }            // 헬기 지원 최종 성공 여부
     public bool IsCommunicating { get; private set; }        // 통신 중 여부 (심해 괴물 자극 판단용)
     public bool IsBrokenWithJumpscare { get; private set; }
     public bool HasSentSOS { get; private set; }
 
     public bool CanInputMorse => _currentState == EPuzzleState.WaitingSOS || _currentState == EPuzzleState.WaitingChallengeInput;
-    public bool CanReplayChallenge => _currentState == EPuzzleState.WaitingChallengeInput;
+    public bool CanReplayChallenge => _currentState == EPuzzleState.WaitingChallengeInput || _currentState == EPuzzleState.CompletedSuccess || _currentState == EPuzzleState.CompletedFail; // 피아식별 응답 입력을 기다릴 때나 통신이 종료됐을 때 녹음 재생 가능
 
     private bool IsHQSubmarineHit => radarController != null && radarController.IsHQSubmarineHit;
     private bool IsUsable => !IsBrokenWithJumpscare && !IsHQSubmarineHit && LightingManager.instance.IsPowerOn;
@@ -206,10 +207,15 @@ public class TelegraphKey : PuzzleController, IInteractable
 
         _isResponding = false;
         IsCommunicating = false;
+        // 녹음 재생 중 여부는 초기화하지 않음 -> 녹음 재생 중에 나갔다 들어와서 재생되는 경우에도 녹음 재생 중으로 처리되어야 통신 중이 아닌 걸로 되기 때문
 
         // SIL / RPT 재생 중 나갔다면 다음 입장 시 WaitingSOS 상태로 복귀
         if (_currentState == EPuzzleState.PlayingSIL || _currentState == EPuzzleState.PlayingRPT)
             _currentState = EPuzzleState.WaitingSOS;
+        else if (_currentState == EPuzzleState.PlayingChallengeCode && IsSubmarineLeft)
+        {
+            _currentState = IsSuccessed ? EPuzzleState.CompletedSuccess : EPuzzleState.CompletedFail;
+        }
 
         SetMorseInputLock(false);
         PutDownTransmitter();
@@ -281,6 +287,7 @@ public class TelegraphKey : PuzzleController, IInteractable
     public void OnKeyEPerformed(InputAction.CallbackContext ctx)
     {
         if (!CanReplayChallenge) return;
+        _isPlayingReplay = true; // 녹음 재생 중으로 설정
         ChangeState(EPuzzleState.PlayingChallengeCode);
     }
 
@@ -297,7 +304,13 @@ public class TelegraphKey : PuzzleController, IInteractable
 
         UnbindInputEvents();
         KeyE.Disable(); // 송신 중 다시 듣기 방지
-        ClearWord();
+
+        // 현재 통신 완료된 상태에서 녹음 재생하는 경우가 아닐 때만 -> 화면 텍스트 초기화 (완료 후 녹음 재생 시에는 기존 완료 텍스트를 유지해야 하기 때문)
+        bool isReplayingAfterComplete = IsSubmarineLeft && newState == EPuzzleState.PlayingChallengeCode;
+        if (!isReplayingAfterComplete)
+        {
+            ClearWord();
+        }
 
         switch (newState)
         {
@@ -356,9 +369,15 @@ public class TelegraphKey : PuzzleController, IInteractable
 
     private void EnterCompletedState(string localizationKey)
     {
+        // 녹음 재생 가능
+        KeyE.performed += OnKeyEPerformed;
+        KeyE.Enable();
+
         IsCommunicating = false;
         SetMorseInputLock(true);
-        if (contextText != null)
+
+        // 이미 텍스트가 떠 있다면 덮어쓰지 않고 유지 (퍼즐 재입장/로드로 비어있을 때만 세팅)
+        if (contextText != null && string.IsNullOrEmpty(contextText.text))
             contextText.text = LocalizationHelper.GetLocalizedText(localizationKey);
     }
 
@@ -382,7 +401,16 @@ public class TelegraphKey : PuzzleController, IInteractable
             GenerateChallengeCode();
 
         Debug.Log($"[본부 피아식별 코드 송신] 원문: {_challengePlainCode} / 모스: {_challengeMorseCode} / 기대 응답: {_expectedReplyMorseCode}");
-        StartSequence(PlayMorseThen(_challengeMorseCode, EPuzzleState.WaitingChallengeInput));
+
+        if (IsSubmarineLeft)
+        {
+            EPuzzleState completeState = IsSuccessed ? EPuzzleState.CompletedSuccess : EPuzzleState.CompletedFail;
+            StartSequence(PlayMorseThen(_challengeMorseCode, completeState));
+        }
+        else
+        {
+            StartSequence(PlayMorseThen(_challengeMorseCode, EPuzzleState.WaitingChallengeInput));
+        }
     }
 
     /// <summary>제출된 모스부호 판정 (상태에 따라 SOS 판정 또는 피아식별 판정)</summary>
@@ -448,9 +476,11 @@ public class TelegraphKey : PuzzleController, IInteractable
     /// <summary>모스부호 재생 후 지정 상태로 전이 (SIL / RPT / 본부 코드 송신 공통)</summary>
     private IEnumerator PlayMorseThen(string pattern, EPuzzleState next)
     {
-        IsCommunicating = true;
+        // 녹음 재생이 아니라 처음 들을 때만 통신 중으로 판정
+        IsCommunicating = !_isPlayingReplay;
         yield return PlayMorse(pattern);
         IsCommunicating = false;
+        _isPlayingReplay = false;
         FinishSequence(next);
     }
 
@@ -813,7 +843,7 @@ public class TelegraphKey : PuzzleController, IInteractable
         else if (HasSentSOS)
         {
             GenerateChallengeCode();
-            _currentState = EPuzzleState.PlayingSOSIntro; // 또는 PlayingChallengeCode
+            _currentState = EPuzzleState.PlayingSOSIntro;
         }
         else
         {
@@ -823,10 +853,28 @@ public class TelegraphKey : PuzzleController, IInteractable
         IsCommunicating = false;
         _isResponding = false;
         _isHoldForceOver = false;
+        _isPlayingReplay = false;
 
         ClearWord();
         StopAllActiveSequences();
     }
 
     #endregion
+
+    /// <summary>
+    /// 잠수함이 떠났을 때 통신 강제 실패 처리
+    /// </summary>
+    public void OnSubmarineForcedLeaveCommFail()
+    {
+        // 이미 떠난 상태면 무시
+        if (IsSubmarineLeft) return;
+
+        IsSubmarineLeft = true;
+
+        // 현재 퍼즐을 보고 있는 중이면 -> 현재 상태가 무엇이든 실패 상태로 ChangeState를 통해 전환
+        if (IsPuzzleStarted)
+            ChangeState(EPuzzleState.CompletedFail);
+        else // 아니라면 -> 현재 상태 변수를 실패 상태로 변경
+            _currentState = EPuzzleState.CompletedFail;
+    }
 }
