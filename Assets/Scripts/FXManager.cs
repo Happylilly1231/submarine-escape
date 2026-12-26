@@ -38,6 +38,10 @@ public class FXManager : MonoBehaviour
     // 싱글톤 변수
     public static FXManager instance;
 
+    private float _backroomBloomIntensity = 0.5f;
+    private float _previousBloomIntensity; // 백룸 진입 전 발광 강도
+    private bool _isInBackroom; // 백룸 진입 여부
+
     /// <summary>
     /// 싱글톤 구현
     /// </summary>
@@ -217,5 +221,36 @@ public class FXManager : MonoBehaviour
         });
     }
 
+    #endregion
+
+    #region 백룸 발광 효과
+    /// <summary>
+    /// 백룸 진입 시 발광 효과 변경
+    /// </summary>
+    public void EnterBackroomBloom()
+    {
+        if (_isInBackroom) return;
+
+        _isInBackroom = true;
+
+        // 백룸 진입 전 발광 강도 저장
+        _previousBloomIntensity = _bloom.intensity.value;
+
+        // 조명이 켜진 상태의 발광 강도 적용
+        BloomOn(_backroomBloomIntensity);
+    }
+
+    /// <summary>
+    /// 백룸 탈출 시 기존 발광 효과 복원
+    /// </summary>
+    public void ExitBackroomBloom()
+    {
+        if (!_isInBackroom) return;
+
+        _isInBackroom = false;
+
+        // 백룸 진입 전 발광 강도 복원
+        BloomOn(_previousBloomIntensity);
+    }
     #endregion
 }
