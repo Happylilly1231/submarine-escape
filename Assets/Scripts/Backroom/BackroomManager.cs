@@ -126,6 +126,8 @@ public class BackroomManager : MonoBehaviour
         ResetPuzzle1(); // 퍼즐 1 초기화
         _escapePasswordPuzzleController.ResetPuzzle(); // 비밀번호 퍼즐 초기화
 
+        FXManager.instance.EnterBackroomBloom(); // 백룸 발광 효과 적용
+
         MoveToStartPos(); // 시작 위치로 이동
 
         isPlayingBackroom = true;
@@ -265,6 +267,8 @@ public class BackroomManager : MonoBehaviour
         Sequence seq = DOTween.Sequence();
 
         seq.Append(FXManager.instance.fadeImage.DOFade(1f, 1.5f)); // 화면이 완전히 검게 변함
+
+        FXManager.instance.ExitBackroomBloom(); // 기존 발광 효과 복원
 
         // 잠시 정적 (완전 암전 상태)
         seq.AppendInterval(0.5f);
