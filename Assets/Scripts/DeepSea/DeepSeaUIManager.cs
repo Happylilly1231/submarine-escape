@@ -87,12 +87,15 @@ public class DeepSeaUIManager : MonoBehaviour
     private float _targetDarknessAlpha = 0f; // 산소 부족 시 화면 어둡게 처리 이미지의 목표 알파 값
     private float _targetDarknessScale = 2f; // 산소 부족 시 화면 비네팅 목표 크기
 
+    private bool _isDeepSeaEscapeLoad;
+
     private void Awake()
     {
         if (Instance == null)
         {
             Instance = this;
 
+            _isDeepSeaEscapeLoad = SavePointManager.Instance != null && SavePointManager.Instance.IsDeepSeaEscapeLoad;
             _deepSeaMonsterController = FindObjectOfType<DeepSeaMonsterController>();
         }
         else
@@ -103,6 +106,13 @@ public class DeepSeaUIManager : MonoBehaviour
 
     private void Start()
     {
+        // 심해 탈출 세이브 포인트 복원
+        if (_isDeepSeaEscapeLoad)
+        {
+            HideDeepSeaUI();
+            return;
+        }
+
         // Player 레퍼런스를 지정하지 않았을 경우 자동 검색
         if (underwaterPlayerMove == null)
         {
@@ -138,6 +148,8 @@ public class DeepSeaUIManager : MonoBehaviour
 
     private void Update()
     {
+        // 심해 탈출 복원 시 UI 갱신 중단
+        if (_isDeepSeaEscapeLoad) return;
         if (underwaterPlayerMove == null) return;
         if (DeepSeaIntroCutScene.Instance.IsCutScene) return;
         if (GameManager.instance.IsAbilityActive && depthText_Ability.gameObject.activeSelf) // 능력 사용 게임이고 수면 아래일 때 -> 깊이 UI만 업데이트
@@ -168,11 +180,49 @@ public class DeepSeaUIManager : MonoBehaviour
 
     public void SetActiveBackViewUI(bool isEnable)
     {
+        if (_isDeepSeaEscapeLoad) return;
         if (GameManager.instance.IsAbilityActive)
             backViewAbilityUI.SetActive(isEnable);
         else
             backViewUI.SetActive(isEnable);
     }
+
+    #region Save & Load
+    /// <summary>
+    /// 심해 탈출 세이브 포인트 복원 시 심해 UI 비활성화
+    /// </summary>
+    public void HideDeepSeaUI()
+    {
+        IsActiveGuide = false;
+
+        // 헬멧 및 스탯 UI
+        helmetHUD.SetActive(false);
+        statUI.SetActive(false);
+
+        // 후방 확인 UI
+        backViewUI.SetActive(false);
+        backViewAbilityUI.SetActive(false);
+
+        // 수심 및 헬기 아이콘
+        depthText_Ability.gameObject.SetActive(false);
+        helicopterImg.enabled = false;
+
+        // 심해 가이드
+        guideUI.SetActive(false);
+        guideUIAbility.SetActive(false);
+
+        // 아이템 선택 UI
+        itemSelectionUI.SetActive(false);
+
+        // 비네팅
+        redVignetteImage.SetActive(false);
+
+        // 산소 및 체온 경고, 입김 효과 종료
+        DisableSurvialWarning();
+
+        Debug.Log("[DeepSeaUIManager] 심해 탈출 UI 비활성화 완료");
+    }
+    #endregion
 
     #region DeepSea 가이드 UI
     /// <summary>
@@ -180,6 +230,8 @@ public class DeepSeaUIManager : MonoBehaviour
     /// </summary>
     public void SetDeepSeaGuide()
     {
+        if (_isDeepSeaEscapeLoad) return;
+
         IsActiveGuide = true;
 
         // 헬멧 hud 비활성화 및 가이드 ui 활성화
@@ -412,7 +464,7 @@ public class DeepSeaUIManager : MonoBehaviour
     /// <param name="isActive">활성화 여부</param>
     public void SetHelicopterUI(bool isActive)
     {
-        helicopterImg.enabled = isActive;
+        helicopterImg.enabled = !_isDeepSeaEscapeLoad && isActive;
     }
 
     /// <summary>
@@ -490,7 +542,7 @@ public class DeepSeaUIManager : MonoBehaviour
     /// <summary>
     /// 아이템 슬롯 UI 초기화
     /// </summary>
-    private void SetItemSlotUI()
+    public void SetItemSlotUI()
     {
         if (DeepSeaInventoryManager.Instance == null) return;
 

@@ -90,4 +90,16 @@ public class EscapeRoomDoorLock : InteractableBase, IAbilityInteractable
                 FocusManager.Instance.PopFocusState(); // 포커스 해제
             });
     }
+
+    #region Save & Load
+    /// <summary>
+    /// 탈출실 자물쇠 상태 복원
+    /// <para> - 애니메이션 및 사운드 실행 X </para>
+    /// </summary>
+    public void RestoreLockState()
+    {
+        // 문의 잠금 상태에 따라 자물쇠 활성화 여부 설정
+        lockedObj.SetActive(escapeRoomDoor.isLocked);
+    }
+    #endregion
 }

@@ -40,4 +40,5 @@ public class PlayerInventorySlot
     public int itemcnt;         // 아이템 개수
     public int itemInstanceNum; // 아이템 인스턴스 번호
     public string itemUniqueID;  // 월드 아이템 고유 ID
+    public int bloodSegments; // 생체 데이터 추출기 잔여랑 (0~3)
 }

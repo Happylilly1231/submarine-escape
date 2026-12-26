@@ -66,9 +66,7 @@ public class DeepSeaSaveHandler : MonoBehaviour, ISaveSceneHandler
             throw new InvalidOperationException("심해 아이템 저장 데이터가 없습니다.");
         }
 
-        DeepSeaBridge.Instance.SetPlayerItemStates(
-            SavePlayerItemStates(data.deepSeaData.playerItemStates)
-        );
+        DeepSeaBridge.Instance.SetPlayerItemStates(SavePlayerItemStates(data.deepSeaData.playerItemStates));
 
         Debug.Log("[DeepSeaSaveHandler] 심해 아이템 복원 완료");
     }
@@ -133,12 +131,13 @@ public class DeepSeaSaveHandler : MonoBehaviour, ISaveSceneHandler
         switch (data.savePointType)
         {
             case ESavePointType.SubmarineEscape:
-                // 아이템 및 본부 통신 정보는 PreparePendingLoad에서 이미 복원됨
+                RestoreDeepSeaInventory(data); // 잠수함 탈출 당시의 아이템 상태 복원
                 Debug.Log("[DeepSeaSaveHandler] 잠수함 탈출 복원 완료");
                 break;
 
             case ESavePointType.DeepSeaEscape:
                 ValidateReferences();
+                RestoreDeepSeaInventory(data); // 잠수함 탈출 당시의 아이템 상태 복원
                 RestoreDeepSeaEscape(data.deepSeaData);
                 break;
 
@@ -156,6 +155,36 @@ public class DeepSeaSaveHandler : MonoBehaviour, ISaveSceneHandler
         {
             throw new InvalidOperationException("[DeepSeaSaveHandler] 필수 참조가 없습니다.");
         }
+    }
+
+    /// <summary>
+    /// 심해 인벤토리 아이템 상태 복원
+    /// </summary>
+    private void RestoreDeepSeaInventory(SavePointData data)
+    {
+        if (data.deepSeaData?.playerItemStates == null)
+        {
+            throw new InvalidOperationException("[DeepSeaSaveHandler] 심해 아이템 저장 데이터가 없습니다.");
+        }
+
+        DeepSeaInventoryManager inventory = DeepSeaInventoryManager.Instance;
+
+        PlayerItemStates itemStates = SavePlayerItemStates(data.deepSeaData.playerItemStates);
+
+        // 씬 전환 데이터 복원
+        DeepSeaBridge.Instance.SetPlayerItemStates(itemStates);
+
+        // 실제 인벤토리 복원
+        inventory.RestoreInventory(itemStates);
+
+        Debug.Log(
+            $"[DeepSeaSaveHandler] 심해 아이템 복원 완료\n" +
+            $"잠수복: {itemStates.IsDivingsuitEquipped}\n" +
+            $"산소 캡슐: {itemStates.HasOxygenCapsule}\n" +
+            $"열 보호 장치: {itemStates.HasThermalProtector}\n" +
+            $"괴물화 가스 폭탄: {itemStates.HasMonsterGasBomb}\n" +
+            $"수면 가스: {itemStates.HasSleepingGas}"
+        );
     }
 
     #endregion
