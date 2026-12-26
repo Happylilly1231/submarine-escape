@@ -701,23 +701,12 @@ public class TorpedoLoadPanel : PuzzleController, IInteractable
             case 2: // 2번 발사관
                 if (torpedoTubeScrew.IsTightened) // 나사 조인 경우 -> 정상
                 {
-                    SetInputLock(false);
-                    _isLoadCompleted = true;
-                    _isLoading = false;
-                    OnLoaded?.Invoke(TorpedoState.Normal); // 정상 탑재되었음 알리기
-
-                    // 목표 완료
-                    ObjectiveManager.Instance.CompleteObjective("LoadTorpedoTube");
-
-                    ExitPuzzle();
+                    // 정상 탑재 종료 처리
+                    CompleteLoadProcess(TorpedoState.Normal);
 
                     // 세이브 포인트 저장
                     SavePointManager.Instance.UpdateSavePoint(ESavePointType.TorpedoLoaded, GameTime.Instance.TimeSinceStart);
                     ObjectiveManager.Instance.CompleteObjective("LoadTorpedoTube");
-                    SavePointManager.Instance.UpdateSavePoint(ESavePointType.TorpedoLoaded, GameTime.Instance.TimeSinceStart);
-
-                    // 정상 탑재 종료 처리
-                    CompleteLoadProcess(TorpedoState.Normal);
                 }
                 else // 나사 조이지 않은 경우 -> 비정상
                 {
