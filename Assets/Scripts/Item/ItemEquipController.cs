@@ -13,6 +13,9 @@ public class ItemEquipController : MonoBehaviour
     [Header("잠수복 착용")]
     [SerializeField] private GameObject divingSuitVisual;
 
+    [Header("오디오")]
+    [SerializeField] private AudioClip equipSound;
+
     public bool IsDivingSuitEquipped { get; private set; }
 
     private GameObject _heldItemObject; // 현재 장착된 아이템 오브젝트
@@ -33,6 +36,9 @@ public class ItemEquipController : MonoBehaviour
         _heldItemData = item;
         _heldItemObject = Instantiate(item.ItemPrefab, itemViewRoot);
         StatableItemManager.Instance?.RestoreItemState(_heldItemObject, itemInstanceNum); // 해당 아이템 오브젝트(인스턴스)의 저장된 상태가 있다면, 저장된 상태로 복원
+
+        // // 장착하는 소리 재생
+        // AudioManager.Instance.PlayGlobalOneShot(equipSound);
 
         _heldItemObject.transform.localPosition = item.GripPositionOffset;
         _heldItemObject.transform.localRotation = Quaternion.Euler(item.GripRotationOffset);

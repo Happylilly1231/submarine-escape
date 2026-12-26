@@ -97,8 +97,10 @@ LightmapSettings:
     m_ExportTrainingData: 0
     m_TrainingDataDestination: TrainingData
     m_LightProbeSampleCountMultiplier: 4
-  m_LightingDataAsset: {fileID: 0}
-  m_LightingSettings: {fileID: 0}
+  m_LightingDataAsset: {fileID: 112000000, guid: 60cc0fdfc3edc2541b254bbf39c4d2dc,
+    type: 2}
+  m_LightingSettings: {fileID: 4890085278179872738, guid: 98ea7656e621cb3449a297cdc710ee7a,
+    type: 2}
 --- !u!196 &4
 NavMeshSettings:
   serializedVersion: 2
@@ -12863,6 +12865,7 @@ MonoBehaviour:
   drawerBody: {fileID: 915618187}
   openDistance: -0.004
   moveDuration: 0.5
+  drawerSound: {fileID: 8300000, guid: ea6c8509f20a9044f8dfd579f502a132, type: 3}
 --- !u!65 &345868973
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -16933,7 +16936,7 @@ MonoBehaviour:
   m_PreserveMeshAssetOnDestroy: 0
   assetGuid: 
   m_Mesh: {fileID: 822707570}
-  m_VersionIndex: 265
+  m_VersionIndex: 280
   m_IsSelectable: 1
   m_SelectedFaces: 
   m_SelectedEdges: []
@@ -19795,11 +19798,31 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 2108657698}
     m_Modifications:
+    - target: {fileID: 482083609067287260, guid: 71d678bb45c5d164886c34bfd3baf56d,
+        type: 3}
+      propertyPath: ejectExplosionSound
+      value: 
+      objectReference: {fileID: 8300000, guid: fcea59f1c01646247a2706a5aed2a8a7, type: 3}
     - target: {fileID: 787057267952948396, guid: 71d678bb45c5d164886c34bfd3baf56d,
         type: 3}
       propertyPath: m_IsActive
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 810866361641319436, guid: 71d678bb45c5d164886c34bfd3baf56d,
+        type: 3}
+      propertyPath: driverSound
+      value: 
+      objectReference: {fileID: 8300000, guid: 770daa46b879ce1498699c6b2f22da9e, type: 3}
+    - target: {fileID: 810866361641319436, guid: 71d678bb45c5d164886c34bfd3baf56d,
+        type: 3}
+      propertyPath: screwDropSound
+      value: 
+      objectReference: {fileID: 8300000, guid: c42564f91c7558a4ca2710effddfd9bd, type: 3}
+    - target: {fileID: 1474458565327149570, guid: 71d678bb45c5d164886c34bfd3baf56d,
+        type: 3}
+      propertyPath: ejectExplosionSound
+      value: 
+      objectReference: {fileID: 8300000, guid: fcea59f1c01646247a2706a5aed2a8a7, type: 3}
     - target: {fileID: 1483078080762757635, guid: 71d678bb45c5d164886c34bfd3baf56d,
         type: 3}
       propertyPath: m_LocalRotation.w
@@ -19825,6 +19848,11 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.y
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 2189332267807898575, guid: 71d678bb45c5d164886c34bfd3baf56d,
+        type: 3}
+      propertyPath: ejectExplosionSound
+      value: 
+      objectReference: {fileID: 8300000, guid: fcea59f1c01646247a2706a5aed2a8a7, type: 3}
     - target: {fileID: 2228503390309727374, guid: 71d678bb45c5d164886c34bfd3baf56d,
         type: 3}
       propertyPath: m_LocalPosition.x
@@ -19835,11 +19863,26 @@ PrefabInstance:
       propertyPath: m_LocalPosition.z
       value: 0.083889954
       objectReference: {fileID: 0}
+    - target: {fileID: 2634053370494789016, guid: 71d678bb45c5d164886c34bfd3baf56d,
+        type: 3}
+      propertyPath: drawerSound
+      value: 
+      objectReference: {fileID: 8300000, guid: ea6c8509f20a9044f8dfd579f502a132, type: 3}
+    - target: {fileID: 2748076814655649905, guid: 71d678bb45c5d164886c34bfd3baf56d,
+        type: 3}
+      propertyPath: drawerSound
+      value: 
+      objectReference: {fileID: 8300000, guid: ea6c8509f20a9044f8dfd579f502a132, type: 3}
     - target: {fileID: 2882664312664040138, guid: 71d678bb45c5d164886c34bfd3baf56d,
         type: 3}
       propertyPath: uniqueID
       value: 099d3479-2392-409d-8335-d7372fc831da
       objectReference: {fileID: 0}
+    - target: {fileID: 2915977389184036162, guid: 71d678bb45c5d164886c34bfd3baf56d,
+        type: 3}
+      propertyPath: ejectExplosionSound
+      value: 
+      objectReference: {fileID: 8300000, guid: fcea59f1c01646247a2706a5aed2a8a7, type: 3}
     - target: {fileID: 2977962725547267301, guid: 71d678bb45c5d164886c34bfd3baf56d,
         type: 3}
       propertyPath: m_LocalPosition.x
@@ -19850,11 +19893,46 @@ PrefabInstance:
       propertyPath: m_LocalPosition.z
       value: -0.116
       objectReference: {fileID: 0}
+    - target: {fileID: 3822751124079223138, guid: 71d678bb45c5d164886c34bfd3baf56d,
+        type: 3}
+      propertyPath: driverSound
+      value: 
+      objectReference: {fileID: 8300000, guid: 770daa46b879ce1498699c6b2f22da9e, type: 3}
+    - target: {fileID: 3822751124079223138, guid: 71d678bb45c5d164886c34bfd3baf56d,
+        type: 3}
+      propertyPath: screwDropSound
+      value: 
+      objectReference: {fileID: 8300000, guid: c42564f91c7558a4ca2710effddfd9bd, type: 3}
+    - target: {fileID: 3980999759116089729, guid: 71d678bb45c5d164886c34bfd3baf56d,
+        type: 3}
+      propertyPath: drawerSound
+      value: 
+      objectReference: {fileID: 8300000, guid: ea6c8509f20a9044f8dfd579f502a132, type: 3}
     - target: {fileID: 4140670103508868481, guid: 71d678bb45c5d164886c34bfd3baf56d,
         type: 3}
       propertyPath: m_IsActive
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 4248877182136100453, guid: 71d678bb45c5d164886c34bfd3baf56d,
+        type: 3}
+      propertyPath: driverSound
+      value: 
+      objectReference: {fileID: 8300000, guid: 770daa46b879ce1498699c6b2f22da9e, type: 3}
+    - target: {fileID: 4248877182136100453, guid: 71d678bb45c5d164886c34bfd3baf56d,
+        type: 3}
+      propertyPath: screwDropSound
+      value: 
+      objectReference: {fileID: 8300000, guid: c42564f91c7558a4ca2710effddfd9bd, type: 3}
+    - target: {fileID: 4294414059581826322, guid: 71d678bb45c5d164886c34bfd3baf56d,
+        type: 3}
+      propertyPath: driverSound
+      value: 
+      objectReference: {fileID: 8300000, guid: 770daa46b879ce1498699c6b2f22da9e, type: 3}
+    - target: {fileID: 4294414059581826322, guid: 71d678bb45c5d164886c34bfd3baf56d,
+        type: 3}
+      propertyPath: screwDropSound
+      value: 
+      objectReference: {fileID: 8300000, guid: c42564f91c7558a4ca2710effddfd9bd, type: 3}
     - target: {fileID: 4425386837687893774, guid: 71d678bb45c5d164886c34bfd3baf56d,
         type: 3}
       propertyPath: m_IsActive
@@ -19875,11 +19953,36 @@ PrefabInstance:
       propertyPath: m_LocalPosition.z
       value: 4.941
       objectReference: {fileID: 0}
+    - target: {fileID: 5043788428405696133, guid: 71d678bb45c5d164886c34bfd3baf56d,
+        type: 3}
+      propertyPath: drawerSound
+      value: 
+      objectReference: {fileID: 8300000, guid: ea6c8509f20a9044f8dfd579f502a132, type: 3}
     - target: {fileID: 5095860213206932206, guid: 71d678bb45c5d164886c34bfd3baf56d,
         type: 3}
       propertyPath: m_Name
       value: CrewRoom Twin Room 2
       objectReference: {fileID: 0}
+    - target: {fileID: 7074225522232167867, guid: 71d678bb45c5d164886c34bfd3baf56d,
+        type: 3}
+      propertyPath: cabinetSound
+      value: 
+      objectReference: {fileID: 8300000, guid: 062eb6bf4cc752c4c9def75853f66086, type: 3}
+    - target: {fileID: 7074225522232167867, guid: 71d678bb45c5d164886c34bfd3baf56d,
+        type: 3}
+      propertyPath: cabinetOpenSound
+      value: 
+      objectReference: {fileID: 8300000, guid: 062eb6bf4cc752c4c9def75853f66086, type: 3}
+    - target: {fileID: 7074225522232167867, guid: 71d678bb45c5d164886c34bfd3baf56d,
+        type: 3}
+      propertyPath: cabinetCloseSound
+      value: 
+      objectReference: {fileID: 8300000, guid: bb327c84662808749835c3714a3e2b5c, type: 3}
+    - target: {fileID: 7074225522232167867, guid: 71d678bb45c5d164886c34bfd3baf56d,
+        type: 3}
+      propertyPath: cabinetUnlockSound
+      value: 
+      objectReference: {fileID: 8300000, guid: 4fae99d4723688448824f53e8a108717, type: 3}
     - target: {fileID: 7157357117375344913, guid: 71d678bb45c5d164886c34bfd3baf56d,
         type: 3}
       propertyPath: m_LocalPosition.x
@@ -19895,6 +19998,26 @@ PrefabInstance:
       propertyPath: m_LocalPosition.z
       value: -0.255
       objectReference: {fileID: 0}
+    - target: {fileID: 7261657123238681193, guid: 71d678bb45c5d164886c34bfd3baf56d,
+        type: 3}
+      propertyPath: cabinetSound
+      value: 
+      objectReference: {fileID: 8300000, guid: 062eb6bf4cc752c4c9def75853f66086, type: 3}
+    - target: {fileID: 7261657123238681193, guid: 71d678bb45c5d164886c34bfd3baf56d,
+        type: 3}
+      propertyPath: cabinetOpenSound
+      value: 
+      objectReference: {fileID: 8300000, guid: 062eb6bf4cc752c4c9def75853f66086, type: 3}
+    - target: {fileID: 7261657123238681193, guid: 71d678bb45c5d164886c34bfd3baf56d,
+        type: 3}
+      propertyPath: cabinetCloseSound
+      value: 
+      objectReference: {fileID: 8300000, guid: bb327c84662808749835c3714a3e2b5c, type: 3}
+    - target: {fileID: 7261657123238681193, guid: 71d678bb45c5d164886c34bfd3baf56d,
+        type: 3}
+      propertyPath: cabinetUnlockSound
+      value: 
+      objectReference: {fileID: 8300000, guid: 4fae99d4723688448824f53e8a108717, type: 3}
     - target: {fileID: 7624784149741892026, guid: 71d678bb45c5d164886c34bfd3baf56d,
         type: 3}
       propertyPath: m_LocalPosition.x
@@ -19945,6 +20068,16 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 7783476960682738143, guid: 71d678bb45c5d164886c34bfd3baf56d,
+        type: 3}
+      propertyPath: drawerSound
+      value: 
+      objectReference: {fileID: 8300000, guid: ea6c8509f20a9044f8dfd579f502a132, type: 3}
+    - target: {fileID: 9006092920406528932, guid: 71d678bb45c5d164886c34bfd3baf56d,
+        type: 3}
+      propertyPath: drawerSound
+      value: 
+      objectReference: {fileID: 8300000, guid: ea6c8509f20a9044f8dfd579f502a132, type: 3}
     m_RemovedComponents: []
     m_RemovedGameObjects:
     - {fileID: 2228503390309949614, guid: 71d678bb45c5d164886c34bfd3baf56d, type: 3}
@@ -21205,6 +21338,8 @@ MonoBehaviour:
   cabinetDoor: {fileID: 538209498}
   openAngle: -90
   rotateDuration: 0.5
+  cabinetOpenSound: {fileID: 8300000, guid: 062eb6bf4cc752c4c9def75853f66086, type: 3}
+  cabinetCloseSound: {fileID: 8300000, guid: bb327c84662808749835c3714a3e2b5c, type: 3}
 --- !u!65 &538209502
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -22370,6 +22505,7 @@ MonoBehaviour:
   drawerBody: {fileID: 563247123}
   openDistance: -0.004
   moveDuration: 0.5
+  drawerSound: {fileID: 8300000, guid: ea6c8509f20a9044f8dfd579f502a132, type: 3}
 --- !u!65 &563247130
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -22428,6 +22564,7 @@ MonoBehaviour:
   drawerBody: {fileID: 563247125}
   openDistance: -0.004
   moveDuration: 0.5
+  drawerSound: {fileID: 8300000, guid: ea6c8509f20a9044f8dfd579f502a132, type: 3}
 --- !u!65 &563247133
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -23802,6 +23939,26 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 2108657698}
     m_Modifications:
+    - target: {fileID: 482083609067287260, guid: 58b61d9be52bf284488a9c2f86c5e278,
+        type: 3}
+      propertyPath: ejectExplosionSound
+      value: 
+      objectReference: {fileID: 8300000, guid: fcea59f1c01646247a2706a5aed2a8a7, type: 3}
+    - target: {fileID: 810866361641319436, guid: 58b61d9be52bf284488a9c2f86c5e278,
+        type: 3}
+      propertyPath: driverSound
+      value: 
+      objectReference: {fileID: 8300000, guid: 770daa46b879ce1498699c6b2f22da9e, type: 3}
+    - target: {fileID: 810866361641319436, guid: 58b61d9be52bf284488a9c2f86c5e278,
+        type: 3}
+      propertyPath: screwDropSound
+      value: 
+      objectReference: {fileID: 8300000, guid: c42564f91c7558a4ca2710effddfd9bd, type: 3}
+    - target: {fileID: 1474458565327149570, guid: 58b61d9be52bf284488a9c2f86c5e278,
+        type: 3}
+      propertyPath: ejectExplosionSound
+      value: 
+      objectReference: {fileID: 8300000, guid: fcea59f1c01646247a2706a5aed2a8a7, type: 3}
     - target: {fileID: 1681499937328117665, guid: 58b61d9be52bf284488a9c2f86c5e278,
         type: 3}
       propertyPath: m_LocalPosition.x
@@ -23812,6 +23969,16 @@ PrefabInstance:
       propertyPath: m_LocalPosition.z
       value: 1.099
       objectReference: {fileID: 0}
+    - target: {fileID: 2189332267807898575, guid: 58b61d9be52bf284488a9c2f86c5e278,
+        type: 3}
+      propertyPath: ejectExplosionSound
+      value: 
+      objectReference: {fileID: 8300000, guid: fcea59f1c01646247a2706a5aed2a8a7, type: 3}
+    - target: {fileID: 2634053370494789016, guid: 58b61d9be52bf284488a9c2f86c5e278,
+        type: 3}
+      propertyPath: drawerSound
+      value: 
+      objectReference: {fileID: 8300000, guid: ea6c8509f20a9044f8dfd579f502a132, type: 3}
     - target: {fileID: 2667593544903004310, guid: 58b61d9be52bf284488a9c2f86c5e278,
         type: 3}
       propertyPath: uniqueID
@@ -23822,11 +23989,56 @@ PrefabInstance:
       propertyPath: uniqueID
       value: afb16288-234e-464e-abcc-806e329ed418
       objectReference: {fileID: 0}
+    - target: {fileID: 2915977389184036162, guid: 58b61d9be52bf284488a9c2f86c5e278,
+        type: 3}
+      propertyPath: ejectExplosionSound
+      value: 
+      objectReference: {fileID: 8300000, guid: fcea59f1c01646247a2706a5aed2a8a7, type: 3}
     - target: {fileID: 2999291190892657685, guid: 58b61d9be52bf284488a9c2f86c5e278,
         type: 3}
       propertyPath: m_IsActive
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 3822751124079223138, guid: 58b61d9be52bf284488a9c2f86c5e278,
+        type: 3}
+      propertyPath: driverSound
+      value: 
+      objectReference: {fileID: 8300000, guid: 770daa46b879ce1498699c6b2f22da9e, type: 3}
+    - target: {fileID: 3822751124079223138, guid: 58b61d9be52bf284488a9c2f86c5e278,
+        type: 3}
+      propertyPath: screwDropSound
+      value: 
+      objectReference: {fileID: 8300000, guid: c42564f91c7558a4ca2710effddfd9bd, type: 3}
+    - target: {fileID: 3980999759116089729, guid: 58b61d9be52bf284488a9c2f86c5e278,
+        type: 3}
+      propertyPath: drawerSound
+      value: 
+      objectReference: {fileID: 8300000, guid: ea6c8509f20a9044f8dfd579f502a132, type: 3}
+    - target: {fileID: 4248877182136100453, guid: 58b61d9be52bf284488a9c2f86c5e278,
+        type: 3}
+      propertyPath: driverSound
+      value: 
+      objectReference: {fileID: 8300000, guid: 770daa46b879ce1498699c6b2f22da9e, type: 3}
+    - target: {fileID: 4248877182136100453, guid: 58b61d9be52bf284488a9c2f86c5e278,
+        type: 3}
+      propertyPath: screwDropSound
+      value: 
+      objectReference: {fileID: 8300000, guid: c42564f91c7558a4ca2710effddfd9bd, type: 3}
+    - target: {fileID: 4294414059581826322, guid: 58b61d9be52bf284488a9c2f86c5e278,
+        type: 3}
+      propertyPath: driverSound
+      value: 
+      objectReference: {fileID: 8300000, guid: 770daa46b879ce1498699c6b2f22da9e, type: 3}
+    - target: {fileID: 4294414059581826322, guid: 58b61d9be52bf284488a9c2f86c5e278,
+        type: 3}
+      propertyPath: screwDropSound
+      value: 
+      objectReference: {fileID: 8300000, guid: c42564f91c7558a4ca2710effddfd9bd, type: 3}
+    - target: {fileID: 5043788428405696133, guid: 58b61d9be52bf284488a9c2f86c5e278,
+        type: 3}
+      propertyPath: drawerSound
+      value: 
+      objectReference: {fileID: 8300000, guid: ea6c8509f20a9044f8dfd579f502a132, type: 3}
     - target: {fileID: 5095860213206932206, guid: 58b61d9be52bf284488a9c2f86c5e278,
         type: 3}
       propertyPath: m_Name
@@ -23837,6 +24049,46 @@ PrefabInstance:
       propertyPath: m_IsActive
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 7074225522232167867, guid: 58b61d9be52bf284488a9c2f86c5e278,
+        type: 3}
+      propertyPath: cabinetSound
+      value: 
+      objectReference: {fileID: 8300000, guid: 062eb6bf4cc752c4c9def75853f66086, type: 3}
+    - target: {fileID: 7074225522232167867, guid: 58b61d9be52bf284488a9c2f86c5e278,
+        type: 3}
+      propertyPath: cabinetOpenSound
+      value: 
+      objectReference: {fileID: 8300000, guid: 062eb6bf4cc752c4c9def75853f66086, type: 3}
+    - target: {fileID: 7074225522232167867, guid: 58b61d9be52bf284488a9c2f86c5e278,
+        type: 3}
+      propertyPath: cabinetCloseSound
+      value: 
+      objectReference: {fileID: 8300000, guid: bb327c84662808749835c3714a3e2b5c, type: 3}
+    - target: {fileID: 7074225522232167867, guid: 58b61d9be52bf284488a9c2f86c5e278,
+        type: 3}
+      propertyPath: cabinetUnlockSound
+      value: 
+      objectReference: {fileID: 8300000, guid: 4fae99d4723688448824f53e8a108717, type: 3}
+    - target: {fileID: 7261657123238681193, guid: 58b61d9be52bf284488a9c2f86c5e278,
+        type: 3}
+      propertyPath: cabinetSound
+      value: 
+      objectReference: {fileID: 8300000, guid: 062eb6bf4cc752c4c9def75853f66086, type: 3}
+    - target: {fileID: 7261657123238681193, guid: 58b61d9be52bf284488a9c2f86c5e278,
+        type: 3}
+      propertyPath: cabinetOpenSound
+      value: 
+      objectReference: {fileID: 8300000, guid: 062eb6bf4cc752c4c9def75853f66086, type: 3}
+    - target: {fileID: 7261657123238681193, guid: 58b61d9be52bf284488a9c2f86c5e278,
+        type: 3}
+      propertyPath: cabinetCloseSound
+      value: 
+      objectReference: {fileID: 8300000, guid: bb327c84662808749835c3714a3e2b5c, type: 3}
+    - target: {fileID: 7261657123238681193, guid: 58b61d9be52bf284488a9c2f86c5e278,
+        type: 3}
+      propertyPath: cabinetUnlockSound
+      value: 
+      objectReference: {fileID: 8300000, guid: 4fae99d4723688448824f53e8a108717, type: 3}
     - target: {fileID: 7624784149741892026, guid: 58b61d9be52bf284488a9c2f86c5e278,
         type: 3}
       propertyPath: m_LocalPosition.x
@@ -26946,7 +27198,7 @@ MonoBehaviour:
   m_PreserveMeshAssetOnDestroy: 0
   assetGuid: 
   m_Mesh: {fileID: 1278563603}
-  m_VersionIndex: 10
+  m_VersionIndex: 25
   m_IsSelectable: 1
   m_SelectedFaces: 
   m_SelectedEdges: []
@@ -54684,7 +54936,7 @@ MonoBehaviour:
   m_PreserveMeshAssetOnDestroy: 0
   assetGuid: 
   m_Mesh: {fileID: 168146489}
-  m_VersionIndex: 27
+  m_VersionIndex: 42
   m_IsSelectable: 1
   m_SelectedFaces: 
   m_SelectedEdges: []
@@ -56039,6 +56291,7 @@ MonoBehaviour:
   drawerBody: {fileID: 1350664852}
   openDistance: -0.004
   moveDuration: 0.5
+  drawerSound: {fileID: 8300000, guid: ea6c8509f20a9044f8dfd579f502a132, type: 3}
 --- !u!65 &761323403
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -57617,6 +57870,7 @@ MonoBehaviour:
   drawerBody: {fileID: 806090214}
   openDistance: -0.004
   moveDuration: 0.5
+  drawerSound: {fileID: 8300000, guid: ea6c8509f20a9044f8dfd579f502a132, type: 3}
 --- !u!65 &806090221
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -57675,6 +57929,7 @@ MonoBehaviour:
   drawerBody: {fileID: 806090216}
   openDistance: -0.004
   moveDuration: 0.5
+  drawerSound: {fileID: 8300000, guid: ea6c8509f20a9044f8dfd579f502a132, type: 3}
 --- !u!65 &806090224
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -62509,6 +62764,7 @@ MonoBehaviour:
   drawerBody: {fileID: 904061235}
   openDistance: -0.004
   moveDuration: 0.5
+  drawerSound: {fileID: 8300000, guid: ea6c8509f20a9044f8dfd579f502a132, type: 3}
 --- !u!65 &904061242
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -62567,6 +62823,7 @@ MonoBehaviour:
   drawerBody: {fileID: 904061237}
   openDistance: -0.004
   moveDuration: 0.5
+  drawerSound: {fileID: 8300000, guid: ea6c8509f20a9044f8dfd579f502a132, type: 3}
 --- !u!65 &904061245
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -62881,7 +63138,7 @@ PrefabInstance:
     - target: {fileID: 423165184139141759, guid: 75beda3570a22664281269b3d38020a3,
         type: 3}
       propertyPath: m_VersionIndex
-      value: 553
+      value: 568
       objectReference: {fileID: 0}
     - target: {fileID: 428682648436166276, guid: 75beda3570a22664281269b3d38020a3,
         type: 3}
@@ -62981,7 +63238,7 @@ PrefabInstance:
     - target: {fileID: 1096399186306534589, guid: 75beda3570a22664281269b3d38020a3,
         type: 3}
       propertyPath: m_VersionIndex
-      value: 319
+      value: 334
       objectReference: {fileID: 0}
     - target: {fileID: 1122033062851939890, guid: 75beda3570a22664281269b3d38020a3,
         type: 3}
@@ -63101,7 +63358,7 @@ PrefabInstance:
     - target: {fileID: 1696876421626230984, guid: 75beda3570a22664281269b3d38020a3,
         type: 3}
       propertyPath: m_VersionIndex
-      value: 379
+      value: 394
       objectReference: {fileID: 0}
     - target: {fileID: 1773151027879845559, guid: 75beda3570a22664281269b3d38020a3,
         type: 3}
@@ -63897,7 +64154,7 @@ PrefabInstance:
     - target: {fileID: 7676168398221773574, guid: 75beda3570a22664281269b3d38020a3,
         type: 3}
       propertyPath: m_VersionIndex
-      value: 562
+      value: 577
       objectReference: {fileID: 0}
     - target: {fileID: 7677707515432533540, guid: 75beda3570a22664281269b3d38020a3,
         type: 3}
@@ -63917,7 +64174,7 @@ PrefabInstance:
     - target: {fileID: 7799628614271624626, guid: 75beda3570a22664281269b3d38020a3,
         type: 3}
       propertyPath: m_VersionIndex
-      value: 403
+      value: 418
       objectReference: {fileID: 0}
     - target: {fileID: 7803915404560867615, guid: 75beda3570a22664281269b3d38020a3,
         type: 3}
@@ -64042,7 +64299,7 @@ PrefabInstance:
     - target: {fileID: 8512052293504058172, guid: 75beda3570a22664281269b3d38020a3,
         type: 3}
       propertyPath: m_VersionIndex
-      value: 502
+      value: 517
       objectReference: {fileID: 0}
     - target: {fileID: 8569522563618814185, guid: 75beda3570a22664281269b3d38020a3,
         type: 3}
@@ -64072,7 +64329,7 @@ PrefabInstance:
     - target: {fileID: 8608258861269395919, guid: 75beda3570a22664281269b3d38020a3,
         type: 3}
       propertyPath: m_VersionIndex
-      value: 541
+      value: 556
       objectReference: {fileID: 0}
     - target: {fileID: 8642992072837859842, guid: 75beda3570a22664281269b3d38020a3,
         type: 3}
@@ -64087,7 +64344,7 @@ PrefabInstance:
     - target: {fileID: 8654200478019883693, guid: 75beda3570a22664281269b3d38020a3,
         type: 3}
       propertyPath: m_VersionIndex
-      value: 385
+      value: 400
       objectReference: {fileID: 0}
     - target: {fileID: 8794559361632659804, guid: 75beda3570a22664281269b3d38020a3,
         type: 3}
@@ -64962,6 +65219,7 @@ MonoBehaviour:
   drawerBody: {fileID: 915618189}
   openDistance: -0.004
   moveDuration: 0.5
+  drawerSound: {fileID: 8300000, guid: ea6c8509f20a9044f8dfd579f502a132, type: 3}
 --- !u!65 &915618196
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -65020,6 +65278,7 @@ MonoBehaviour:
   drawerBody: {fileID: 915618191}
   openDistance: -0.004
   moveDuration: 0.5
+  drawerSound: {fileID: 8300000, guid: ea6c8509f20a9044f8dfd579f502a132, type: 3}
 --- !u!65 &915618199
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -79472,6 +79731,7 @@ MonoBehaviour:
   selectedSlotSprite: {fileID: 1541405501, guid: 83124cbe3ac67c647949cc8947beb0e8,
     type: 3}
   rightHandTransform: {fileID: 1645802927}
+  dropSound: {fileID: 8300000, guid: f74c8bd6f0ea3be4fb5e7f3f8f5df786, type: 3}
 --- !u!114 &1237458161
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -79487,6 +79747,7 @@ MonoBehaviour:
   itemViewRoot: {fileID: 1784442645}
   rightHandIK: {fileID: 1645802926}
   divingSuitVisual: {fileID: 909527395}
+  equipSound: {fileID: 8300000, guid: e8093e5121f981440ad6ad65c0131818, type: 3}
 --- !u!4 &1237458162
 Transform:
   m_ObjectHideFlags: 0
@@ -84088,6 +84349,7 @@ MonoBehaviour:
   drawerBody: {fileID: 1350664854}
   openDistance: -0.004
   moveDuration: 0.5
+  drawerSound: {fileID: 8300000, guid: ea6c8509f20a9044f8dfd579f502a132, type: 3}
 --- !u!65 &1350664861
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -84146,6 +84408,7 @@ MonoBehaviour:
   drawerBody: {fileID: 1350664856}
   openDistance: -0.004
   moveDuration: 0.5
+  drawerSound: {fileID: 8300000, guid: ea6c8509f20a9044f8dfd579f502a132, type: 3}
 --- !u!65 &1350664864
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -84454,6 +84717,7 @@ MonoBehaviour:
   drawerBody: {fileID: 904061233}
   openDistance: -0.004
   moveDuration: 0.5
+  drawerSound: {fileID: 8300000, guid: ea6c8509f20a9044f8dfd579f502a132, type: 3}
 --- !u!65 &1362664606
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -106864,7 +107128,7 @@ MonoBehaviour:
   m_PreserveMeshAssetOnDestroy: 0
   assetGuid: 
   m_Mesh: {fileID: 670090674}
-  m_VersionIndex: 27
+  m_VersionIndex: 42
   m_IsSelectable: 1
   m_SelectedFaces: 
   m_SelectedEdges: []
@@ -109467,6 +109731,26 @@ PrefabInstance:
       propertyPath: m_StaticEditorFlags
       value: 16
       objectReference: {fileID: 0}
+    - target: {fileID: 970603497691452059, guid: 979f3467fbce1724984d2df8e95d3485,
+        type: 3}
+      propertyPath: cabinetSound
+      value: 
+      objectReference: {fileID: 8300000, guid: 062eb6bf4cc752c4c9def75853f66086, type: 3}
+    - target: {fileID: 970603497691452059, guid: 979f3467fbce1724984d2df8e95d3485,
+        type: 3}
+      propertyPath: cabinetOpenSound
+      value: 
+      objectReference: {fileID: 8300000, guid: 062eb6bf4cc752c4c9def75853f66086, type: 3}
+    - target: {fileID: 970603497691452059, guid: 979f3467fbce1724984d2df8e95d3485,
+        type: 3}
+      propertyPath: cabinetCloseSound
+      value: 
+      objectReference: {fileID: 8300000, guid: bb327c84662808749835c3714a3e2b5c, type: 3}
+    - target: {fileID: 970603497691452059, guid: 979f3467fbce1724984d2df8e95d3485,
+        type: 3}
+      propertyPath: cabinetUnlockSound
+      value: 
+      objectReference: {fileID: 8300000, guid: 4fae99d4723688448824f53e8a108717, type: 3}
     - target: {fileID: 971668134284750576, guid: 979f3467fbce1724984d2df8e95d3485,
         type: 3}
       propertyPath: m_StaticEditorFlags
@@ -109597,6 +109881,26 @@ PrefabInstance:
       propertyPath: m_StaticEditorFlags
       value: 16
       objectReference: {fileID: 0}
+    - target: {fileID: 1086472662830515749, guid: 979f3467fbce1724984d2df8e95d3485,
+        type: 3}
+      propertyPath: cabinetSound
+      value: 
+      objectReference: {fileID: 8300000, guid: 062eb6bf4cc752c4c9def75853f66086, type: 3}
+    - target: {fileID: 1086472662830515749, guid: 979f3467fbce1724984d2df8e95d3485,
+        type: 3}
+      propertyPath: cabinetOpenSound
+      value: 
+      objectReference: {fileID: 8300000, guid: 062eb6bf4cc752c4c9def75853f66086, type: 3}
+    - target: {fileID: 1086472662830515749, guid: 979f3467fbce1724984d2df8e95d3485,
+        type: 3}
+      propertyPath: cabinetCloseSound
+      value: 
+      objectReference: {fileID: 8300000, guid: bb327c84662808749835c3714a3e2b5c, type: 3}
+    - target: {fileID: 1086472662830515749, guid: 979f3467fbce1724984d2df8e95d3485,
+        type: 3}
+      propertyPath: cabinetUnlockSound
+      value: 
+      objectReference: {fileID: 8300000, guid: 4fae99d4723688448824f53e8a108717, type: 3}
     - target: {fileID: 1091034963509525873, guid: 979f3467fbce1724984d2df8e95d3485,
         type: 3}
       propertyPath: m_StaticEditorFlags
@@ -119229,7 +119533,7 @@ PrefabInstance:
     - target: {fileID: 1006859530665130268, guid: b7b9b74ae1c28e5499466954a897c5e7,
         type: 3}
       propertyPath: m_VersionIndex
-      value: 766
+      value: 784
       objectReference: {fileID: 0}
     - target: {fileID: 1350705824210851565, guid: b7b9b74ae1c28e5499466954a897c5e7,
         type: 3}
@@ -119353,6 +119657,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3538594907216131012, guid: b7b9b74ae1c28e5499466954a897c5e7,
         type: 3}
+      propertyPath: driverSound
+      value: 
+      objectReference: {fileID: 8300000, guid: 770daa46b879ce1498699c6b2f22da9e, type: 3}
+    - target: {fileID: 3538594907216131012, guid: b7b9b74ae1c28e5499466954a897c5e7,
+        type: 3}
       propertyPath: screwEjectSound
       value: 
       objectReference: {fileID: 8300000, guid: c42564f91c7558a4ca2710effddfd9bd, type: 3}
@@ -119369,7 +119678,7 @@ PrefabInstance:
     - target: {fileID: 3883092296965232624, guid: b7b9b74ae1c28e5499466954a897c5e7,
         type: 3}
       propertyPath: m_VersionIndex
-      value: 496
+      value: 514
       objectReference: {fileID: 0}
     - target: {fileID: 4031955003147902768, guid: b7b9b74ae1c28e5499466954a897c5e7,
         type: 3}
@@ -119391,6 +119700,16 @@ PrefabInstance:
       propertyPath: statUI
       value: 
       objectReference: {fileID: 2091598465}
+    - target: {fileID: 4314387012644648685, guid: b7b9b74ae1c28e5499466954a897c5e7,
+        type: 3}
+      propertyPath: explosionSound
+      value: 
+      objectReference: {fileID: 8300000, guid: 753861180f7e3ea439492cb39992e915, type: 3}
+    - target: {fileID: 4314387012644648685, guid: b7b9b74ae1c28e5499466954a897c5e7,
+        type: 3}
+      propertyPath: metalSqueakSound
+      value: 
+      objectReference: {fileID: 8300000, guid: 20fe2914f9accf342820e1aa677f3835, type: 3}
     - target: {fileID: 4314387012644648685, guid: b7b9b74ae1c28e5499466954a897c5e7,
         type: 3}
       propertyPath: torpedoLoadPanelCamera
@@ -120596,6 +120915,7 @@ MonoBehaviour:
   drawerBody: {fileID: 2001525438}
   openDistance: -0.004
   moveDuration: 0.5
+  drawerSound: {fileID: 8300000, guid: ea6c8509f20a9044f8dfd579f502a132, type: 3}
 --- !u!65 &1440255686
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -124547,6 +124867,7 @@ MonoBehaviour:
   drawerBody: {fileID: 1701887453}
   openDistance: -0.004
   moveDuration: 0.5
+  drawerSound: {fileID: 8300000, guid: ea6c8509f20a9044f8dfd579f502a132, type: 3}
 --- !u!65 &1533262704
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -130375,6 +130696,31 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 673899043}
     m_Modifications:
+    - target: {fileID: 45926036762703294, guid: 283c25b9e7930dc4a9b7b42d2619689f,
+        type: 3}
+      propertyPath: ejectExplosionSound
+      value: 
+      objectReference: {fileID: 8300000, guid: fcea59f1c01646247a2706a5aed2a8a7, type: 3}
+    - target: {fileID: 112740187991924122, guid: 283c25b9e7930dc4a9b7b42d2619689f,
+        type: 3}
+      propertyPath: ejectExplosionSound
+      value: 
+      objectReference: {fileID: 8300000, guid: fcea59f1c01646247a2706a5aed2a8a7, type: 3}
+    - target: {fileID: 1202518397715141427, guid: 283c25b9e7930dc4a9b7b42d2619689f,
+        type: 3}
+      propertyPath: driverSound
+      value: 
+      objectReference: {fileID: 8300000, guid: 770daa46b879ce1498699c6b2f22da9e, type: 3}
+    - target: {fileID: 1202518397715141427, guid: 283c25b9e7930dc4a9b7b42d2619689f,
+        type: 3}
+      propertyPath: screwDropSound
+      value: 
+      objectReference: {fileID: 8300000, guid: c42564f91c7558a4ca2710effddfd9bd, type: 3}
+    - target: {fileID: 1229741859510753396, guid: 283c25b9e7930dc4a9b7b42d2619689f,
+        type: 3}
+      propertyPath: ejectExplosionSound
+      value: 
+      objectReference: {fileID: 8300000, guid: fcea59f1c01646247a2706a5aed2a8a7, type: 3}
     - target: {fileID: 1304784633344338807, guid: 283c25b9e7930dc4a9b7b42d2619689f,
         type: 3}
       propertyPath: m_LocalPosition.x
@@ -130430,16 +130776,196 @@ PrefabInstance:
       propertyPath: uniqueID
       value: 5e7e0a0d-215e-4e9f-af5f-65336980b98e
       objectReference: {fileID: 0}
+    - target: {fileID: 1994657500092090730, guid: 283c25b9e7930dc4a9b7b42d2619689f,
+        type: 3}
+      propertyPath: ejectExplosionSound
+      value: 
+      objectReference: {fileID: 8300000, guid: fcea59f1c01646247a2706a5aed2a8a7, type: 3}
+    - target: {fileID: 2042951459562648552, guid: 283c25b9e7930dc4a9b7b42d2619689f,
+        type: 3}
+      propertyPath: driverSound
+      value: 
+      objectReference: {fileID: 8300000, guid: 770daa46b879ce1498699c6b2f22da9e, type: 3}
+    - target: {fileID: 2042951459562648552, guid: 283c25b9e7930dc4a9b7b42d2619689f,
+        type: 3}
+      propertyPath: screwDropSound
+      value: 
+      objectReference: {fileID: 8300000, guid: c42564f91c7558a4ca2710effddfd9bd, type: 3}
+    - target: {fileID: 2087962658742216513, guid: 283c25b9e7930dc4a9b7b42d2619689f,
+        type: 3}
+      propertyPath: driverSound
+      value: 
+      objectReference: {fileID: 8300000, guid: 770daa46b879ce1498699c6b2f22da9e, type: 3}
+    - target: {fileID: 2087962658742216513, guid: 283c25b9e7930dc4a9b7b42d2619689f,
+        type: 3}
+      propertyPath: screwDropSound
+      value: 
+      objectReference: {fileID: 8300000, guid: c42564f91c7558a4ca2710effddfd9bd, type: 3}
+    - target: {fileID: 2394568365714177936, guid: 283c25b9e7930dc4a9b7b42d2619689f,
+        type: 3}
+      propertyPath: driverSound
+      value: 
+      objectReference: {fileID: 8300000, guid: 770daa46b879ce1498699c6b2f22da9e, type: 3}
+    - target: {fileID: 2394568365714177936, guid: 283c25b9e7930dc4a9b7b42d2619689f,
+        type: 3}
+      propertyPath: screwDropSound
+      value: 
+      objectReference: {fileID: 8300000, guid: c42564f91c7558a4ca2710effddfd9bd, type: 3}
+    - target: {fileID: 2442087891023486896, guid: 283c25b9e7930dc4a9b7b42d2619689f,
+        type: 3}
+      propertyPath: driverSound
+      value: 
+      objectReference: {fileID: 8300000, guid: 770daa46b879ce1498699c6b2f22da9e, type: 3}
+    - target: {fileID: 2442087891023486896, guid: 283c25b9e7930dc4a9b7b42d2619689f,
+        type: 3}
+      propertyPath: screwDropSound
+      value: 
+      objectReference: {fileID: 8300000, guid: c42564f91c7558a4ca2710effddfd9bd, type: 3}
+    - target: {fileID: 2602120792100734676, guid: 283c25b9e7930dc4a9b7b42d2619689f,
+        type: 3}
+      propertyPath: ejectExplosionSound
+      value: 
+      objectReference: {fileID: 8300000, guid: fcea59f1c01646247a2706a5aed2a8a7, type: 3}
+    - target: {fileID: 2901854684432446961, guid: 283c25b9e7930dc4a9b7b42d2619689f,
+        type: 3}
+      propertyPath: driverSound
+      value: 
+      objectReference: {fileID: 8300000, guid: 770daa46b879ce1498699c6b2f22da9e, type: 3}
+    - target: {fileID: 2901854684432446961, guid: 283c25b9e7930dc4a9b7b42d2619689f,
+        type: 3}
+      propertyPath: screwDropSound
+      value: 
+      objectReference: {fileID: 8300000, guid: c42564f91c7558a4ca2710effddfd9bd, type: 3}
+    - target: {fileID: 2954059400097997008, guid: 283c25b9e7930dc4a9b7b42d2619689f,
+        type: 3}
+      propertyPath: driverSound
+      value: 
+      objectReference: {fileID: 8300000, guid: 770daa46b879ce1498699c6b2f22da9e, type: 3}
+    - target: {fileID: 2954059400097997008, guid: 283c25b9e7930dc4a9b7b42d2619689f,
+        type: 3}
+      propertyPath: screwDropSound
+      value: 
+      objectReference: {fileID: 8300000, guid: c42564f91c7558a4ca2710effddfd9bd, type: 3}
+    - target: {fileID: 3116893013029489224, guid: 283c25b9e7930dc4a9b7b42d2619689f,
+        type: 3}
+      propertyPath: ejectExplosionSound
+      value: 
+      objectReference: {fileID: 8300000, guid: fcea59f1c01646247a2706a5aed2a8a7, type: 3}
+    - target: {fileID: 3214843896604546075, guid: 283c25b9e7930dc4a9b7b42d2619689f,
+        type: 3}
+      propertyPath: driverSound
+      value: 
+      objectReference: {fileID: 8300000, guid: 770daa46b879ce1498699c6b2f22da9e, type: 3}
+    - target: {fileID: 3214843896604546075, guid: 283c25b9e7930dc4a9b7b42d2619689f,
+        type: 3}
+      propertyPath: screwDropSound
+      value: 
+      objectReference: {fileID: 8300000, guid: c42564f91c7558a4ca2710effddfd9bd, type: 3}
+    - target: {fileID: 3885796600482612657, guid: 283c25b9e7930dc4a9b7b42d2619689f,
+        type: 3}
+      propertyPath: ejectExplosionSound
+      value: 
+      objectReference: {fileID: 8300000, guid: fcea59f1c01646247a2706a5aed2a8a7, type: 3}
+    - target: {fileID: 4247115500498017661, guid: 283c25b9e7930dc4a9b7b42d2619689f,
+        type: 3}
+      propertyPath: driverSound
+      value: 
+      objectReference: {fileID: 8300000, guid: 770daa46b879ce1498699c6b2f22da9e, type: 3}
+    - target: {fileID: 4247115500498017661, guid: 283c25b9e7930dc4a9b7b42d2619689f,
+        type: 3}
+      propertyPath: screwDropSound
+      value: 
+      objectReference: {fileID: 8300000, guid: c42564f91c7558a4ca2710effddfd9bd, type: 3}
+    - target: {fileID: 4955999848493498101, guid: 283c25b9e7930dc4a9b7b42d2619689f,
+        type: 3}
+      propertyPath: driverSound
+      value: 
+      objectReference: {fileID: 8300000, guid: 770daa46b879ce1498699c6b2f22da9e, type: 3}
+    - target: {fileID: 4955999848493498101, guid: 283c25b9e7930dc4a9b7b42d2619689f,
+        type: 3}
+      propertyPath: screwDropSound
+      value: 
+      objectReference: {fileID: 8300000, guid: c42564f91c7558a4ca2710effddfd9bd, type: 3}
+    - target: {fileID: 5622874279332724102, guid: 283c25b9e7930dc4a9b7b42d2619689f,
+        type: 3}
+      propertyPath: ejectExplosionSound
+      value: 
+      objectReference: {fileID: 8300000, guid: fcea59f1c01646247a2706a5aed2a8a7, type: 3}
+    - target: {fileID: 5840599397844262201, guid: 283c25b9e7930dc4a9b7b42d2619689f,
+        type: 3}
+      propertyPath: ejectExplosionSound
+      value: 
+      objectReference: {fileID: 8300000, guid: fcea59f1c01646247a2706a5aed2a8a7, type: 3}
+    - target: {fileID: 6037259742083816412, guid: 283c25b9e7930dc4a9b7b42d2619689f,
+        type: 3}
+      propertyPath: driverSound
+      value: 
+      objectReference: {fileID: 8300000, guid: 770daa46b879ce1498699c6b2f22da9e, type: 3}
+    - target: {fileID: 6037259742083816412, guid: 283c25b9e7930dc4a9b7b42d2619689f,
+        type: 3}
+      propertyPath: screwDropSound
+      value: 
+      objectReference: {fileID: 8300000, guid: c42564f91c7558a4ca2710effddfd9bd, type: 3}
+    - target: {fileID: 6162767106109729403, guid: 283c25b9e7930dc4a9b7b42d2619689f,
+        type: 3}
+      propertyPath: driverSound
+      value: 
+      objectReference: {fileID: 8300000, guid: 770daa46b879ce1498699c6b2f22da9e, type: 3}
+    - target: {fileID: 6162767106109729403, guid: 283c25b9e7930dc4a9b7b42d2619689f,
+        type: 3}
+      propertyPath: screwDropSound
+      value: 
+      objectReference: {fileID: 8300000, guid: c42564f91c7558a4ca2710effddfd9bd, type: 3}
+    - target: {fileID: 6175583952442887321, guid: 283c25b9e7930dc4a9b7b42d2619689f,
+        type: 3}
+      propertyPath: driverSound
+      value: 
+      objectReference: {fileID: 8300000, guid: 770daa46b879ce1498699c6b2f22da9e, type: 3}
+    - target: {fileID: 6175583952442887321, guid: 283c25b9e7930dc4a9b7b42d2619689f,
+        type: 3}
+      propertyPath: screwDropSound
+      value: 
+      objectReference: {fileID: 8300000, guid: c42564f91c7558a4ca2710effddfd9bd, type: 3}
     - target: {fileID: 6419313115238801241, guid: 283c25b9e7930dc4a9b7b42d2619689f,
         type: 3}
       propertyPath: uniqueID
       value: 4a770d38-9378-4272-b586-66c9a70a1c1e
       objectReference: {fileID: 0}
+    - target: {fileID: 6486296344935402135, guid: 283c25b9e7930dc4a9b7b42d2619689f,
+        type: 3}
+      propertyPath: driverSound
+      value: 
+      objectReference: {fileID: 8300000, guid: 770daa46b879ce1498699c6b2f22da9e, type: 3}
+    - target: {fileID: 6486296344935402135, guid: 283c25b9e7930dc4a9b7b42d2619689f,
+        type: 3}
+      propertyPath: screwDropSound
+      value: 
+      objectReference: {fileID: 8300000, guid: c42564f91c7558a4ca2710effddfd9bd, type: 3}
     - target: {fileID: 6492079398894950906, guid: 283c25b9e7930dc4a9b7b42d2619689f,
         type: 3}
       propertyPath: uniqueID
       value: 02764010-02c6-4a4a-8101-49d12be68bc8
       objectReference: {fileID: 0}
+    - target: {fileID: 6521945368515397449, guid: 283c25b9e7930dc4a9b7b42d2619689f,
+        type: 3}
+      propertyPath: driverSound
+      value: 
+      objectReference: {fileID: 8300000, guid: 770daa46b879ce1498699c6b2f22da9e, type: 3}
+    - target: {fileID: 6521945368515397449, guid: 283c25b9e7930dc4a9b7b42d2619689f,
+        type: 3}
+      propertyPath: screwDropSound
+      value: 
+      objectReference: {fileID: 8300000, guid: c42564f91c7558a4ca2710effddfd9bd, type: 3}
+    - target: {fileID: 6667421106132259112, guid: 283c25b9e7930dc4a9b7b42d2619689f,
+        type: 3}
+      propertyPath: driverSound
+      value: 
+      objectReference: {fileID: 8300000, guid: 770daa46b879ce1498699c6b2f22da9e, type: 3}
+    - target: {fileID: 6667421106132259112, guid: 283c25b9e7930dc4a9b7b42d2619689f,
+        type: 3}
+      propertyPath: screwDropSound
+      value: 
+      objectReference: {fileID: 8300000, guid: c42564f91c7558a4ca2710effddfd9bd, type: 3}
     - target: {fileID: 6701782998263616247, guid: 283c25b9e7930dc4a9b7b42d2619689f,
         type: 3}
       propertyPath: uniqueID
@@ -130455,6 +130981,16 @@ PrefabInstance:
       propertyPath: uniqueID
       value: 0d21cfb7-ea69-4694-ba36-b71c3bb02aa9
       objectReference: {fileID: 0}
+    - target: {fileID: 7171543433879760935, guid: 283c25b9e7930dc4a9b7b42d2619689f,
+        type: 3}
+      propertyPath: ejectExplosionSound
+      value: 
+      objectReference: {fileID: 8300000, guid: fcea59f1c01646247a2706a5aed2a8a7, type: 3}
+    - target: {fileID: 7209662950000178762, guid: 283c25b9e7930dc4a9b7b42d2619689f,
+        type: 3}
+      propertyPath: ejectExplosionSound
+      value: 
+      objectReference: {fileID: 8300000, guid: fcea59f1c01646247a2706a5aed2a8a7, type: 3}
     - target: {fileID: 7555347632018056523, guid: 283c25b9e7930dc4a9b7b42d2619689f,
         type: 3}
       propertyPath: m_Name
@@ -130465,6 +131001,11 @@ PrefabInstance:
       propertyPath: m_IsActive
       value: 1
       objectReference: {fileID: 0}
+    - target: {fileID: 8026440313106695888, guid: 283c25b9e7930dc4a9b7b42d2619689f,
+        type: 3}
+      propertyPath: ejectExplosionSound
+      value: 
+      objectReference: {fileID: 8300000, guid: fcea59f1c01646247a2706a5aed2a8a7, type: 3}
     - target: {fileID: 8270753613379650348, guid: 283c25b9e7930dc4a9b7b42d2619689f,
         type: 3}
       propertyPath: uniqueID
@@ -130475,11 +131016,31 @@ PrefabInstance:
       propertyPath: uniqueID
       value: a2ab91d6-ab0c-4526-95d0-bc533fae4a5f
       objectReference: {fileID: 0}
+    - target: {fileID: 8566519960836616742, guid: 283c25b9e7930dc4a9b7b42d2619689f,
+        type: 3}
+      propertyPath: ejectExplosionSound
+      value: 
+      objectReference: {fileID: 8300000, guid: fcea59f1c01646247a2706a5aed2a8a7, type: 3}
+    - target: {fileID: 8640720719650746755, guid: 283c25b9e7930dc4a9b7b42d2619689f,
+        type: 3}
+      propertyPath: ejectExplosionSound
+      value: 
+      objectReference: {fileID: 8300000, guid: fcea59f1c01646247a2706a5aed2a8a7, type: 3}
     - target: {fileID: 8687029485200484315, guid: 283c25b9e7930dc4a9b7b42d2619689f,
         type: 3}
       propertyPath: uniqueID
       value: d971d34e-418d-44e6-8c0b-432d94d1b221
       objectReference: {fileID: 0}
+    - target: {fileID: 8691409584691717018, guid: 283c25b9e7930dc4a9b7b42d2619689f,
+        type: 3}
+      propertyPath: ejectExplosionSound
+      value: 
+      objectReference: {fileID: 8300000, guid: fcea59f1c01646247a2706a5aed2a8a7, type: 3}
+    - target: {fileID: 8791776285948933826, guid: 283c25b9e7930dc4a9b7b42d2619689f,
+        type: 3}
+      propertyPath: ejectExplosionSound
+      value: 
+      objectReference: {fileID: 8300000, guid: fcea59f1c01646247a2706a5aed2a8a7, type: 3}
     - target: {fileID: 8946147462608017944, guid: 283c25b9e7930dc4a9b7b42d2619689f,
         type: 3}
       propertyPath: uniqueID
@@ -131057,6 +131618,11 @@ PrefabInstance:
       propertyPath: aimUI
       value: 
       objectReference: {fileID: 1531328295}
+    - target: {fileID: 3685600775984150395, guid: 56ae13bcd975bcd448a584c5719f4f71,
+        type: 3}
+      propertyPath: pickUpSound
+      value: 
+      objectReference: {fileID: 8300000, guid: e8093e5121f981440ad6ad65c0131818, type: 3}
     - target: {fileID: 3685600775984150395, guid: 56ae13bcd975bcd448a584c5719f4f71,
         type: 3}
       propertyPath: interactorUI
@@ -134917,6 +135483,7 @@ MonoBehaviour:
   drawerBody: {fileID: 1701887455}
   openDistance: -0.004
   moveDuration: 0.5
+  drawerSound: {fileID: 8300000, guid: ea6c8509f20a9044f8dfd579f502a132, type: 3}
 --- !u!65 &1701887462
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -134975,6 +135542,7 @@ MonoBehaviour:
   drawerBody: {fileID: 1701887457}
   openDistance: -0.004
   moveDuration: 0.5
+  drawerSound: {fileID: 8300000, guid: ea6c8509f20a9044f8dfd579f502a132, type: 3}
 --- !u!65 &1701887465
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -141480,6 +142048,7 @@ MonoBehaviour:
   drawerBody: {fileID: 806090212}
   openDistance: -0.004
   moveDuration: 0.5
+  drawerSound: {fileID: 8300000, guid: ea6c8509f20a9044f8dfd579f502a132, type: 3}
 --- !u!65 &1889821584
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -145650,6 +146219,7 @@ MonoBehaviour:
   drawerBody: {fileID: 563247121}
   openDistance: -0.004
   moveDuration: 0.5
+  drawerSound: {fileID: 8300000, guid: ea6c8509f20a9044f8dfd579f502a132, type: 3}
 --- !u!65 &1998090107
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -145982,6 +146552,7 @@ MonoBehaviour:
   drawerBody: {fileID: 2001525440}
   openDistance: -0.004
   moveDuration: 0.5
+  drawerSound: {fileID: 8300000, guid: ea6c8509f20a9044f8dfd579f502a132, type: 3}
 --- !u!65 &2001525447
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -146040,6 +146611,7 @@ MonoBehaviour:
   drawerBody: {fileID: 2001525442}
   openDistance: -0.004
   moveDuration: 0.5
+  drawerSound: {fileID: 8300000, guid: ea6c8509f20a9044f8dfd579f502a132, type: 3}
 --- !u!65 &2001525450
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -149609,6 +150181,8 @@ MonoBehaviour:
   cabinetDoor: {fileID: 2076156992}
   openAngle: -90
   rotateDuration: 0.5
+  cabinetOpenSound: {fileID: 8300000, guid: 062eb6bf4cc752c4c9def75853f66086, type: 3}
+  cabinetCloseSound: {fileID: 8300000, guid: bb327c84662808749835c3714a3e2b5c, type: 3}
 --- !u!65 &2076156996
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -155717,6 +156291,11 @@ PrefabInstance:
       propertyPath: installedBatteryID
       value: KeyPad_Battery_01
       objectReference: {fileID: 0}
+    - target: {fileID: 73751928665205225, guid: 6b954e8d94b07e54c9f9d7b1098f3685,
+        type: 3}
+      propertyPath: ejectExplosionSound
+      value: 
+      objectReference: {fileID: 8300000, guid: fcea59f1c01646247a2706a5aed2a8a7, type: 3}
     - target: {fileID: 267893851838418941, guid: 6b954e8d94b07e54c9f9d7b1098f3685,
         type: 3}
       propertyPath: uniqueID
@@ -155727,6 +156306,11 @@ PrefabInstance:
       propertyPath: installedBatteryID
       value: KeyPad_Battery_04
       objectReference: {fileID: 0}
+    - target: {fileID: 797773359867807780, guid: 6b954e8d94b07e54c9f9d7b1098f3685,
+        type: 3}
+      propertyPath: ejectExplosionSound
+      value: 
+      objectReference: {fileID: 8300000, guid: fcea59f1c01646247a2706a5aed2a8a7, type: 3}
     - target: {fileID: 1029606171798355026, guid: 6b954e8d94b07e54c9f9d7b1098f3685,
         type: 3}
       propertyPath: uniqueID
@@ -155742,21 +156326,81 @@ PrefabInstance:
       propertyPath: installedBatteryID
       value: KeyPad_Battery_02
       objectReference: {fileID: 0}
+    - target: {fileID: 1423389000729870647, guid: 6b954e8d94b07e54c9f9d7b1098f3685,
+        type: 3}
+      propertyPath: ejectExplosionSound
+      value: 
+      objectReference: {fileID: 8300000, guid: fcea59f1c01646247a2706a5aed2a8a7, type: 3}
+    - target: {fileID: 2175403637734117351, guid: 6b954e8d94b07e54c9f9d7b1098f3685,
+        type: 3}
+      propertyPath: driverSound
+      value: 
+      objectReference: {fileID: 8300000, guid: 770daa46b879ce1498699c6b2f22da9e, type: 3}
+    - target: {fileID: 2175403637734117351, guid: 6b954e8d94b07e54c9f9d7b1098f3685,
+        type: 3}
+      propertyPath: screwDropSound
+      value: 
+      objectReference: {fileID: 8300000, guid: c42564f91c7558a4ca2710effddfd9bd, type: 3}
     - target: {fileID: 2277801990257125191, guid: 6b954e8d94b07e54c9f9d7b1098f3685,
         type: 3}
       propertyPath: m_IsActive
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 2341154209350161033, guid: 6b954e8d94b07e54c9f9d7b1098f3685,
+        type: 3}
+      propertyPath: driverSound
+      value: 
+      objectReference: {fileID: 8300000, guid: 770daa46b879ce1498699c6b2f22da9e, type: 3}
+    - target: {fileID: 2341154209350161033, guid: 6b954e8d94b07e54c9f9d7b1098f3685,
+        type: 3}
+      propertyPath: screwDropSound
+      value: 
+      objectReference: {fileID: 8300000, guid: c42564f91c7558a4ca2710effddfd9bd, type: 3}
     - target: {fileID: 2352462124529615738, guid: 6b954e8d94b07e54c9f9d7b1098f3685,
         type: 3}
       propertyPath: uniqueID
       value: KeyPad_Battery_02
       objectReference: {fileID: 0}
+    - target: {fileID: 2472206323417746026, guid: 6b954e8d94b07e54c9f9d7b1098f3685,
+        type: 3}
+      propertyPath: drawerSound
+      value: 
+      objectReference: {fileID: 8300000, guid: ea6c8509f20a9044f8dfd579f502a132, type: 3}
     - target: {fileID: 3172448630354505322, guid: 6b954e8d94b07e54c9f9d7b1098f3685,
         type: 3}
       propertyPath: m_IsActive
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 3380094904873834233, guid: 6b954e8d94b07e54c9f9d7b1098f3685,
+        type: 3}
+      propertyPath: driverSound
+      value: 
+      objectReference: {fileID: 8300000, guid: 770daa46b879ce1498699c6b2f22da9e, type: 3}
+    - target: {fileID: 3380094904873834233, guid: 6b954e8d94b07e54c9f9d7b1098f3685,
+        type: 3}
+      propertyPath: screwDropSound
+      value: 
+      objectReference: {fileID: 8300000, guid: c42564f91c7558a4ca2710effddfd9bd, type: 3}
+    - target: {fileID: 3424807148737107342, guid: 6b954e8d94b07e54c9f9d7b1098f3685,
+        type: 3}
+      propertyPath: driverSound
+      value: 
+      objectReference: {fileID: 8300000, guid: 770daa46b879ce1498699c6b2f22da9e, type: 3}
+    - target: {fileID: 3424807148737107342, guid: 6b954e8d94b07e54c9f9d7b1098f3685,
+        type: 3}
+      propertyPath: screwDropSound
+      value: 
+      objectReference: {fileID: 8300000, guid: c42564f91c7558a4ca2710effddfd9bd, type: 3}
+    - target: {fileID: 3602414781888108147, guid: 6b954e8d94b07e54c9f9d7b1098f3685,
+        type: 3}
+      propertyPath: drawerSound
+      value: 
+      objectReference: {fileID: 8300000, guid: ea6c8509f20a9044f8dfd579f502a132, type: 3}
+    - target: {fileID: 3698424996130245530, guid: 6b954e8d94b07e54c9f9d7b1098f3685,
+        type: 3}
+      propertyPath: drawerSound
+      value: 
+      objectReference: {fileID: 8300000, guid: ea6c8509f20a9044f8dfd579f502a132, type: 3}
     - target: {fileID: 4201707828339755192, guid: 6b954e8d94b07e54c9f9d7b1098f3685,
         type: 3}
       propertyPath: uniqueID
@@ -155782,6 +156426,11 @@ PrefabInstance:
       propertyPath: installedBatteryID
       value: KeyPad_Battery_03
       objectReference: {fileID: 0}
+    - target: {fileID: 4397748825522904745, guid: 6b954e8d94b07e54c9f9d7b1098f3685,
+        type: 3}
+      propertyPath: ejectExplosionSound
+      value: 
+      objectReference: {fileID: 8300000, guid: fcea59f1c01646247a2706a5aed2a8a7, type: 3}
     - target: {fileID: 4427345569245335841, guid: 6b954e8d94b07e54c9f9d7b1098f3685,
         type: 3}
       propertyPath: uniqueID
@@ -155797,6 +156446,11 @@ PrefabInstance:
       propertyPath: uniqueID
       value: World_GreenBattery
       objectReference: {fileID: 0}
+    - target: {fileID: 5804984235548038510, guid: 6b954e8d94b07e54c9f9d7b1098f3685,
+        type: 3}
+      propertyPath: drawerSound
+      value: 
+      objectReference: {fileID: 8300000, guid: ea6c8509f20a9044f8dfd579f502a132, type: 3}
     - target: {fileID: 6037199960354810117, guid: 6b954e8d94b07e54c9f9d7b1098f3685,
         type: 3}
       propertyPath: m_Name
@@ -155812,16 +156466,66 @@ PrefabInstance:
       propertyPath: uniqueID
       value: World_RedBattery
       objectReference: {fileID: 0}
+    - target: {fileID: 7605525848957935695, guid: 6b954e8d94b07e54c9f9d7b1098f3685,
+        type: 3}
+      propertyPath: drawerSound
+      value: 
+      objectReference: {fileID: 8300000, guid: ea6c8509f20a9044f8dfd579f502a132, type: 3}
     - target: {fileID: 8185111801023989217, guid: 6b954e8d94b07e54c9f9d7b1098f3685,
         type: 3}
       propertyPath: uniqueID
       value: Victor's diary
       objectReference: {fileID: 0}
+    - target: {fileID: 8193954344951753090, guid: 6b954e8d94b07e54c9f9d7b1098f3685,
+        type: 3}
+      propertyPath: cabinetSound
+      value: 
+      objectReference: {fileID: 8300000, guid: 062eb6bf4cc752c4c9def75853f66086, type: 3}
+    - target: {fileID: 8193954344951753090, guid: 6b954e8d94b07e54c9f9d7b1098f3685,
+        type: 3}
+      propertyPath: cabinetOpenSound
+      value: 
+      objectReference: {fileID: 8300000, guid: 062eb6bf4cc752c4c9def75853f66086, type: 3}
+    - target: {fileID: 8193954344951753090, guid: 6b954e8d94b07e54c9f9d7b1098f3685,
+        type: 3}
+      propertyPath: cabinetCloseSound
+      value: 
+      objectReference: {fileID: 8300000, guid: bb327c84662808749835c3714a3e2b5c, type: 3}
+    - target: {fileID: 8193954344951753090, guid: 6b954e8d94b07e54c9f9d7b1098f3685,
+        type: 3}
+      propertyPath: cabinetUnlockSound
+      value: 
+      objectReference: {fileID: 8300000, guid: 4fae99d4723688448824f53e8a108717, type: 3}
     - target: {fileID: 8566919412304764439, guid: 6b954e8d94b07e54c9f9d7b1098f3685,
         type: 3}
       propertyPath: uniqueID
       value: KeyPad_Battery_01
       objectReference: {fileID: 0}
+    - target: {fileID: 8600998000311615056, guid: 6b954e8d94b07e54c9f9d7b1098f3685,
+        type: 3}
+      propertyPath: cabinetSound
+      value: 
+      objectReference: {fileID: 8300000, guid: 062eb6bf4cc752c4c9def75853f66086, type: 3}
+    - target: {fileID: 8600998000311615056, guid: 6b954e8d94b07e54c9f9d7b1098f3685,
+        type: 3}
+      propertyPath: cabinetOpenSound
+      value: 
+      objectReference: {fileID: 8300000, guid: 062eb6bf4cc752c4c9def75853f66086, type: 3}
+    - target: {fileID: 8600998000311615056, guid: 6b954e8d94b07e54c9f9d7b1098f3685,
+        type: 3}
+      propertyPath: cabinetCloseSound
+      value: 
+      objectReference: {fileID: 8300000, guid: bb327c84662808749835c3714a3e2b5c, type: 3}
+    - target: {fileID: 8600998000311615056, guid: 6b954e8d94b07e54c9f9d7b1098f3685,
+        type: 3}
+      propertyPath: cabinetUnlockSound
+      value: 
+      objectReference: {fileID: 8300000, guid: 4fae99d4723688448824f53e8a108717, type: 3}
+    - target: {fileID: 8751663627068715572, guid: 6b954e8d94b07e54c9f9d7b1098f3685,
+        type: 3}
+      propertyPath: drawerSound
+      value: 
+      objectReference: {fileID: 8300000, guid: ea6c8509f20a9044f8dfd579f502a132, type: 3}
     - target: {fileID: 8980455234365637201, guid: 6b954e8d94b07e54c9f9d7b1098f3685,
         type: 3}
       propertyPath: m_LocalPosition.x
@@ -163322,6 +164026,11 @@ PrefabInstance:
       propertyPath: m_SizeDelta.x
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 482083609067287260, guid: 29544a1a7ca698749bca0737a6acc065,
+        type: 3}
+      propertyPath: ejectExplosionSound
+      value: 
+      objectReference: {fileID: 8300000, guid: fcea59f1c01646247a2706a5aed2a8a7, type: 3}
     - target: {fileID: 806127802619835672, guid: 29544a1a7ca698749bca0737a6acc065,
         type: 3}
       propertyPath: statUI
@@ -163357,6 +164066,16 @@ PrefabInstance:
       propertyPath: classifiedResearchButton
       value: 
       objectReference: {fileID: 91433325}
+    - target: {fileID: 810866361641319436, guid: 29544a1a7ca698749bca0737a6acc065,
+        type: 3}
+      propertyPath: driverSound
+      value: 
+      objectReference: {fileID: 8300000, guid: 770daa46b879ce1498699c6b2f22da9e, type: 3}
+    - target: {fileID: 810866361641319436, guid: 29544a1a7ca698749bca0737a6acc065,
+        type: 3}
+      propertyPath: screwDropSound
+      value: 
+      objectReference: {fileID: 8300000, guid: c42564f91c7558a4ca2710effddfd9bd, type: 3}
     - target: {fileID: 1406693883448631476, guid: 29544a1a7ca698749bca0737a6acc065,
         type: 3}
       propertyPath: m_LocalPosition.x
@@ -163387,6 +164106,11 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.y
       value: 193.62
       objectReference: {fileID: 0}
+    - target: {fileID: 1474458565327149570, guid: 29544a1a7ca698749bca0737a6acc065,
+        type: 3}
+      propertyPath: ejectExplosionSound
+      value: 
+      objectReference: {fileID: 8300000, guid: fcea59f1c01646247a2706a5aed2a8a7, type: 3}
     - target: {fileID: 1483078080762757635, guid: 29544a1a7ca698749bca0737a6acc065,
         type: 3}
       propertyPath: m_LocalRotation.w
@@ -163418,16 +164142,31 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 11400000, guid: b5afee057d601874584e5787e997b1e7,
         type: 2}
+    - target: {fileID: 2189332267807898575, guid: 29544a1a7ca698749bca0737a6acc065,
+        type: 3}
+      propertyPath: ejectExplosionSound
+      value: 
+      objectReference: {fileID: 8300000, guid: fcea59f1c01646247a2706a5aed2a8a7, type: 3}
     - target: {fileID: 2373976184032476251, guid: 29544a1a7ca698749bca0737a6acc065,
         type: 3}
       propertyPath: m_IsActive
       value: 1
       objectReference: {fileID: 0}
+    - target: {fileID: 2634053370494789016, guid: 29544a1a7ca698749bca0737a6acc065,
+        type: 3}
+      propertyPath: drawerSound
+      value: 
+      objectReference: {fileID: 8300000, guid: ea6c8509f20a9044f8dfd579f502a132, type: 3}
     - target: {fileID: 2882664312664040138, guid: 29544a1a7ca698749bca0737a6acc065,
         type: 3}
       propertyPath: uniqueID
       value: 7f2ece0e-4fcc-44ea-af16-d743a03920a9
       objectReference: {fileID: 0}
+    - target: {fileID: 2915977389184036162, guid: 29544a1a7ca698749bca0737a6acc065,
+        type: 3}
+      propertyPath: ejectExplosionSound
+      value: 
+      objectReference: {fileID: 8300000, guid: fcea59f1c01646247a2706a5aed2a8a7, type: 3}
     - target: {fileID: 2942907660431437834, guid: 29544a1a7ca698749bca0737a6acc065,
         type: 3}
       propertyPath: m_AnchorMax.y
@@ -163493,16 +164232,56 @@ PrefabInstance:
       propertyPath: m_AnchoredPosition.y
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 3822751124079223138, guid: 29544a1a7ca698749bca0737a6acc065,
+        type: 3}
+      propertyPath: driverSound
+      value: 
+      objectReference: {fileID: 8300000, guid: 770daa46b879ce1498699c6b2f22da9e, type: 3}
+    - target: {fileID: 3822751124079223138, guid: 29544a1a7ca698749bca0737a6acc065,
+        type: 3}
+      propertyPath: screwDropSound
+      value: 
+      objectReference: {fileID: 8300000, guid: c42564f91c7558a4ca2710effddfd9bd, type: 3}
     - target: {fileID: 3916428460967859832, guid: 29544a1a7ca698749bca0737a6acc065,
         type: 3}
       propertyPath: m_IsActive
       value: 1
       objectReference: {fileID: 0}
+    - target: {fileID: 3980999759116089729, guid: 29544a1a7ca698749bca0737a6acc065,
+        type: 3}
+      propertyPath: drawerSound
+      value: 
+      objectReference: {fileID: 8300000, guid: ea6c8509f20a9044f8dfd579f502a132, type: 3}
+    - target: {fileID: 4248877182136100453, guid: 29544a1a7ca698749bca0737a6acc065,
+        type: 3}
+      propertyPath: driverSound
+      value: 
+      objectReference: {fileID: 8300000, guid: 770daa46b879ce1498699c6b2f22da9e, type: 3}
+    - target: {fileID: 4248877182136100453, guid: 29544a1a7ca698749bca0737a6acc065,
+        type: 3}
+      propertyPath: screwDropSound
+      value: 
+      objectReference: {fileID: 8300000, guid: c42564f91c7558a4ca2710effddfd9bd, type: 3}
+    - target: {fileID: 4294414059581826322, guid: 29544a1a7ca698749bca0737a6acc065,
+        type: 3}
+      propertyPath: driverSound
+      value: 
+      objectReference: {fileID: 8300000, guid: 770daa46b879ce1498699c6b2f22da9e, type: 3}
+    - target: {fileID: 4294414059581826322, guid: 29544a1a7ca698749bca0737a6acc065,
+        type: 3}
+      propertyPath: screwDropSound
+      value: 
+      objectReference: {fileID: 8300000, guid: c42564f91c7558a4ca2710effddfd9bd, type: 3}
     - target: {fileID: 4425386837687893774, guid: 29544a1a7ca698749bca0737a6acc065,
         type: 3}
       propertyPath: m_IsActive
       value: 1
       objectReference: {fileID: 0}
+    - target: {fileID: 5043788428405696133, guid: 29544a1a7ca698749bca0737a6acc065,
+        type: 3}
+      propertyPath: drawerSound
+      value: 
+      objectReference: {fileID: 8300000, guid: ea6c8509f20a9044f8dfd579f502a132, type: 3}
     - target: {fileID: 5095860213206932206, guid: 29544a1a7ca698749bca0737a6acc065,
         type: 3}
       propertyPath: m_Name
@@ -163638,6 +164417,46 @@ PrefabInstance:
       propertyPath: lockType
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 7074225522232167867, guid: 29544a1a7ca698749bca0737a6acc065,
+        type: 3}
+      propertyPath: cabinetSound
+      value: 
+      objectReference: {fileID: 8300000, guid: 062eb6bf4cc752c4c9def75853f66086, type: 3}
+    - target: {fileID: 7074225522232167867, guid: 29544a1a7ca698749bca0737a6acc065,
+        type: 3}
+      propertyPath: cabinetOpenSound
+      value: 
+      objectReference: {fileID: 8300000, guid: 062eb6bf4cc752c4c9def75853f66086, type: 3}
+    - target: {fileID: 7074225522232167867, guid: 29544a1a7ca698749bca0737a6acc065,
+        type: 3}
+      propertyPath: cabinetCloseSound
+      value: 
+      objectReference: {fileID: 8300000, guid: bb327c84662808749835c3714a3e2b5c, type: 3}
+    - target: {fileID: 7074225522232167867, guid: 29544a1a7ca698749bca0737a6acc065,
+        type: 3}
+      propertyPath: cabinetUnlockSound
+      value: 
+      objectReference: {fileID: 8300000, guid: 4fae99d4723688448824f53e8a108717, type: 3}
+    - target: {fileID: 7261657123238681193, guid: 29544a1a7ca698749bca0737a6acc065,
+        type: 3}
+      propertyPath: cabinetSound
+      value: 
+      objectReference: {fileID: 8300000, guid: 062eb6bf4cc752c4c9def75853f66086, type: 3}
+    - target: {fileID: 7261657123238681193, guid: 29544a1a7ca698749bca0737a6acc065,
+        type: 3}
+      propertyPath: cabinetOpenSound
+      value: 
+      objectReference: {fileID: 8300000, guid: 062eb6bf4cc752c4c9def75853f66086, type: 3}
+    - target: {fileID: 7261657123238681193, guid: 29544a1a7ca698749bca0737a6acc065,
+        type: 3}
+      propertyPath: cabinetCloseSound
+      value: 
+      objectReference: {fileID: 8300000, guid: bb327c84662808749835c3714a3e2b5c, type: 3}
+    - target: {fileID: 7261657123238681193, guid: 29544a1a7ca698749bca0737a6acc065,
+        type: 3}
+      propertyPath: cabinetUnlockSound
+      value: 
+      objectReference: {fileID: 8300000, guid: 4fae99d4723688448824f53e8a108717, type: 3}
     - target: {fileID: 7624784149741892026, guid: 29544a1a7ca698749bca0737a6acc065,
         type: 3}
       propertyPath: m_LocalPosition.x

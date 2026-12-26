@@ -102,6 +102,24 @@ public class FocusManager : MonoBehaviour
     /// <param name="newState">새 포커스 상태</param>
     public void PushFocusState(GameFocusState newState)
     {
+        // 게임 시간 정지 연출로 진입할 때, 열려있는 퍼즐이나 인게임 메뉴가 있다면 먼저 종료(Pop)시킴 (게임 시간 정지 연출로 현재 포커스를 바꾸기 전에 실행해야 자기 포커스를 스스로 Pop하여 꼬이지 않음)
+        if (newState == GameFocusState.GameTimePauseSequence)
+        {
+            if (CurrentFocusState == GameFocusState.Puzzle)
+            {
+                // 현재 퍼즐 진행 중이었다면 그 퍼즐 종료
+                if (CurrentPuzzleController != null)
+                {
+                    CurrentPuzzleController.ExitPuzzle(); // 퍼즐 포커스를 Pop함
+                }
+            }
+            else if (CurrentFocusState == GameFocusState.InGameMenu)
+            {
+                if (inGameMenuController != null)
+                    inGameMenuController.CloseInGameMenu(); // 인게임 메뉴 포커스를 Pop함
+            }
+        }
+
         // 현재 상태를 스택에 푸시(저장)
         _focusStateHistory.Push(CurrentFocusState);
 
@@ -150,8 +168,6 @@ public class FocusManager : MonoBehaviour
                 GameTime.Instance.SetPause(false); // 게임 시간 정지 해제
         }
 
-
-
         switch (CurrentFocusState)
         {
             case GameFocusState.None:
@@ -167,20 +183,20 @@ public class FocusManager : MonoBehaviour
 
                 if (GameTime.Instance != null) GameTime.Instance.SetPause(true); // 게임 시간 정지
 
-                // 연출이 보이도록 모든 창 다 끄고 나가기
-                if (oldState == GameFocusState.Puzzle)
-                {
-                    // 현재 퍼즐 진행 중이었다면 그 퍼즐 종료
-                    if (CurrentPuzzleController != null)
-                    {
-                        CurrentPuzzleController.ExitPuzzle();
-                    }
-                }
-                else if (oldState == GameFocusState.InGameMenu)
-                {
-                    if (inGameMenuController != null)
-                        inGameMenuController.CloseInGameMenu();
-                }
+                // // 연출이 보이도록 모든 창 다 끄고 나가기
+                // if (oldState == GameFocusState.Puzzle)
+                // {
+                //     // 현재 퍼즐 진행 중이었다면 그 퍼즐 종료
+                //     if (CurrentPuzzleController != null)
+                //     {
+                //         CurrentPuzzleController.ExitPuzzle();
+                //     }
+                // }
+                // else if (oldState == GameFocusState.InGameMenu)
+                // {
+                //     if (inGameMenuController != null)
+                //         inGameMenuController.CloseInGameMenu();
+                // }
 
                 if (SubmarineInGameManager.instance != null)
                     SubmarineInGameManager.instance.SetActiveInGameUI(false); // 인게임 UI 비활성화

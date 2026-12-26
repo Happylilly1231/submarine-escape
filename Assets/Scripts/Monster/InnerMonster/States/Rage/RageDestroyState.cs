@@ -186,7 +186,7 @@ namespace InnerMonsterStates
                             // 연출
                             monster.destroySequencer.DestroySequence(monster, () =>
                             {
-                                GameManager.instance.GameOver(EEndingType.SubmarineExplode); // 게임 오버
+                                GameManager.instance.GameOver(EEndingType.PuzzleExplosion); // 게임 오버
                             });
                             return; // 게임 오버이므로 즉시 종료
                         case AlertArea.Storage01:
