@@ -22,6 +22,8 @@ public class TorpedoLoadPanel : PuzzleController, IInteractable
     [SerializeField] private TextMeshProUGUI infoText; // 정보 텍스트
     [SerializeField] private TorpedoTubeScrew torpedoTubeScrew; // 2번 어뢰 발사관의 나사
     [SerializeField] private Transform ejectViewPoint; // 나사 튀어나올 때 볼 위치
+    [SerializeField] private AudioClip metalSqueakSound;
+    [SerializeField] private AudioClip explosionSound;
 
     private TorpedoAutoLoadSwitch _torpedoAutoLoadSwitch;
     //private InventoryManager _inventoryManager;
@@ -188,6 +190,7 @@ public class TorpedoLoadPanel : PuzzleController, IInteractable
         Click.canceled += OnClickCanceled; // 클릭 끝 사용
 
         inventoryManager.CloseInventory(); // 인벤토리 숨기기
+        itemEquipController.UnequipItem(); // 아이템 장착 해제
 
         if (!_isLoadCompleted)
         {
@@ -662,16 +665,19 @@ public class TorpedoLoadPanel : PuzzleController, IInteractable
             // 3번 발사관 -> 절반 도달했을 때 끼이익 소리 재생 후 얼마 더 간 뒤 폭발
             if (torpedoTubes[_currentTorpedoTubeIndex].TorpedoTubeNum == 3)
             {
-                if (torpedo.transform.localPosition.z > 3f && !isSoundPlayed) // 절반 도달했을 때 -> 끼이익 소리 재생(1번만)
+                if (torpedo.transform.localPosition.z > 2f && !isSoundPlayed) // 절반 도달했을 때 -> 끼이익 소리 재생(1번만)
                 {
                     // 끼이익 소리 재생
                     Debug.Log("끼이익 소리");
+                    torpedoTubes[_currentTorpedoTubeIndex].audioSource.PlayOneShot(metalSqueakSound);
                     isSoundPlayed = true;
                 }
-                else if (torpedo.transform.localPosition.z > 4f) // 1f 더 갔을 때 -> 폭발
+                else if (torpedo.transform.localPosition.z > 5f) // 더 갔을 때 -> 폭발
                 {
+                    // 폭발 소리 재생
+                    AudioManager.Instance.PlayGlobalOneShot(explosionSound);
                     // 폭발 사망 엔딩
-                    GameManager.instance.GameOver(EEndingType.PuzzleExplosion); // 일단 키패드 폭발 엔딩으로 함
+                    GameManager.instance.GameOver(EEndingType.PuzzleExplosion);
                     yield break;
                 }
             }

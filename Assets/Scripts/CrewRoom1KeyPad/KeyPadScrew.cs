@@ -10,6 +10,9 @@ public class KeyPadScrew : MonoBehaviour
     [SerializeField] private Vector3 screwdriverPos;
     [Header("Outline Settings")]
     [SerializeField] private MeshRenderer outlineRenderer;
+    [Header("Audio")]
+    [SerializeField] private AudioClip driverSound;
+    [SerializeField] private AudioClip screwDropSound;
 
     private float rotateAmount = 720f; // 나사 회전 각도
     private float moveAmount = 0.1f; // 나사 이동 거리
@@ -69,6 +72,9 @@ public class KeyPadScrew : MonoBehaviour
             // 드라이버가 아직 살아있다면 자식으로 설정
             if (screwdriver != null) screwdriver.transform.SetParent(this.transform);
 
+            // 드라이버로 나사 빼는 소리 재생
+            AudioManager.Instance.PlayGlobalOneShot(driverSound);
+
             // 2단계: 나사 회전
             transform.DOLocalRotate(transform.right * rotateAmount, rotateDuration, RotateMode.LocalAxisAdd)
                 .SetEase(Ease.InOutQuad)
@@ -85,6 +91,9 @@ public class KeyPadScrew : MonoBehaviour
                     {
                         screwdriver.transform.SetParent(originalParent);
                     }
+
+                    // 나사 떨어지는 소리 재생
+                    AudioManager.Instance.PlayGlobalOneShot(screwDropSound, 0.7f);
 
                     // 나사 물리 적용
                     ApplyPhysics();

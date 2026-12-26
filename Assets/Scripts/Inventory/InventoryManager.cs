@@ -26,6 +26,8 @@ public class InventoryManager : MonoBehaviour
     [SerializeField] private Sprite selectedSlotSprite; // 슬롯 선택 스프라이트
     [Header("플레이어 오른손 위치")]
     [SerializeField] private Transform rightHandTransform; // 플레이어 오른손 위치 (아이템 버리기 위치 계산에 사용)
+    [Header("오디오")]
+    [SerializeField] private AudioClip dropSound;
 
     public InventorySlot[] InventorySlots => inventorySlots;
     private int _selectedSlotIndex = -1; // 선택된 슬롯 인덱스
@@ -576,7 +578,7 @@ public class InventoryManager : MonoBehaviour
         }
         else if (selectedSlot.Item.ItemName == "Thermometer")
         {
-            if (currentEquippedItem.TryGetComponent<Therometer>(out var thermometer))
+            if (currentEquippedItem.TryGetComponent<Thermometer>(out var thermometer))
             {
                 thermometer.Use();
             }
@@ -600,6 +602,10 @@ public class InventoryManager : MonoBehaviour
         if (targetSlot == null || targetSlot.Item == null) return;
 
         Debug.Log($"슬롯 {Array.IndexOf(inventorySlots, targetSlot) + 1} 의 아이템 버리기: {targetSlot.Item.ItemName}");
+
+        // // 아이템 떨어뜨리는 소리 재생
+        // if (AudioManager.Instance != null && dropSound != null)
+        //     AudioManager.Instance.PlayGlobalOneShot(dropSound, 0.5f);
 
         Vector3 dropPosition = rightHandTransform.position + rightHandTransform.forward * 0.5f;
         GameObject droppedItemObject = Instantiate(targetSlot.Item.ItemPrefab, dropPosition, Quaternion.identity);

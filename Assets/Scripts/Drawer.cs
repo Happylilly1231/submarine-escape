@@ -10,6 +10,7 @@ public class Drawer : MonoBehaviour, IInteractable
     [SerializeField] private Transform drawerBody; // 실제로 움직이는 서랍 부분
     [SerializeField] private float openDistance = -0.004f; // 열릴 때의 이동 거리
     [SerializeField] private float moveDuration = 0.5f; // 이동 시간
+    [SerializeField] private AudioClip drawerSound;
 
     private bool _isOpen = false; // 열린/닫힌 상태
     private bool _isMoving = false; // 이동 여부
@@ -54,6 +55,10 @@ public class Drawer : MonoBehaviour, IInteractable
     private IEnumerator MoveDrawer(Vector3 startPos, Vector3 endPos)
     {
         _isMoving = true;
+
+        // 서랍 열기/닫기 소리 재생
+        if (AudioManager.Instance != null && drawerSound != null)
+            AudioManager.Instance.PlayGlobalOneShot(drawerSound);
 
         float elapsed = 0f;
 

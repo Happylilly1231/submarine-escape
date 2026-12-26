@@ -13,6 +13,7 @@ public class PlayerInteractor : MonoBehaviour
     [SerializeField] private TMPro.TextMeshProUGUI interactorText; // 상호작용 UI - 감지된 오브젝트와의 상호작용 키 표시
     [SerializeField] private GameObject interactorUI; // 상호작용 UI
     [SerializeField] private GameObject aimUI; // 조준점 UI
+    [SerializeField] private AudioClip pickUpSound;
 
     private InventoryManager _inventoryManager; // 인벤토리 매니저
     private ItemEquipController _itemEquipController; // 아이템 장착 컨트롤러
@@ -606,6 +607,10 @@ public class PlayerInteractor : MonoBehaviour
         string targetUniqueId = _currentItem.uniqueID;
         if (_inventoryManager.AddItemToInventory(_currentItem.Item, 1, statableItem, targetUniqueId))
         {
+            // // 줍는 소리 재생
+            // if (AudioManager.Instance != null && pickUpSound != null)
+            //     AudioManager.Instance.PlayGlobalOneShot(pickUpSound);
+
             if (_currentItem.Item.ItemType == EItemType.Sample) ObjectiveManager.Instance.CompleteObjective("GetSample");
             if (_currentItem.Item.ItemName == "Diary") ObjectiveManager.Instance.CompleteObjective("GetVictorDiary");
             WarehouseManager.instance.ReportDestroyed(_currentItem.gameObject);

@@ -33,6 +33,14 @@ public class TorpedoAutoLoadSwitch : MonoBehaviour, IInteractable
         LightingManager.instance.OnLightChanged -= ChangeLightIntensity;
     }
 
+    // 테스트용
+    private void Start()
+    {
+#if UNITY_EDITOR
+        SwitchOff();
+#endif
+    }
+
     public bool CanInteractwithSelectedItem(Item item)
     {
         return false;

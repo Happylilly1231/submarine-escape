@@ -14,6 +14,8 @@ public class TorpedoTube : MonoBehaviour
     public int TorpedoTubeNum => torpedoTubeNum;
 
     [Header("Audio")]
+    private AudioSource _audioSource;
+    public AudioSource audioSource => _audioSource;
     [SerializeField] private AudioClip metalUnlockSound;
     [SerializeField] private AudioClip openDoorSound;
     [SerializeField] private AudioClip closeDoorSound;
@@ -40,6 +42,11 @@ public class TorpedoTube : MonoBehaviour
     public static event Action OnClosed; // 문 닫힘 이벤트
     public event Action<bool> OnDoorOpenStateChanged; // 순수 문 열림/닫힘 상태 (열기 버튼용)
     public event Action<bool> OnCloseButtonStateChanged; // 닫기 버튼 활성화 여부 (닫기 버튼용)
+
+    private void Awake()
+    {
+        _audioSource = GetComponent<AudioSource>();
+    }
 
     private void Start()
     {
@@ -90,7 +97,7 @@ public class TorpedoTube : MonoBehaviour
     public void Unlock()
     {
         // 잠금 장치 열리는 소리
-        AudioManager.Instance.PlayGlobalOneShot(metalUnlockSound);
+        _audioSource.PlayOneShot(metalUnlockSound);
 
         for (int i = 0; i < lockingDogPivots.Length; i++)
         {
@@ -160,14 +167,14 @@ public class TorpedoTube : MonoBehaviour
             rotValue = -90f;
 
             // 문 열기 소리
-            AudioManager.Instance.PlayGlobalOneShot(openDoorSound);
+            _audioSource.PlayOneShot(openDoorSound);
         }
         else
         {
             rotValue = 90f;
 
             // 문 닫기 소리
-            AudioManager.Instance.PlayGlobalOneShot(closeDoorSound);
+            _audioSource.PlayOneShot(closeDoorSound);
         }
 
         door.transform.DOLocalRotate(new Vector3(0f, rotValue, 0f), 2f, RotateMode.WorldAxisAdd)

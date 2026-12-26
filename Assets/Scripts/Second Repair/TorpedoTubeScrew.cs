@@ -11,6 +11,7 @@ public class TorpedoTubeScrew : MonoBehaviour, IInteractable
 
     [Header("Audio")]
     [SerializeField] private AudioClip screwEjectSound;
+    [SerializeField] private AudioClip driverSound;
 
     public bool IsTightened { get; private set; } = false;
     private float _duration = 2f;
@@ -83,6 +84,9 @@ public class TorpedoTubeScrew : MonoBehaviour, IInteractable
     {
         // 앞으로 이동
         transform.DOLocalMoveX(-0.62f, _duration);
+
+        // 드라이버로 나사 조이는 소리 재생
+        AudioManager.Instance.PlayGlobalOneShot(driverSound);
 
         // 회전
         transform.DOLocalRotate(new Vector3(0, 0, -360f), _duration, RotateMode.LocalAxisAdd)

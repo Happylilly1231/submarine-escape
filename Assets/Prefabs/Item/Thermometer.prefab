@@ -161,7 +161,7 @@ PrefabInstance:
     - target: {fileID: 3414393711063226857, guid: e248e9658986f244da65441cdfb0f4eb,
         type: 3}
       propertyPath: m_Name
-      value: Therometer
+      value: Thermometer
       objectReference: {fileID: 0}
     - target: {fileID: 3912067362018160445, guid: e248e9658986f244da65441cdfb0f4eb,
         type: 3}
@@ -335,7 +335,7 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 3414393711063226857, guid: e248e9658986f244da65441cdfb0f4eb,
         type: 3}
       insertIndex: -1
-      addedObject: {fileID: 4633078708332599024}
+      addedObject: {fileID: 2914518514727553126}
   m_SourcePrefab: {fileID: 100100000, guid: e248e9658986f244da65441cdfb0f4eb, type: 3}
 --- !u!224 &3693432725763527257 stripped
 RectTransform:
@@ -349,7 +349,7 @@ GameObject:
     type: 3}
   m_PrefabInstance: {fileID: 6924665753834083772}
   m_PrefabAsset: {fileID: 0}
---- !u!114 &4633078708332599024
+--- !u!114 &2914518514727553126
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -358,11 +358,12 @@ MonoBehaviour:
   m_GameObject: {fileID: 5727178145280789589}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: c8af7ca14a6145e4ea2e24e2489c37d7, type: 3}
+  m_Script: {fileID: 11500000, guid: 2679638f4d0df5548be861321677ea58, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
   screen: {fileID: 6477072825134044669}
   temperatureText: {fileID: 7935832203265910835}
+  censorBeepSound: {fileID: 8300000, guid: b6a8348a551ef1c4a997c9016aa7c445, type: 3}
 --- !u!1 &6477072825134044669 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 4177781047471407169, guid: e248e9658986f244da65441cdfb0f4eb,

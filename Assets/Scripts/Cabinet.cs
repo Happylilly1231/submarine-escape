@@ -19,6 +19,9 @@ public class Cabinet : InteractableBase
     [SerializeField] private Transform cabinetDoor; // 실제로 움직이는 캐비넷 문
     [SerializeField] private float openAngle = -90f;
     [SerializeField] private float rotateDuration = 0.5f;
+    [SerializeField] private AudioClip cabinetOpenSound;
+    [SerializeField] private AudioClip cabinetCloseSound;
+    // [SerializeField] private AudioClip cabinetUnlockSound;
 
     public CabinetLockType LockType => lockType;
 
@@ -64,6 +67,9 @@ public class Cabinet : InteractableBase
         if (_isMoving) return;
         if (lockType == CabinetLockType.KeyRequired && IsRequiredItemSelected())
         {
+            // // 잠금 여는 소리 재생
+            // if (AudioManager.Instance != null && cabinetUnlockSound != null)
+            //     AudioManager.Instance.PlayGlobalOneShot(cabinetUnlockSound);
             lockType = CabinetLockType.None; // 열쇠 사용 후 잠금 해제
         }
         if (lockType == CabinetLockType.None)
@@ -82,6 +88,21 @@ public class Cabinet : InteractableBase
     private IEnumerator RotateDoor(Quaternion startRot, Quaternion endRot)
     {
         _isMoving = true;
+
+        // 캐비넷 문 열기/닫기 소리 재생
+        if (AudioManager.Instance != null)
+        {
+            if (_isOpen)
+            {
+                if (cabinetCloseSound != null)
+                    AudioManager.Instance.PlayGlobalOneShot(cabinetCloseSound);
+            }
+            else
+            {
+                if (cabinetOpenSound != null)
+                    AudioManager.Instance.PlayGlobalOneShot(cabinetOpenSound, 0.8f);
+            }
+        }
 
         float elapsed = 0f;
 

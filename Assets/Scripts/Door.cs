@@ -12,6 +12,8 @@ public class Door : MonoBehaviour, IInteractable, IAbilityInteractable
     [SerializeField] private Transform frontTransform; // 문 앞 트랜스폼
     [SerializeField] private Transform backTransform; // 문 뒤 트랜스폼
     [SerializeField] private Transform centerTransform; // 중앙 트랜스폼
+    [SerializeField] private AudioClip doorOpenSound;
+    [SerializeField] private AudioClip doorCloseSound;
 
     public Vector3 frontPos; // 문 앞 위치
     public Vector3 backPos; // 문 뒤 위치
@@ -184,6 +186,10 @@ public class Door : MonoBehaviour, IInteractable, IAbilityInteractable
 
         if (isRotate)
         {
+            // 문 열기 소리 재생
+            if (AudioManager.Instance != null && doorOpenSound != null)
+                AudioManager.Instance.PlayGlobalOneShot(doorOpenSound, 0.8f);
+
             _doorTween = _doorAxis.DOLocalRotate(new Vector3(0, angle, 0), _openDuration)
             .SetEase(Ease.InOutQuad)
             .OnComplete(() =>
@@ -212,6 +218,10 @@ public class Door : MonoBehaviour, IInteractable, IAbilityInteractable
         }
 
         _isMoving = true;
+
+        // 문 닫기 소리 재생
+        if (AudioManager.Instance != null && doorCloseSound != null)
+            AudioManager.Instance.PlayGlobalOneShot(doorCloseSound);
 
         _doorTween = _doorAxis.DOLocalRotate(Vector3.zero, _openDuration)
             .SetEase(Ease.InOutQuad)
