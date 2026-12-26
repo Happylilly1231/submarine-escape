@@ -25,13 +25,34 @@ public class DeepSeaIntroCutScene : MonoBehaviour
     [SerializeField] private AudioClip falling;
 
     public bool IsCutScene { get; private set; } = false;
-
+    private bool _isDeepSeaEscapeLoad;
     private DeepSeaMonsterController _deepSeaMonsterController;
 
     private void Awake()
     {
-        if (Instance == null) Instance = this;
-        else Destroy(gameObject);
+        if (Instance == null)
+        {
+            Instance = this;
+        }
+        else
+        {
+            Destroy(gameObject);
+            return;
+        }
+
+        // 심해 탈출 세이브 포인트 로드 여부
+        _isDeepSeaEscapeLoad = SavePointManager.Instance != null && SavePointManager.Instance.IsDeepSeaEscapeLoad;
+
+        // 심해 탈출 복원 시 인트로 초기화 생략
+        if (_isDeepSeaEscapeLoad)
+        {
+            IsCutScene = false;
+
+            // 추락 연출용 잠수함 비활성화
+            submarine.gameObject.SetActive(false);
+
+            return;
+        }
 
         _deepSeaMonsterController = FindObjectOfType<DeepSeaMonsterController>();
         _deepSeaMonsterController.StopFSM();
@@ -39,12 +60,14 @@ public class DeepSeaIntroCutScene : MonoBehaviour
 
     private void Start()
     {
-        // SkipCutScene(); // 테스트용 스킵
         StartCutScene();
     }
 
     public void StartCutScene()
     {
+        // 심해 탈출 복원 시 인트로 컷씬 실행 X
+        if (_isDeepSeaEscapeLoad)
+            return;
         StartCoroutine(PlayCutScene());
     }
 

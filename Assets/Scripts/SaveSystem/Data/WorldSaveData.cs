@@ -52,4 +52,7 @@ public class WorldItemSaveData
     public SerializableVector3 position;
     public SerializableVector3 rotation;
     public SerializableVector3 scale;
+
+    public int itemInstanceNum; // 개별 아이템 상태
+    public int currentBloodSegments; // 생체 데이터 추출기 잔여량
 }

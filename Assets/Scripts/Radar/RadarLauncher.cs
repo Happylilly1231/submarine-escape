@@ -192,18 +192,18 @@ public class RadarLauncher : MonoBehaviour
         if (fireMode == FireMode.Real) // 실제 발사
         {
             _radarController.IsFiring = false; // 발사 중 아님으로 설정
+
+            // 심해 괴물을 맞췄을 때만 세이브 포인트 저장
+            if (currentExplosionTargets.Contains(ExplosionTarget.DeepSeaMonster))
+            {
+                SaveMonsterHitPoint();
+            }
         }
         else
         {
             _currentFireAnimCoroutine = null;
         }
         _radarDisplay.ResetUIAfterFire(); // UI 초기화
-
-        // 명중한 모든 타겟의 상태 변경 완료 후 저장
-        if (fireMode == FireMode.Real && currentExplosionTargets.Count > 0)
-        {
-            SaveTorpedoLaunchPoint();
-        }
     }
 
     /// <summary>
@@ -353,29 +353,18 @@ public class RadarLauncher : MonoBehaviour
     /// <summary>
     /// 어뢰 발사 결과 세이브 포인트 저장
     /// </summary>
-    private void SaveTorpedoLaunchPoint()
+    private void SaveMonsterHitPoint()
     {
-        ESavePointType type;
+        int hitCount = SubmarineInGameManager.instance.DeepSeaMonsterController.TorpedoHitCount;
 
-        switch (_radarController.CurrentTorpedoIndex)
+        ESavePointType savePointType = hitCount switch
         {
-            case 1:
-                type = ESavePointType.TorpedoFirstLaunch;
-                break;
+            1 => ESavePointType.TorpedoFirstLaunch,
+            2 => ESavePointType.TorpedoSecondLaunch,
+            3 => ESavePointType.TorpedoThirdLaunch,
+            _ => throw new ArgumentOutOfRangeException(nameof(hitCount))
+        };
 
-            case 2:
-                type = ESavePointType.TorpedoSecondLaunch;
-                break;
-
-            case 3:
-                type = ESavePointType.TorpedoThirdLaunch;
-                break;
-
-            default:
-                Debug.LogWarning("잘못된 어뢰 발사 횟수");
-                return;
-        }
-
-        SavePointManager.Instance.UpdateSavePoint(type, GameTime.Instance.TimeSinceStart);
+        SavePointManager.Instance.UpdateSavePoint(savePointType, GameTime.Instance.TimeSinceStart);
     }
 }

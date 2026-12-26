@@ -357,7 +357,7 @@ public class SavePointManager : MonoBehaviour
     /// <param name="playTime">현재 인게임 경과 시간</param>
     public void UpdateSavePoint(ESavePointType type, float playTime)
     {
-        Debug.LogWarning(
+        Debug.Log(
         $"[SavePointManager] 저장 요청\n" +
         $"SavePoint: {type}\n" +
         $"IsRestoring: {isRestoring}\n" +
@@ -383,14 +383,18 @@ public class SavePointManager : MonoBehaviour
             return;
         }
 
+        // 세이브 포인트를 저장할 씬 결정
+        // 잠수함 탈출은 잠수함 씬에서 저장하고 심해 씬에서 로드
+        string saveSceneName = type == ESavePointType.SubmarineEscape ? "SubmarineScene" : GetSavePointSceneName(type);
+
         // 세이브 포인트와 현재 씬의 일치 여부 확인
-        if (_currentSceneHandler.SceneName != GetSavePointSceneName(type))
+        if (_currentSceneHandler.SceneName != saveSceneName)
         {
             Debug.LogWarning(
                 $"[SavePointManager] 저장 대상 씬 불일치\n" +
                 $"SavePoint: {type}\n" +
                 $"CurrentScene: {_currentSceneHandler.SceneName}\n" +
-                $"TargetScene: {GetSavePointSceneName(type)}"
+                $"TargetScene: {saveSceneName}"
             );
             return;
         }

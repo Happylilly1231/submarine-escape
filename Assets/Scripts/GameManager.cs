@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using DG.Tweening;
 
 public enum Difficulty { Easy, Hard }
 
@@ -204,6 +205,9 @@ public class GameManager : MonoBehaviour
     /// </summary>
     public void GameClear(EEndingType type)
     {
+        // 진행 중인 모든 DOTween 즉시 종료
+        DOTween.KillAll(false);
+
         Debug.Log($"게임 클리어!: {type}");
         EndingSaveManager.Instance.SaveEnding(type); // 엔딩 데이터 저장
         SetCursorVisible(true); // 커서 보이기
@@ -217,6 +221,9 @@ public class GameManager : MonoBehaviour
     /// </summary>
     public void GameOver(EEndingType type)
     {
+        // 진행 중인 모든 DOTween 즉시 종료
+        DOTween.KillAll(false);
+
         Debug.Log($"게임 오버!: {type}");
         EndingSaveManager.Instance.SaveEnding(type); // 엔딩 데이터 저장
         SetCursorVisible(true); // 커서 보이기
@@ -249,6 +256,9 @@ public class GameManager : MonoBehaviour
     /// </summary>
     public void ReturnToTitle()
     {
+        // 진행 중인 모든 DOTween 즉시 종료
+        DOTween.KillAll(false);
+
         // 세이브 포인트 로드 상태 초기화
         SavePointManager.Instance?.CancelPendingLoad();
 

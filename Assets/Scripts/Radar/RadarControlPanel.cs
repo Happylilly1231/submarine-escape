@@ -164,7 +164,7 @@ public class RadarControlPanel : InteractableBase
 
         if (isBroken)
         {
-            radarController.SetTurnOnScreen(false);
+            radarController.SetTurnOnScreen(false, playSound: false);
         }
     }
 }

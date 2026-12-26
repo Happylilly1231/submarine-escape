@@ -11,9 +11,16 @@ public class TorpedoAutoLoadSwitch : MonoBehaviour, IInteractable
 
     private Color _switchOffLightColor = new Color(166f / 255f, 35f / 255f, 35f / 255f);
 
+    private Light _switchLight;
+    private Color _switchOnLightColor;
+
     private void Awake()
     {
         _radarController = FindAnyObjectByType<RadarController>();
+
+        // 기존 자동 탑재 모드 조명 색상 저장
+        _switchLight = GetComponentInChildren<Light>(true);
+        _switchOnLightColor = _switchLight.color;
     }
 
     private void OnEnable()
@@ -67,4 +74,19 @@ public class TorpedoAutoLoadSwitch : MonoBehaviour, IInteractable
         else
             GetComponentInChildren<Light>().intensity = 1f; // 불 꺼져있을 때는 1이어도 밝은 노란색이나 빨간색이나 잘 보이므로 1로 설정
     }
+
+    #region Save & Load
+    /// <summary>
+    /// 어뢰 자동 탑재 스위치 상태 복원
+    /// </summary>
+    public void RestoreSwitchState(bool isManualMode)
+    {
+        IsSwitchOn = !isManualMode;
+
+        // 자동 모드: 기존 색상 / 수동 모드: 빨간색
+        _switchLight.color = isManualMode ? _switchOffLightColor : _switchOnLightColor;
+
+        Debug.Log($"[TorpedoAutoLoadSwitch] 탑재 모드 복원: " + $"{(isManualMode ? "수동" : "자동")}");
+    }
+    #endregion
 }

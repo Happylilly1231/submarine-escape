@@ -397,7 +397,7 @@ public class RadarController : PuzzleController
     #endregion
 
     #region 화면 켜기/끄기
-    public void SetTurnOnScreen(bool isTurnOn)
+    public void SetTurnOnScreen(bool isTurnOn, bool playSound = true)
     {
         _isTurnOn = isTurnOn;
 
@@ -410,14 +410,16 @@ public class RadarController : PuzzleController
                 _radarDisplay.SetLockedUIActive(true);
 
             // 레이더 켜지는 소리 재생
-            RadarControlPanelAudioSource.PlayOneShot(radarOpenSound);
+            if (playSound)
+                RadarControlPanelAudioSource.PlayOneShot(radarOpenSound);
         }
         else
         {
             _radarDisplay.SetLockedUIActive(false);
 
             // 레이더 꺼지는 소리 재생
-            RadarControlPanelAudioSource.PlayOneShot(radarCloseSound);
+            if (playSound)
+                RadarControlPanelAudioSource.PlayOneShot(radarCloseSound);
         }
     }
     #endregion

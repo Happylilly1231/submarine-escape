@@ -10,6 +10,8 @@ public class SubmarineSaveHandler : MonoBehaviour, ISaveSceneHandler
     [SerializeField] private PowerSwitch powerSwitch;
     [SerializeField] private TelegraphKey telegraphKey;
     [SerializeField] private RadarControlPanel radarControlPanel;
+    [SerializeField] private TorpedoAutoLoadSwitch torpedoAutoLoadSwitch;
+    [SerializeField] private TorpedoLoadPanel torpedoLoadPanel;
 
     [Header("Objective References")]
     [SerializeField] private ObjectiveManager objectiveManager;
@@ -21,6 +23,7 @@ public class SubmarineSaveHandler : MonoBehaviour, ISaveSceneHandler
 
     [Header("Furniture References")]
     [SerializeField] private Cabinet[] lockableCabinets;
+    [SerializeField] private EscapeRoomDoorLock escapeRoomDoorLock;
 
     private SubmarineInGameManager _inGameManager;
 
@@ -93,7 +96,7 @@ public class SubmarineSaveHandler : MonoBehaviour, ISaveSceneHandler
         // 월드 환경 저장
         SaveDoors(data.worldData);
         SaveFurniture(data.worldData);
-        SaveWorldItems(data.worldData, data.savePointType);
+        SaveWorldItems(data.worldData);
 
         // 실험 기구 내부 재료 저장
         SaveLabEquipment(data.worldData);
@@ -129,10 +132,10 @@ public class SubmarineSaveHandler : MonoBehaviour, ISaveSceneHandler
         // 6. 모든 복원 완료 후 몬스터 폭주 시작
         RestoreMonsterRage(data.monsterData);
 
-        // 7. 백룸 탈출 직후 생체 데이터 및 주사기 복원
-        if (data.savePointType == ESavePointType.BackroomEscape)
+        // 7. 괴물에게 꽂혀 있는 생체 데이터 추출기 복원
+        if (data.puzzleData.isBioDataExtractorAttached || data.savePointType == ESavePointType.BackroomEscape)
         {
-            SpinalCord.RestoreExtractedBioData(data.puzzleData);
+            SpinalCord.RestoreExtractedBioData(data.puzzleData, data.savePointType == ESavePointType.BackroomEscape);
         }
     }
 
@@ -226,14 +229,34 @@ public class SubmarineSaveHandler : MonoBehaviour, ISaveSceneHandler
             if (slot == null || slot.Item == null)
                 continue;
 
-            data.playerInventory.Add(new PlayerInventorySlot
+            PlayerInventorySlot savedSlot = new PlayerInventorySlot
             {
                 slotIndex = i,
                 itemName = slot.Item.ItemName,
                 itemcnt = slot.ItemCount,
                 itemInstanceNum = slot.ItemInstanceNum,
                 itemUniqueID = slot.ItemUniqueID
-            });
+            };
+
+            // 개별 상태를 보유한 아이템 저장
+            if (slot.ItemInstanceNum > 0)
+            {
+                IItemStateData stateData = StatableItemManager.Instance.FindItemState(slot.ItemInstanceNum);
+
+                // 생체 데이터 추출기 잔여량 저장
+                if (stateData is BioDataExtractorData extractorData)
+                {
+                    savedSlot.bloodSegments = extractorData.currentBloodSegments;
+
+                    Debug.Log(
+                        $"[SubmarineSaveHandler] 생체 데이터 추출기 저장\n" +
+                        $"InstanceNum: {slot.ItemInstanceNum}\n" +
+                        $"생체 데이터: {savedSlot.bloodSegments}/3"
+                    );
+                }
+            }
+
+            data.playerInventory.Add(savedSlot);
         }
 
         Debug.Log($"[SubmarineSaveHandler] 인벤토리 저장 완료 " + $"({data.playerInventory.Count}개 슬롯)");
@@ -287,6 +310,30 @@ public class SubmarineSaveHandler : MonoBehaviour, ISaveSceneHandler
         {
             Item item = itemDictionary[savedSlot.itemName];
 
+            // 생체 데이터 추출기 상태 복원
+            if (item.ItemPrefab != null && item.ItemPrefab.TryGetComponent<BioDataExtractor>(out _))
+            {
+                if (savedSlot.itemInstanceNum <= 0)
+                {
+                    throw new InvalidOperationException($"생체 데이터 추출기의 인스턴스 번호가 올바르지 않습니다. " + $"Slot: {savedSlot.slotIndex}");
+                }
+
+                BioDataExtractorData extractorData = new BioDataExtractorData
+                {
+                    currentBloodSegments = Mathf.Clamp(savedSlot.bloodSegments, 0, 3)
+                };
+
+                // 아이템 개별 상태 딕셔너리 복원
+                StatableItemManager.Instance.UpdateSavedItemState(savedSlot.itemInstanceNum, extractorData);
+
+                Debug.Log(
+                    $"[SubmarineSaveHandler] 생체 데이터 추출기 복원\n" +
+                    $"InstanceNum: {savedSlot.itemInstanceNum}\n" +
+                    $"생체 데이터: {extractorData.currentBloodSegments}/3"
+                );
+            }
+
+            // 인벤토리 슬롯 복원
             InventoryManager.RestoreInventorySlot(
                 savedSlot.slotIndex,
                 item,
@@ -499,7 +546,7 @@ public class SubmarineSaveHandler : MonoBehaviour, ISaveSceneHandler
     #endregion
 
     #region 월드 아이템
-    private void SaveWorldItems(WorldSaveData data, ESavePointType savePointType)
+    private void SaveWorldItems(WorldSaveData data)
     {
         data.worldItems.Clear();
 
@@ -518,8 +565,8 @@ public class SubmarineSaveHandler : MonoBehaviour, ISaveSceneHandler
             if (!item.gameObject.activeInHierarchy)
                 continue;
 
-            // 백룸 탈출 직후의 주사기는 별도로 복원하므로 제외
-            if (savePointType == ESavePointType.BackroomEscape && item.gameObject == SpinalCord.ExtractedBioDataItem)
+            // 괴물에게 꽂혀 있는 생체 데이터 추출기는 별도로 복원하므로 제외
+            if (SpinalCord.IsBioDataExtractorAttached && item.gameObject == SpinalCord.ExtractedBioDataItem)
                 continue;
 
             if (string.IsNullOrEmpty(item.uniqueID))
@@ -532,7 +579,7 @@ public class SubmarineSaveHandler : MonoBehaviour, ISaveSceneHandler
                 throw new InvalidOperationException($"중복된 아이템 ID: {item.uniqueID}");
             }
 
-            data.worldItems.Add(new WorldItemSaveData
+            WorldItemSaveData savedItem = new WorldItemSaveData
             {
                 itemName = item.Item.ItemName,
                 uniqueID = item.uniqueID,
@@ -541,11 +588,25 @@ public class SubmarineSaveHandler : MonoBehaviour, ISaveSceneHandler
                 isActive = item.gameObject.activeSelf,
 
                 position = new SerializableVector3(item.transform.position),
-
                 rotation = new SerializableVector3(item.transform.eulerAngles),
-
                 scale = new SerializableVector3(item.transform.localScale)
-            });
+            };
+
+            // 생체 데이터 추출기 상태 저장
+            if (item.TryGetComponent(out BioDataExtractor extractor))
+            {
+                savedItem.itemInstanceNum = extractor.ItemInstanceNum;
+                savedItem.currentBloodSegments = extractor.CurrentBloodSegments;
+
+                Debug.Log(
+                    $"[SubmarineSaveHandler] 월드 생체 데이터 추출기 저장\n" +
+                    $"UniqueID: {savedItem.uniqueID}\n" +
+                    $"InstanceNum: {savedItem.itemInstanceNum}\n" +
+                    $"생체 데이터: {savedItem.currentBloodSegments}/3"
+                );
+            }
+
+            data.worldItems.Add(savedItem);
         }
     }
 
@@ -744,6 +805,28 @@ public class SubmarineSaveHandler : MonoBehaviour, ISaveSceneHandler
             }
         }
 
+        // 생체 데이터 추출기 상태 복원
+        if (item.TryGetComponent(out BioDataExtractor extractor))
+        {
+            // 아이템 인스턴스 번호 복원
+            extractor.ItemInstanceNum = data.itemInstanceNum;
+
+            // 생체 데이터 잔여량 복원
+            BioDataExtractorData extractorData = new BioDataExtractorData
+            {
+                currentBloodSegments = Mathf.Clamp(data.currentBloodSegments, 0, 3)
+            };
+
+            extractor.SetStateData(extractorData);
+
+            Debug.Log(
+                $"[SubmarineSaveHandler] 월드 생체 데이터 추출기 복원\n" +
+                $"UniqueID: {data.uniqueID}\n" +
+                $"InstanceNum: {extractor.ItemInstanceNum}\n" +
+                $"생체 데이터: {extractor.CurrentBloodSegments}/3"
+            );
+        }
+
         // 활성화 상태 복원
         item.gameObject.SetActive(data.isActive);
     }
@@ -857,6 +940,9 @@ public class SubmarineSaveHandler : MonoBehaviour, ISaveSceneHandler
             door.RestoreSaveData(savedDoor);
         }
 
+        // 탈출실 자물쇠 상태 복원
+        escapeRoomDoorLock.RestoreLockState();
+
         Debug.Log(
             $"[SubmarineSaveHandler] 문 상태 복원 완료 " +
             $"({data.doorStates.Count}개)"
@@ -897,15 +983,29 @@ public class SubmarineSaveHandler : MonoBehaviour, ISaveSceneHandler
         // 본부 잠수함 이탈 여부
         data.isSubmarineLeft = telegraphKey.IsSubmarineLeft;
 
+        // 레이더 고장 여부
+        data.isRadarBroken = radarControlPanel.IsBroken;
+
+        // 어뢰 수동 탑재 모드 여부
+        data.isTorpedoManualMode = !torpedoAutoLoadSwitch.IsSwitchOn;
+
+        // 현재 어뢰 상태
+        data.currentTorpedoState = Radar.CurrentTorpedoState;
+
+        // 어뢰 장전 퍼즐 상태
+        torpedoLoadPanel.SaveLoadState(data);
+
         // 백룸 탈출 상태
         data.isBackroomEscaped = Backroom.IsBackroomEscaped;
 
         // 괴물 생체 데이터 추출 여부
         data.isMutationDataExtracted = SpinalCord.IsMutationDataExtracted;
 
+        // 생체 데이터 추출기가 괴물에게 꽂혀 있는지 여부
+        data.isBioDataExtractorAttached = SpinalCord.IsBioDataExtractorAttached;
+
         // 생체 데이터 추출기 개별 정보
         data.bioDataExtractorInstanceNum = SpinalCord.ExtractorInstanceNum;
-
         data.bioDataExtractorUniqueID = SpinalCord.ExtractorUniqueID;
     }
 
@@ -928,6 +1028,18 @@ public class SubmarineSaveHandler : MonoBehaviour, ISaveSceneHandler
 
         // 어뢰 발사 횟수 복원
         Radar.RestoreTorpedoLaunchCount(data.torpedoLaunchCount);
+
+        // 어뢰 자동 탑재 스위치 상태 복원
+        torpedoAutoLoadSwitch.RestoreSwitchState(data.isTorpedoManualMode);
+
+        // 어뢰 장전 퍼즐 상태 복원
+        torpedoLoadPanel.RestoreLoadState(data);
+
+        // 레이더 어뢰 상태 복원
+        if (data.torpedoLaunchCount < 3)
+        {
+            Radar.SetCurrentTorpedoState(data.currentTorpedoState);
+        }
 
         // 심해 괴물 어뢰 명중 여부 복원
         _inGameManager.IsFireSuccess = data.isTorpedoFireSuccess;

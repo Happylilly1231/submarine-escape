@@ -21,14 +21,17 @@ public class TorpedoTubeScrew : MonoBehaviour, IInteractable
 
     void Start()
     {
-        _itemEquipController = FindObjectOfType<ItemEquipController>();
-        _inventoryManager = FindObjectOfType<InventoryManager>();
+        _itemEquipController = SubmarineInGameManager.instance.ItemEquipController;
+        _inventoryManager = SubmarineInGameManager.instance.InventoryManager;
     }
 
     public bool CanInteractwithSelectedItem(Item item)
     {
         if (IsTightened || !_canInteract) return false; // 조여졌거나 상호작용이 불가능하면 -> 상호작용 X
-        return item == driverItem; // 조이려면 -> 드라이버 아이템 필요
+
+        if (item == null) return false;
+
+        return item.ItemName == driverItem.ItemName; // 조이려면 -> 드라이버 아이템 필요
     }
 
     public string GetInteractText()
@@ -108,4 +111,23 @@ public class TorpedoTubeScrew : MonoBehaviour, IInteractable
         torpedoTube.SetDoorOpenState(true);
         torpedoTube.IsCloseAvailable = false;
     }
+
+    #region Save & Load
+    /// <summary>
+    /// 나사 조임 상태 즉시 복원
+    /// </summary>
+    public void RestoreTightenedState(bool isTightened)
+    {
+        IsTightened = isTightened;
+
+        if (!isTightened)
+            return;
+
+        // 나사가 조여진 위치로 즉시 이동
+        Vector3 position = transform.localPosition;
+        position.x = -0.62f;
+
+        transform.localPosition = position;
+    }
+    #endregion
 }

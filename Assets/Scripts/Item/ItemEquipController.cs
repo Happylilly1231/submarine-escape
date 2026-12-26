@@ -104,9 +104,13 @@ public class ItemEquipController : MonoBehaviour
     /// </summary>
     public void ToggleDivingSuit()
     {
-        Debug.Log("잠수복 착용 상태 변경 함수 호출");
-
         SetDivingSuitEquipped(!IsDivingSuitEquipped);
+
+        // 잠수복 착용 시 아이템 장착 및 슬롯 선택 해제
+        if (IsDivingSuitEquipped)
+        {
+            SubmarineInGameManager.instance.InventoryManager.SelectSlot(-1);
+        }
     }
 
     /// <summary>

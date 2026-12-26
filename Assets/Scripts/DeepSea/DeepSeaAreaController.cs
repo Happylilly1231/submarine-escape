@@ -100,11 +100,14 @@ public class DeepSeaAreaController : MonoBehaviour
         }
 
         // 심해 탈출 로드 시 SaveHandler에서 수면 환경 적용
-        if (SavePointManager.Instance != null &&
-            SavePointManager.Instance.IsDeepSeaEscapeLoad)
+        if (SavePointManager.Instance != null && SavePointManager.Instance.IsDeepSeaEscapeLoad)
         {
+            audioSource.Stop(); // 심해 환경음 재생 방지
             return;
         }
+
+        // 일반 플레이 및 잠수함 탈출 세이브 포인트 로드 시 심해 환경음 재생
+        audioSource.Play();
 
         // 게임 시작 시 현재 위치 기반으로 즉시 환경 설정 적용
         UpdateZoneState(true);
@@ -280,14 +283,14 @@ public class DeepSeaAreaController : MonoBehaviour
                 PlayerManager.Instance.playerAbility.RemoveTransformLock(); // 변신 금지 상태 해제
             }
 
-            // 현재 헬기의 구조 가능 여부 확인
-            // 현재 헬기의 구조 가능 여부 확인
-            bool isHelicopterAvailable =
-                _helicopterController != null &&
-                _helicopterController.CanRescue();
+            // 헬기 구조 가능 여부 확인
+            bool isHelicopterAvailable = _helicopterController != null && _helicopterController.CanRescue();
 
-            // 헬기 미도착 또는 구조 대기 시간 초과 시
-            if (!isHelicopterAvailable && !_hasTriggeredNoHelicopterEnding)
+            if (isHelicopterAvailable) // 헬기 구조 가능 시 심해 탈출 세이브 포인트 저장
+            {
+                TrySaveDeepSeaEscape();
+            }
+            else if (!_hasTriggeredNoHelicopterEnding) // 헬기 미도착 시
             {
                 _hasTriggeredNoHelicopterEnding = true;
 
@@ -372,12 +375,22 @@ public class DeepSeaAreaController : MonoBehaviour
     }
 
     /// <summary>
-    /// 최종 패턴 완료 및 헬기 구조 가능 시
-    /// 심해 탈출 세이브 포인트 저장
+    /// 수면 도달 및 헬기 구조 가능 시 심해 탈출 세이브 포인트 저장
     /// </summary>
     public void TrySaveDeepSeaEscape()
     {
         SavePointManager manager = SavePointManager.Instance;
+
+        Debug.Log(
+            $"[심해 탈출] 저장 조건 확인\n" +
+            $"현재 구역: {_currentZone}\n" +
+            $"능력 플레이: {GameManager.instance.IsAbilityActive}\n" +
+            $"로드 대기 중: {manager.HasPendingLoad}\n" +
+            $"수면 복원 중: {_isRestoringSurface}\n" +
+            $"기존 저장 여부: {_hasSavedDeepSeaEscape}" +
+            $"헬기 미도착 엔딩 발생 여부: {_hasTriggeredNoHelicopterEnding}\n" +
+            $"헬기 구조 가능 여부: {_helicopterController?.CanRescue()}"
+        );
 
         if (manager == null ||
             manager.HasPendingLoad ||
@@ -392,27 +405,11 @@ public class DeepSeaAreaController : MonoBehaviour
         // 수면 도달 여부
         if (_currentZone != SeaZone.Surface)
             return;
-
-        // 최종 패턴 클리어 여부
-        if (monsterController == null || !monsterController.IsFinalPatternClear)
-        {
-            return;
-        }
-
-        // 헬리콥터 구조 가능 여부
-        if (_helicopterController == null || !_helicopterController.CanRescue())
-        {
-            return;
-        }
-
-        SavePointData previous = manager.GetSavePointData(ESavePointType.DeepSeaEscape);
+        Debug.Log("[심해 탈출] UpdateSavePoint 호출 직전");
 
         manager.UpdateSavePoint(ESavePointType.DeepSeaEscape, GameTime.Instance.TimeSinceStart);
 
-        SavePointData saved = manager.GetSavePointData(ESavePointType.DeepSeaEscape);
-
-        // 실제 저장 성공 여부 확인
-        _hasSavedDeepSeaEscape = saved != null && !ReferenceEquals(previous, saved);
+        Debug.Log("[심해 탈출] 세이브 포인트 저장");
     }
 
     /// <summary>
