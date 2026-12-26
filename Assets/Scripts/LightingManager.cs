@@ -12,6 +12,9 @@ public class LightingManager : MonoBehaviour
     private Light[][] _lightsArray; // Light 이차원 배열(부모 객체 index, 해당 부모의 자식 간의 index)
     private Material[][] _bulbMaterialsArray; // 전구 머티리얼 이차원 배열
 
+    [Header("조명 색상")]
+    [SerializeField] private Color fluorescentLightColor = new Color32(195, 216, 224, 255); // #C3D8E0
+
     public bool IsPowerOn { get; private set; } // 현재 전력 복구 여부(=불 켜져있는지 여부)
 
     public event Action<bool> OnLightChanged; // 조명 켜지거나 꺼질 때 이벤트
@@ -49,6 +52,8 @@ public class LightingManager : MonoBehaviour
             _bulbMaterialsArray[i] = new Material[_lightsArray[i].Length];
             for (int j = 0; j < _lightsArray[i].Length; j++)
             {
+                // 기본 형광등 색상 설정(#C3D8E0)
+                _lightsArray[i][j].color = fluorescentLightColor;
                 Transform bulbTransform = _lightsArray[i][j].transform.parent.GetChild(0); // Light 컴포넌트 객체의 부모의 첫번째 자식이 전구임
                 _bulbMaterialsArray[i][j] = bulbTransform.GetComponent<Renderer>().material;
             }
