@@ -17,6 +17,13 @@ public class Drawer : MonoBehaviour, IInteractable
     private Vector3 _closedPos; // 닫힌 위치
     private Vector3 _openPos; // 열린 위치
 
+    private AudioSource _audioSource;
+
+    private void Awake()
+    {
+        _audioSource = GetComponent<AudioSource>();
+    }
+
     void Start()
     {
         _closedPos = drawerBody.localPosition;
@@ -57,8 +64,8 @@ public class Drawer : MonoBehaviour, IInteractable
         _isMoving = true;
 
         // 서랍 열기/닫기 소리 재생
-        if (AudioManager.Instance != null && drawerSound != null)
-            AudioManager.Instance.PlayGlobalOneShot(drawerSound);
+        if (_audioSource != null && drawerSound != null)
+            _audioSource.PlayOneShot(drawerSound);
 
         float elapsed = 0f;
 

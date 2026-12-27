@@ -107,6 +107,7 @@ public class SeaWaterValve : InteractableBase
             .OnComplete(() =>
             {
                 _audioSource.clip = muffledSound;
+                _audioSource.Play();
 
                 // 치료제 투여 여부에 따른 엔딩
                 PlayerMutation playerMutation = SubmarineInGameManager.instance.player.GetComponent<PlayerMutation>();

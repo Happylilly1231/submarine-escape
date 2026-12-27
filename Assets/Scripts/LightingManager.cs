@@ -19,15 +19,17 @@ public class LightingManager : MonoBehaviour
     [Header("조명 색상")]
     [SerializeField] private Color fluorescentLightColor = new Color32(195, 216, 224, 255); // #C3D8E0
 
+    private bool _isFirstFloorLightsOff = false; // 현재 1층 조명이 높이 조건으로 꺼져 있는지 여부
+    private bool _isForceFirstFloorOn = false; // 외부 연출 등으로 인해 1층 조명을 강제로 켜두어야 하는 상태인지 여부
+
     public bool IsPowerOn { get; private set; } // 현재 전력 복구 여부(=불 켜져있는지 여부)
 
+    // 이벤트
     public event Action<bool> OnLightChanged; // 조명 켜지거나 꺼질 때 이벤트
     public event Action OnLightTurnedOn; // 조명 켜질 때 이벤트
 
     // 싱글톤 변수
     public static LightingManager instance;
-
-    private bool _isFirstFloorLightsOff = false; // 현재 1층 조명이 높이 조건으로 꺼져 있는지 캐싱
 
     /// <summary>
     /// 싱글톤 구현
@@ -77,10 +79,14 @@ public class LightingManager : MonoBehaviour
 
     private void Update()
     {
-        // 전력이 꺼져 있거나 플레이어가 없으면 체크 생략
+        // 게임 정지 중에는 검사 X
+        if (GameManager.instance.IsPausing) return;
+        // 전력이 꺼져 있거나 플레이어가 없을 때도 검사 X
         if (!IsPowerOn || playerTransform == null) return;
 
-        bool shouldTurnOffFirstFloor = playerTransform.position.y > secondFloorY;
+        // 강제 점등 중이 아닐 때만 높이 조건 체크
+        // 현재 1층 불을 켜야하는지 여부 검사
+        bool shouldTurnOffFirstFloor = !_isForceFirstFloorOn && (playerTransform.position.y > secondFloorY);
 
         // 상태가 바뀔 때만 1층 조명(0, 1번 인덱스) 제어
         if (_isFirstFloorLightsOff != shouldTurnOffFirstFloor)
@@ -101,6 +107,26 @@ public class LightingManager : MonoBehaviour
             {
                 _lightsArray[i][j].enabled = isEnabled;
             }
+        }
+    }
+
+    /// <summary>
+    /// 구역 파괴 연출 등 외부에서 1층 조명을 강제로 켜거나 원래 높이 조건대로 복구할 때 호출
+    /// </summary>
+    public void SetForceFirstFloorLightOn(bool isForceOn)
+    {
+        _isForceFirstFloorOn = isForceOn;
+
+        // 전체 전력이 꺼져있다면 조명을 켜지 않고 상태만 저장해둠
+        if (!IsPowerOn) return;
+
+        // 강제 켜기가 활성화되면 무조건 1층 조명을 켜고, 해제되면 현재 플레이어 높이에 맞춰 즉시 갱신
+        bool shouldTurnOffFirstFloor = !_isForceFirstFloorOn && (playerTransform != null && playerTransform.position.y > secondFloorY);
+
+        if (_isFirstFloorLightsOff != shouldTurnOffFirstFloor)
+        {
+            _isFirstFloorLightsOff = shouldTurnOffFirstFloor;
+            SetFirstFloorLightsEnabled(!shouldTurnOffFirstFloor);
         }
     }
 
@@ -130,7 +156,8 @@ public class LightingManager : MonoBehaviour
             // 불이 켜지는 순간 플레이어가 이미 2층(y > 6)에 있다면 1층 조명은 바로 끔
             if (playerTransform != null)
             {
-                _isFirstFloorLightsOff = playerTransform.position.y > secondFloorY;
+                // 강제 점등 중이 아닐 때만 높이 체크
+                _isFirstFloorLightsOff = !_isForceFirstFloorOn && (playerTransform.position.y > secondFloorY);
                 if (_isFirstFloorLightsOff)
                 {
                     SetFirstFloorLightsEnabled(false);
