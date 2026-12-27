@@ -153,14 +153,15 @@ public class GameManager : MonoBehaviour
 
     /// <summary>
     /// 게임 시작
+    /// <para> - 일반 플레이: 심해 프롤로그 씬에서 시작 </para>
+    /// <para> - 히든 플레이: 잠수함 씬에서 시작 </para>
     /// <para> - 세이브 포인트 플레이: 저장된 기점에 해당하는 씬에서 시작 </para>
     /// </summary>
     public void StartGame()
     {
         SavePointManager saveManager = SavePointManager.Instance;
 
-        // 기본 시작 씬
-        string targetScene = "SubmarineScene";
+        string targetScene;
 
         // 세이브 포인트를 통한 게임 시작
         if (saveManager != null && saveManager.HasPendingLoad)
@@ -178,7 +179,20 @@ public class GameManager : MonoBehaviour
             // 새 게임 시작
             saveManager.StartNewGameProgress();
 
-            Debug.Log($"[GameManager] 새로운 게임 시작: {targetScene}");
+            if (IsAbilityActive)
+            {
+                // 히든 플레이 시 심해 프롤로그 스킵
+                targetScene = "SubmarineScene";
+
+                Debug.Log("[GameManager] 히든 플레이 시작");
+            }
+            else
+            {
+                // 일반 플레이 시 심해 프롤로그 재생
+                targetScene = "DeepSeaPrologueScene";
+
+                Debug.Log("[GameManager] 일반 플레이 시작 - 심해 프롤로그");
+            }
         }
 
         // 메뉴 및 디버깅 UI 비활성화
@@ -198,6 +212,19 @@ public class GameManager : MonoBehaviour
 
         // 대상 씬으로 이동
         SceneManager.LoadScene(targetScene);
+    }
+
+    /// <summary>
+    /// 심해 프롤로그 종료 후 잠수함 씬으로 이동
+    /// </summary>
+    public void EndPrologue()
+    {
+        Debug.Log("[GameManager] 심해 프롤로그 종료 - 잠수함 씬으로 이동");
+
+        Time.timeScale = 1f;
+        AudioListener.pause = false;
+
+        SceneManager.LoadScene("SubmarineScene");
     }
 
     /// <summary>
