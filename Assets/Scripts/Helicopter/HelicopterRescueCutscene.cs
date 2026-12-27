@@ -11,6 +11,7 @@ public class HelicopterRescueCutscene : MonoBehaviour
 
     [Header("Player")]
     [SerializeField] private DeepSeaPlayerMove playerMove;
+    [SerializeField] private AudioSource playerAudioSource;
 
     [Header("Helicopter")]
     [SerializeField] private GameObject helicopter;
@@ -44,6 +45,9 @@ public class HelicopterRescueCutscene : MonoBehaviour
     [SerializeField] private GameObject helicopterWreckage;
     [SerializeField] private GameObject rescuerClothes;
     [SerializeField] private Transform underwaterStartPoint;
+
+    [Header("Kill Ending")]
+    [SerializeField] private AudioClip killAttackSound;
 
     public bool IsCutScene { get; private set; } = false;
 
@@ -693,7 +697,8 @@ public class HelicopterRescueCutscene : MonoBehaviour
 
         // 3. 구조 요원 공격 연출
         monsterAnimator.SetTrigger("Attack");
-
+        if (playerAudioSource != null && killAttackSound != null)
+            playerAudioSource.PlayOneShot(killAttackSound); // 공격 소리 재생
         rescuerAnimator.SetBool("IsSlumpForward", true); //  구조 요원 기절
 
         yield return new WaitForSeconds(2.5f);

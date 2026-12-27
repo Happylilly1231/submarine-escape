@@ -21,7 +21,7 @@ public class Cabinet : InteractableBase
     [SerializeField] private float rotateDuration = 0.5f;
     [SerializeField] private AudioClip cabinetOpenSound;
     [SerializeField] private AudioClip cabinetCloseSound;
-    // [SerializeField] private AudioClip cabinetUnlockSound;
+    private AudioSource _audioSource;
 
     public CabinetLockType LockType => lockType;
 
@@ -34,6 +34,7 @@ public class Cabinet : InteractableBase
     {
         _closedRot = cabinetDoor.localRotation;
         _openRot = _closedRot * Quaternion.Euler(0, openAngle, 0);
+        _audioSource = GetComponent<AudioSource>();
     }
 
     /// <summary>
@@ -94,13 +95,13 @@ public class Cabinet : InteractableBase
         {
             if (_isOpen)
             {
-                if (cabinetCloseSound != null)
-                    AudioManager.Instance.PlayGlobalOneShot(cabinetCloseSound);
+                if (_audioSource != null && cabinetCloseSound != null)
+                    _audioSource.PlayOneShot(cabinetCloseSound);
             }
             else
             {
-                if (cabinetOpenSound != null)
-                    AudioManager.Instance.PlayGlobalOneShot(cabinetOpenSound, 0.8f);
+                if (_audioSource != null && cabinetOpenSound != null)
+                    _audioSource.PlayOneShot(cabinetOpenSound, 0.8f);
             }
         }
 

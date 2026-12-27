@@ -186,12 +186,14 @@ public class EndingChoices : MonoBehaviour
                 Debug.Log("선택지 - 구조 요원을 기절시킨다.");
                 GameManager.instance.SetCursorVisible(false); // 커서 안 보이게
                 PlayerManager.Instance.SetCameraControllerEnable(true); // 카메라 컨트롤러 활성화
+                InputManager.instance.DisableAllInputs(); // 모든 인풋 비활성화
                 yield return StartCoroutine(rescueCutscene.PlaySleepingGasEnding());
                 break;
             case 3: // 구조 요원을 죽인다
                 Debug.Log("선택지 - 구조 요원을 죽인다.");
                 GameManager.instance.SetCursorVisible(false); // 커서 안 보이게
                 PlayerManager.Instance.SetCameraControllerEnable(true); // 카메라 컨트롤러 활성화
+                InputManager.instance.DisableAllInputs(); // 모든 인풋 비활성화
                 yield return StartCoroutine(rescueCutscene.PlayKillRescuerSequence());
                 break;
         }

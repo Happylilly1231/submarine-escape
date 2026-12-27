@@ -23,7 +23,6 @@ public class TorpedoLoadPanel : PuzzleController, IInteractable
     [SerializeField] private TorpedoTubeScrew torpedoTubeScrew; // 2번 어뢰 발사관의 나사
     [SerializeField] private Transform ejectViewPoint; // 나사 튀어나올 때 볼 위치
     [SerializeField] private AudioClip metalSqueakSound;
-    [SerializeField] private AudioClip explosionSound;
 
     private TorpedoAutoLoadSwitch _torpedoAutoLoadSwitch;
     //private InventoryManager _inventoryManager;
@@ -675,7 +674,7 @@ public class TorpedoLoadPanel : PuzzleController, IInteractable
                 else if (torpedo.transform.localPosition.z > 5f) // 더 갔을 때 -> 폭발
                 {
                     // 폭발 소리 재생
-                    AudioManager.Instance.PlayGlobalOneShot(explosionSound);
+                    AudioManager.Instance.PlayGlobalOneShot(SubmarineInGameManager.instance.explosionSound);
                     // 폭발 사망 엔딩
                     GameManager.instance.GameOver(EEndingType.PuzzleExplosion);
                     yield break;

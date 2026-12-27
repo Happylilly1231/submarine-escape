@@ -38,6 +38,8 @@ public class Door : MonoBehaviour, IInteractable, IAbilityInteractable
 
     private Tween _doorTween; // 현재 실행 중인 트윈을 저장할 변수
 
+    private AudioSource _audioSource;
+
 #if UNITY_EDITOR
 
     [ContextMenu("Generate Unique ID")]
@@ -59,6 +61,7 @@ public class Door : MonoBehaviour, IInteractable, IAbilityInteractable
     {
         _occlusionPortal = GetComponent<OcclusionPortal>();
         _doorAxis = transform.parent; // 문 회전 축
+        _audioSource = GetComponent<AudioSource>();
     }
 
     void Start()
@@ -187,8 +190,8 @@ public class Door : MonoBehaviour, IInteractable, IAbilityInteractable
         if (isRotate)
         {
             // 문 열기 소리 재생
-            if (AudioManager.Instance != null && doorOpenSound != null)
-                AudioManager.Instance.PlayGlobalOneShot(doorOpenSound, 0.8f);
+            if (_audioSource != null && doorOpenSound != null)
+                _audioSource.PlayOneShot(doorOpenSound);
 
             _doorTween = _doorAxis.DOLocalRotate(new Vector3(0, angle, 0), _openDuration)
             .SetEase(Ease.InOutQuad)
@@ -220,8 +223,8 @@ public class Door : MonoBehaviour, IInteractable, IAbilityInteractable
         _isMoving = true;
 
         // 문 닫기 소리 재생
-        if (AudioManager.Instance != null && doorCloseSound != null)
-            AudioManager.Instance.PlayGlobalOneShot(doorCloseSound);
+        if (_audioSource != null && doorCloseSound != null)
+            _audioSource.PlayOneShot(doorCloseSound);
 
         _doorTween = _doorAxis.DOLocalRotate(Vector3.zero, _openDuration)
             .SetEase(Ease.InOutQuad)

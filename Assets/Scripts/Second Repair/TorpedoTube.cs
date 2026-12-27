@@ -121,6 +121,9 @@ public class TorpedoTube : MonoBehaviour
                 door.transform.DOShakeRotation(2f, new Vector3(2f, 2f, 2f), 10)
                 .OnComplete(() =>
                 {
+                    // 폭발 소리 재생
+                    AudioManager.Instance.PlayGlobalOneShot(SubmarineInGameManager.instance.explosionSound);
+
                     // 폭발 사망 엔딩
                     GameManager.instance.GameOver(EEndingType.PuzzleExplosion);
                 });

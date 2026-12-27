@@ -55,6 +55,7 @@ public class SubmarineInGameManager : MonoBehaviour
     public PlayerMove playerMove { get; private set; }
     public PlayerStat PlayerStat { get; private set; }
     public PlayerMutation PlayerMutation { get; private set; }
+    public Renderer playerHeadRenderer;
 
     // 내부 괴물
     public Transform innerMonsterTransform;
@@ -81,6 +82,7 @@ public class SubmarineInGameManager : MonoBehaviour
     // 사운드
     [Header("Sound")]
     [SerializeField] private AudioClip alertSound;
+    public AudioClip explosionSound;
     private AudioSource _audioSource;
 
     // 인벤토리 & 아이템 관련
