@@ -17,7 +17,8 @@ public enum GameFocusState
     InGameUI,      // 심해 UI 전용 -> 인게임에서 UI를 봐야될 때 사용하는 걸로 변경 (메뉴 보기 가능)
     DeepSeaControlAim, // 심해 에임 조작
     DeepSeaSwallow, // 심해 괴물한테 삼켜질 때
-    HQBase         // 본부 전용
+    HQBase,         // 본부 전용
+    DeepSeaPrologue // 잠수함 프롤로그
 }
 
 public class FocusManager : MonoBehaviour
@@ -74,12 +75,12 @@ public class FocusManager : MonoBehaviour
         // 씬 전환 시 포커스 상태를 None으로 초기화 (단, EnidngScene만 UIScene으로 초기화)
         if (scene.name == "EndingScene")
             ResetFocusState(GameFocusState.UIScene);
-        else if (scene.name == "EndingFrameScene") // 임시!!!
-            ResetFocusState(GameFocusState.ESCMenu);
         else if (FindAnyObjectByType<DeepSeaPlayerMove>() != null || FindAnyObjectByType<UnderwaterPlayerMove>() != null) // 테스트용
             ResetFocusState(GameFocusState.DeepSea);
         else if (scene.name == "HQBaseScene")
             ResetFocusState(GameFocusState.HQBase);
+        else if (scene.name == "DeepSeaPrologueScene")
+            ResetFocusState(GameFocusState.DeepSeaPrologue);
         else
             ResetFocusState(GameFocusState.None);
         Debug.Log($"{scene.name} 씬 로드됨. 포커스 초기화.");
@@ -258,6 +259,7 @@ public class FocusManager : MonoBehaviour
                     GameManager.instance.SetCursorVisible(false); // 커서 안 보이게
                 break;
             case GameFocusState.HQBase: // 본부
+            case GameFocusState.DeepSeaPrologue: // 잠수함 프롤로그
                 GameManager.instance.SetCursorVisible(false); // 커서 안 보이게
                 break;
         }
