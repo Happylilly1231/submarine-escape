@@ -19,27 +19,17 @@ public class HelicopterController : MonoBehaviour
 
     private void Start()
     {
-        currentState = GetHelicopterState();
-
-        ApplyHelicopterState();
+        SetCurrentHelicopterState();
     }
 
-    // private void Update()
-    // {
-    //     // 컷씬이 시작되면 상태 변경 중지
-    //     if (_isStateLocked) return;
-
-    //     EHelicopterState newState = GetHelicopterState();
-
-    //     // 상태가 변경되지 않았다면 종료
-    //     if (currentState == newState) return;
-
-    //     currentState = newState;
-
-    //     Debug.Log($"헬기 상태 변경: {currentState}");
-
-    //     ApplyHelicopterState();
-    // }
+    /// <summary>
+    /// 현재 헬리콥터 상태 설정 및 상태에 따른 오브젝트 및 UI 갱신
+    /// </summary>
+    public void SetCurrentHelicopterState()
+    {
+        currentState = GetHelicopterState();
+        ApplyHelicopterState();
+    }
 
     /// <summary>
     /// 현재 게임 시간에 따른 헬기 상태 반환
@@ -72,11 +62,9 @@ public class HelicopterController : MonoBehaviour
         if (_isStateLocked) return;
 
         // 현재 시점의 정확한 헬기 상태 확정
-        currentState = GetHelicopterState();
+        SetCurrentHelicopterState();
 
         _isStateLocked = true;
-
-        ApplyHelicopterState();
     }
 
     /// <summary>
@@ -88,7 +76,7 @@ public class HelicopterController : MonoBehaviour
     }
 
     /// <summary>
-    /// 심해 탈출 세이브 포인트 로드 시
+    /// 잠수함 탈출, 심해 탈출 세이브 포인트 로드 시
     /// 헬리콥터 구조 대기 상태 복원
     /// </summary>
     public void RestoreWaitingState()
@@ -97,15 +85,8 @@ public class HelicopterController : MonoBehaviour
         _isStateLocked = false;
 
         // 복원된 인게임 시간 기준 헬기 상태 계산
-        currentState = GetHelicopterState();
-
-        // if (currentState != EHelicopterState.Waiting)
-        // {
-        //     throw new System.InvalidOperationException("저장된 헬리콥터 구조 대기 시간이 올바르지 않습니다.");
-        // }
-
         // 헬리콥터 오브젝트 및 UI 활성화
-        ApplyHelicopterState();
+        SetCurrentHelicopterState();
 
         Debug.Log("[HelicopterController] 헬리콥터 구조 대기 상태 복원");
     }

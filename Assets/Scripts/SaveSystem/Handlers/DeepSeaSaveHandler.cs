@@ -22,6 +22,10 @@ public class DeepSeaSaveHandler : MonoBehaviour, ISaveSceneHandler
     {
         yield return null;
 
+        // 세이브 포인트 버튼을 눌러서 심해 씬으로 온 것이 아니면 -> 따로 GameTime을 현재 세이브 포인트(잠수함 탈출)의 playTime으로 동기화
+        if (!SavePointManager.Instance.IsLoadGameMode)
+            GameTime.Instance.SetTime(SavePointManager.Instance.GetCurrentSavePointData().playTime);
+
         // Handler 등록 및 예약된 데이터 복원
         SavePointManager.Instance?.RegisterSceneHandler(this);
     }
@@ -132,13 +136,14 @@ public class DeepSeaSaveHandler : MonoBehaviour, ISaveSceneHandler
         {
             case ESavePointType.SubmarineEscape:
                 RestoreDeepSeaInventory(data); // 잠수함 탈출 당시의 아이템 상태 복원
+                helicopterController.RestoreWaitingState(); // 헬기 상태 복원
                 Debug.Log("[DeepSeaSaveHandler] 잠수함 탈출 복원 완료");
                 break;
 
             case ESavePointType.DeepSeaEscape:
                 ValidateReferences();
                 RestoreDeepSeaInventory(data); // 잠수함 탈출 당시의 아이템 상태 복원
-                RestoreDeepSeaEscape(data.deepSeaData);
+                RestoreDeepSeaEscape(data.deepSeaData); // 헬기 상태 & 심해 괴물 최종 패턴 완료 상태 & 플레이어 위치 및 수면 환경 복원
                 break;
 
             default:

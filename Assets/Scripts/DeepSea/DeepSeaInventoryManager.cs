@@ -68,15 +68,7 @@ public class DeepSeaInventoryManager : MonoBehaviour
                 return;
             }
 
-            // 일반 플레이일 때만 잠수함 아이템 데이터 적용
-            PlayerItemStates playerItemStates = DeepSeaBridge.Instance?.PlayerItemStates;
-
-            ApplyData(playerItemStates);
-
             _itemEquipController = GetComponent<ItemEquipController>();
-
-            // 초기 인벤토리 상태 설정
-            InitializeInventory();
         }
         else
         {
@@ -86,6 +78,15 @@ public class DeepSeaInventoryManager : MonoBehaviour
 
     private void Start()
     {
+        // 일반 플레이일 때만 잠수함 아이템 데이터 적용
+        PlayerItemStates playerItemStates = DeepSeaBridge.Instance?.PlayerItemStates;
+
+        ApplyData(playerItemStates);
+
+        // 초기 인벤토리 상태 설정
+        InitializeInventory();
+
+
         _directInteractor = FindAnyObjectByType<DirectInteractor>();
 
         // 능력 사용 게임일 때 -> 잠수복 헬멧 오브젝트 비활성화
