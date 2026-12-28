@@ -59,6 +59,10 @@ public class HQBaseCutsceneController : MonoBehaviour
 
         _shouldShowQte = HQBaseBridge.Instance != null && HQBaseBridge.Instance.ShouldTriggerBombQTE;
         _walkRoutine = StartCoroutine(MoveForward());
+
+        // 직전 씬에서 HQBaseBridge에 저장한 플레이 시간을 현재 GameTime에 동기화
+        if (GameTime.Instance != null && HQBaseBridge.Instance != null)
+            GameTime.Instance.SetTime(HQBaseBridge.Instance.PlayTime);
     }
 
     private IEnumerator MoveForward()

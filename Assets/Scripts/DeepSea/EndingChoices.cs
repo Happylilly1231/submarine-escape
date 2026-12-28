@@ -230,6 +230,10 @@ public class EndingChoices : MonoBehaviour
 
         yield return new WaitForSeconds(1f);
         rescueCutscene.Fade(0f);
+
+        // HQBaseSCene으로 넘어가기 전에 현재 플레이 시간을 HQBaseBridge에 저장
+        HQBaseBridge.Instance.SetPlayTime(GameTime.Instance.TimeSinceStart);
+
         SceneManager.LoadScene("HQBaseScene");
     }
 }
