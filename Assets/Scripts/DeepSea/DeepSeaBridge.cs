@@ -1,0 +1,81 @@
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+[System.Serializable]
+public class PlayerItemStates
+{
+    public bool IsDivingsuitEquipped; // 잠수복 착용 여부
+    public bool HasOxygenCapsule; // 산소 캡슐 보유 여부
+    public bool HasThermalProtector; // 열 보호 장치 보유 여부
+    public bool HasMonsterGasBomb; // 괴물 가스 폭탄 보유 여부
+    public bool HasSleepingGas; // 수면 가스 폭탄 보유 여부
+}
+
+public class DeepSeaBridge : MonoBehaviour
+{
+    public static DeepSeaBridge Instance { get; private set; }
+    public PlayerItemStates PlayerItemStates { get; private set; }
+    public bool HasContactedHQ { get; private set; } = false;
+
+    private void Awake()
+    {
+        if (Instance == null)
+        {
+            Instance = this;
+            DontDestroyOnLoad(gameObject);
+        }
+        else
+        {
+            Destroy(gameObject);
+        }
+    }
+
+    /// <summary>
+    /// 플레이어 아이템(잠수복, 산소 캡슐, 열 보호 장치, 괴물 가스 폭탄, 수면 가스 폭탄) 설정
+    /// </summary>
+    /// <param name="data"></param>
+    public void SetPlayerItemStates(PlayerItemStates data)
+    {
+        PlayerItemStates = data;
+    }
+
+    /// <summary>
+    /// 잠수함에서 전달받은 플레이어 아이템 데이터 초기화
+    /// </summary>
+    public void ClearPlayerItemStates()
+    {
+        PlayerItemStates = null;
+    }
+
+    /// <summary>
+    /// 플레이어가 본부와 통신을 했는지 설정
+    /// </summary>
+    /// <param name="contacted"></param>
+    public void SetContactedHQ(bool contacted)
+    {
+        if (contacted)
+        {
+            // 이미 통신에 성공했다면 시간 갱신 방지
+            if (HasContactedHQ) return;
+
+            HasContactedHQ = true;
+        }
+        else
+        {
+            HasContactedHQ = false;
+        }
+    }
+
+    /// <summary>
+    /// 세이브 데이터의 본부 통신 상태 및 시간 복원
+    /// </summary>
+    /// <param name="contacted">본부 통신 성공 여부</param>
+    public void RestoreHQContactState(bool contacted)
+    {
+        HasContactedHQ = contacted;
+
+        Debug.Log($"본부 통신 데이터 복원: {HasContactedHQ}");
+    }
+}

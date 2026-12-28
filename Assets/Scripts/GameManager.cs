@@ -3,19 +3,33 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using DG.Tweening;
+
+public enum Difficulty { Easy, Hard }
 
 /// <summary>
 /// 게임 전반의 플레이와 관련된 변수, 함수 관리
 /// </summary>
 public class GameManager : MonoBehaviour
 {
-    [SerializeField] private GameObject menuUI;
+    // 정지
+    private bool _isPausing = false; // 정지 중 여부
+    public bool IsPausing { get => _isPausing; set => _isPausing = value; }
+    public event Action OnBeforePause; // 정지 직전 이벤트
 
     private bool _isClear = false; // 클리어 여부 변수
     public bool IsClear => _isClear;
 
     private float _mouseSensitivity; // 마우스 감도
     public float MouseSensitivity => _mouseSensitivity;
+    private bool _haveToShowCursor = false;
+    public bool HaveToShowCursor => _haveToShowCursor;
+
+    // 현재 난이도
+    public Difficulty CurrentDifficulty { get; private set; } = Difficulty.Easy;
+
+    // 능력 (히든 엔딩 관련)
+    public bool IsAbilityActive { get; private set; } = false; // 현재 능력 활성화 여부
 
     // 싱글톤 변수
     public static GameManager instance;
@@ -29,6 +43,10 @@ public class GameManager : MonoBehaviour
         {
             instance = this;
             DontDestroyOnLoad(gameObject);
+
+            // #if UNITY_EDITOR
+            //             IsAbilityActive = true; // 테스트용
+            // #endif
         }
         else
         {
@@ -45,7 +63,7 @@ public class GameManager : MonoBehaviour
     }
 
     /// <summary>
-    /// 커서 보이거나 숨기기
+    /// 커서 보이거나 숨기기 (커서 보여야 하는 중에는 숨기지 않음)
     /// </summary>
     /// <param name="visible">보이기 여부</param>
     public void SetCursorVisible(bool visible)
@@ -62,51 +80,163 @@ public class GameManager : MonoBehaviour
         }
     }
 
-    public void ToggleMenu()
+    /// <summary>
+    /// 게임 정지
+    /// </summary>
+    public void Pause()
     {
-        menuUI.SetActive(!menuUI.activeSelf);
-        if (menuUI.activeSelf)
-        {
-            MenuUIController.instance.OpenTab(0);
-        }
+        OnBeforePause?.Invoke();
+
+        Debug.Log("정지");
+        _isPausing = true; // 정지 중으로 설정
+
+        Time.timeScale = 0f; // 시간 정지
+        AudioListener.pause = true; // 오디오 듣기 정지
+
+        FocusManager.Instance.PushFocusState(GameFocusState.ESCMenu); // 퍼즐 포커스 상태로 변경
     }
 
-    public void ExitMenu()
+    /// <summary>
+    /// 게임 정지 해제
+    /// </summary>
+    public void Resume()
     {
-        menuUI.SetActive(false);
-        // 인게임 매니저가 존재한다면(플레이 중)
-        if (SubmarineInGameManager.instance != null)
-        {
-            if (SubmarineInGameManager.instance.IsPausing) // 정지 중이면
-            {
-                SubmarineInGameManager.instance.Resume(); // 정지 해제(플레이)
-            }
-            else // 플레이 중이면
-            {
-                SubmarineInGameManager.instance.Pause(); // 정지
-            }
-        }
+        Debug.Log("재시작");
+        _isPausing = false; // 정지 중 아님으로 설정
+
+        Time.timeScale = 1.0f; // 시간 정지 해제
+        AudioListener.pause = false; // 오디오 듣기 정지 해제
+
+        FocusManager.Instance.PopFocusState();
+    }
+
+    // public void ExitMenu()
+    // {
+    //     menuUI.SetActive(false);
+    //     if (IsPausing) // 정지 중이면
+    //     {
+    //         Resume(); // 정지 해제(플레이)
+    //     }
+    //     else // 플레이 중이면
+    //     {
+    //         Pause(); // 정지
+    //     }
+    // }
+
+    // 난이도 설정
+    public void SetDifficulty(Difficulty difficulty)
+    {
+        CurrentDifficulty = difficulty;
+    }
+
+    /// <summary>
+    /// 능력 사용 여부 설정
+    /// </summary>
+    /// <param name="difficulty"></param>
+    public void SetAbilityActive(bool active)
+    {
+        Debug.Log("능력 사용 여부: " + active);
+        IsAbilityActive = active && CheckAbililtyUnlocked();
+    }
+
+    /// <summary>
+    /// 능력 잠금 해제 여부 검사 (일반 엔딩들 중 한개라도 클리어 시 능력 잠금 해제)
+    /// </summary>
+    public bool CheckAbililtyUnlocked()
+    {
+        EndingSaveManager saveManager = EndingSaveManager.Instance;
+
+        return saveManager.GetEndingRecord(EEndingType.Silenced)?.isUnlocked == true
+                || saveManager.GetEndingRecord(EEndingType.GasBombDetonation)?.isUnlocked == true
+                || saveManager.GetEndingRecord(EEndingType.StunAndEscape)?.isUnlocked == true;
     }
 
     /// <summary>
     /// 게임 시작
+    /// <para> - 일반 플레이: 심해 프롤로그 씬에서 시작 </para>
+    /// <para> - 히든 플레이: 잠수함 씬에서 시작 </para>
+    /// <para> - 세이브 포인트 플레이: 저장된 기점에 해당하는 씬에서 시작 </para>
     /// </summary>
     public void StartGame()
     {
-        if (menuUI.activeSelf)
+        SavePointManager saveManager = SavePointManager.Instance;
+
+        string targetScene;
+
+        // 세이브 포인트를 통한 게임 시작
+        if (saveManager != null && saveManager.HasPendingLoad)
         {
-            menuUI.SetActive(false);
+            // 세이브 포인트는 일반 플레이에서만 제공
+            SetAbilityActive(false);
+
+            // 세이브 포인트에 해당하는 시작 씬 결정
+            targetScene = saveManager.GetPendingLoadSceneName();
+
+            Debug.Log($"[GameManager] 세이브 포인트 플레이 시작: {targetScene}");
         }
+        else
+        {
+            // 새 게임 시작
+            saveManager.StartNewGameProgress();
+
+            if (IsAbilityActive)
+            {
+                // 히든 플레이 시 심해 프롤로그 스킵
+                targetScene = "SubmarineScene";
+
+                Debug.Log("[GameManager] 히든 플레이 시작");
+            }
+            else
+            {
+                // 일반 플레이 시 심해 프롤로그 재생
+                targetScene = "DeepSeaPrologueScene";
+
+                Debug.Log("[GameManager] 일반 플레이 시작 - 심해 프롤로그");
+            }
+        }
+
+        // 메뉴 및 디버깅 UI 비활성화
+        if (MenuUIController.instance != null &&
+            MenuUIController.instance.MenuUI.activeSelf)
+        {
+            MenuUIController.instance.ToggleMenu();
+            MenuUIController.instance.SetActiveDebuggingUI(false);
+        }
+
+        // 게임 상태 초기화
+        _isPausing = false;
+        _isClear = false;
+
+        Time.timeScale = 1f;
+        AudioListener.pause = false;
+
+        // 대상 씬으로 이동
+        SceneManager.LoadScene(targetScene);
+    }
+
+    /// <summary>
+    /// 심해 프롤로그 종료 후 잠수함 씬으로 이동
+    /// </summary>
+    public void EndPrologue()
+    {
+        Debug.Log("[GameManager] 심해 프롤로그 종료 - 잠수함 씬으로 이동");
+
+        Time.timeScale = 1f;
+        AudioListener.pause = false;
+
         SceneManager.LoadScene("SubmarineScene");
     }
 
     /// <summary>
     /// 게임 클리어
     /// </summary>
-    public void GameClear()
+    public void GameClear(EEndingType type)
     {
-        Debug.Log("게임 클리어!");
-        SaveEnding(EEndingType.EscapeSuccess);
+        // 진행 중인 모든 DOTween 즉시 종료
+        DOTween.KillAll(false);
+
+        Debug.Log($"게임 클리어!: {type}");
+        EndingSaveManager.Instance.SaveEnding(type); // 엔딩 데이터 저장
         SetCursorVisible(true); // 커서 보이기
         Time.timeScale = 0f; // 시간 정지
         _isClear = true;
@@ -118,43 +248,15 @@ public class GameManager : MonoBehaviour
     /// </summary>
     public void GameOver(EEndingType type)
     {
-        // 임시 - 후에 수정 예정
+        // 진행 중인 모든 DOTween 즉시 종료
+        DOTween.KillAll(false);
+
         Debug.Log($"게임 오버!: {type}");
-        SaveEnding(type); // 엔딩 데이터 저장
+        EndingSaveManager.Instance.SaveEnding(type); // 엔딩 데이터 저장
         SetCursorVisible(true); // 커서 보이기
         Time.timeScale = 0f; // 시간 정지
         _isClear = false;
         ShowEnding(); // 엔딩 보여주기
-    }
-
-    /// <summary>
-    /// 특정 엔딩을 저장
-    /// </summary>
-    /// <param name="ending">달성한 엔딩 종류</param>
-    public void SaveEnding(EEndingType ending)
-    {
-        // PlayerPrefs를 사용하여 저장 (Key: Ending_타입명, Value: 1(해금됨))
-        string key = "Ending_" + ending.ToString();
-        string firstTimeKey = key + "_FirstTime";
-        string bestTimeKey = key + "_BestTime";
-        float currentTime = GameTime.Instance.TimeSinceStart;
-
-        if (PlayerPrefs.GetInt(key, 0) == 0) // 처음 해금하는 경우
-        {
-            PlayerPrefs.SetInt(key, 1);
-            PlayerPrefs.SetFloat(firstTimeKey, currentTime); // 최초 기록 저장
-            PlayerPrefs.SetFloat(bestTimeKey, currentTime);  // 최초 기록이 곧 베스트
-        }
-        else // 이미 해금된 경우 - 최단 기록 갱신 확인
-        {
-            float existingBest = PlayerPrefs.GetFloat(bestTimeKey, float.MaxValue);
-            if (currentTime < existingBest)
-            {
-                PlayerPrefs.SetFloat(bestTimeKey, currentTime);
-            }
-        }
-        PlayerPrefs.Save(); // 디스크에 즉시 저장
-        Debug.Log($"{ending} 엔딩이 수집되었습니다!");
     }
 
     /// <summary>
@@ -166,30 +268,52 @@ public class GameManager : MonoBehaviour
         // Cursor.lockState = CursorLockMode.None; // 마우스 고정 해제
         Time.timeScale = 1.0f; // 시간 정지 해제
 
-        if (menuUI.activeSelf)
+        if (MenuUIController.instance.MenuUI.activeSelf)
         {
-            menuUI.SetActive(false);
+            MenuUIController.instance.ToggleMenu();
+            MenuUIController.instance.SetActiveDebuggingUI(false); // 디버깅 UI 비활성화
         }
         SceneManager.LoadScene("EndingScene"); // 엔딩 씬으로 이동
     }
 
     /// <summary>
     /// 타이틀 씬으로 돌아가기
+    /// <para> - 세이브 포인트 로드 예약 초기화 </para>
+    /// <para> - 현재 게임 진행 상태 초기화 </para>
     /// </summary>
     public void ReturnToTitle()
     {
-        if (menuUI.activeSelf)
+        // 진행 중인 모든 DOTween 즉시 종료
+        DOTween.KillAll(false);
+
+        // 세이브 포인트 로드 상태 초기화
+        SavePointManager.Instance?.CancelPendingLoad();
+
+        // 메뉴 및 디버깅 UI 비활성화
+        if (MenuUIController.instance != null &&
+            MenuUIController.instance.MenuUI.activeSelf)
         {
-            menuUI.SetActive(false);
+            MenuUIController.instance.ToggleMenu();
+            MenuUIController.instance.SetActiveDebuggingUI(false);
         }
-        SceneManager.LoadScene("TitleScene"); // 추후 씬 이름 수정 예정
+
+        // 게임 상태 초기화
+        _isPausing = false;
+        _isClear = false;
+
+        Time.timeScale = 1f;
+        AudioListener.pause = false;
+
+        // 타이틀 씬으로 이동
+        SceneManager.LoadScene("Title3DScene");
     }
 
     public void EndingGallery()
     {
-        if (menuUI.activeSelf)
+        if (MenuUIController.instance.MenuUI.activeSelf)
         {
-            menuUI.SetActive(false);
+            MenuUIController.instance.ToggleMenu();
+            MenuUIController.instance.SetActiveDebuggingUI(false); // 디버깅 UI 비활성화
         }
         SceneManager.LoadScene("EndingFrameScene");
     }

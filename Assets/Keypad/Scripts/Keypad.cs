@@ -12,7 +12,7 @@ namespace NavKeypad
         [SerializeField] private UnityEvent onAccessGranted;
         [SerializeField] private UnityEvent onAccessDenied;
         [Header("Combination Code (9 Numbers Max)")]
-        [SerializeField] private int keypadCombo = 12345;
+        public string keypadCombo = "12345";
 
         public UnityEvent OnAccessGranted => onAccessGranted;
         public UnityEvent OnAccessDenied => onAccessDenied;
@@ -73,9 +73,11 @@ namespace NavKeypad
         }
         public void CheckCombo()
         {
-            if (int.TryParse(currentInput, out var currentKombo))
+            if (!string.IsNullOrEmpty(currentInput))
             {
-                bool granted = currentKombo == keypadCombo;
+                // 입력 문자열과 목표 비밀번호가 완전히 같은지 비교
+                bool granted = currentInput.Equals(keypadCombo);
+
                 if (!displayingResult)
                 {
                     StartCoroutine(DisplayResultRoutine(granted));
@@ -127,5 +129,22 @@ namespace NavKeypad
             audioSource.PlayOneShot(accessGrantedSfx);
         }
 
+        /// <summary>
+        /// 키패드 초기화
+        /// </summary>
+        public void ResetKeypad()
+        {
+            accessWasGranted = false;
+            ClearInput();
+            panelMesh.material.SetVector("_EmissionColor", screenNormalColor * screenIntensity);
+        }
+
+        /// <summary>
+        /// 고장
+        /// </summary>
+        public void Broke()
+        {
+            panelMesh.material.SetVector("_EmissionColor", screenDeniedColor * screenIntensity);
+        }
     }
 }

@@ -1,36 +1,41 @@
 using System.Collections;
 using System.Collections.Generic;
 using DG.Tweening;
+using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 /// <summary>
 /// 레이더 조작 패널
 /// </summary>
-public class RadarControlPanel : MonoBehaviour, IInteractable
+public class RadarControlPanel : InteractableBase
 {
-    [SerializeField] private RadarController _radarController; // 레이더 컨트롤러
-    [SerializeField] private Transform radarViewPoint; // 레이더 볼 때 카메라 위치
+    [SerializeField] private RadarController radarController; // 레이더 컨트롤러
     [SerializeField] private Item toolKitItem; // 공구 상자 아이템 (파괴되어 고장났을 때 필요)
+    [SerializeField] private GameObject firstRepairUI; // 1차 수리 UI
+    [SerializeField] private Image repairGaugeImg; // 수리 게이지 이미지
 
-    private float _duration = 1.5f; // 레이더 볼 때 카메라 이동 시간
     private bool _isPowerOn = false; // 전력 켜져 있는지 여부
     private bool _isBroken = false; // 고장 여부
+    public bool IsBroken => _isBroken;
 
-    private ItemEquipController _itemEquipController;
-    private InventoryManager _inventoryManager;
+    private InventoryManager inventoryManager;
 
-    void Start()
+    private void Start()
     {
-        _itemEquipController = FindObjectOfType<ItemEquipController>();
-        _inventoryManager = FindObjectOfType<InventoryManager>();
+        inventoryManager = FindObjectOfType<InventoryManager>();
+        radarController.RadarControlPanelAudioSource = GetComponent<AudioSource>();
+
+        firstRepairUI.SetActive(false);
+        repairGaugeImg.fillAmount = 0f;
     }
 
-    void OnEnable()
+    private void OnEnable()
     {
         LightingManager.instance.OnLightChanged += SetPower;
     }
 
-    public bool CanInteractwithSelectedItem(Item item)
+    public override bool CanInteractwithSelectedItem(Item item)
     {
         if (!_isBroken) return false; // 고장 나지 않았을 때는 X
         return item == toolKitItem; // 고장 났을 때는 공구 상자 선택 여부에 따름
@@ -39,32 +44,36 @@ public class RadarControlPanel : MonoBehaviour, IInteractable
     /// <summary>
     /// 상호작용 UI에 표시할 텍스트
     /// </summary>
-    public string GetInteractText()
+    public override string GetInteractText()
     {
         if (!_isPowerOn) // 전력 없을 때 -> 전력 필요
-            return "Power Restoration Required";
+            return LocalizationHelper.GetLocalizedText("Interact/PowerRestorationRequired");
 
         if (!_isBroken) // 고장 나지 않았을 때 -> 레이더 보기
-            return "View Radar [E]";
+            return LocalizationHelper.GetLocalizedText("Interact/ViewRadar", "E");
 
         // 고장 났을 때 - 공구 상자가 선택되어있을 때 -> 수리 / 선택 안됨 -> 수리 필요(공구 상자 필요) 메시지
-        return IsToolKitSelected() ? "Repair [E]" : "Repair Required (Tool Kit Required)";
+        if (IsRequiredItemSelected())
+            return LocalizationHelper.GetLocalizedText("Interact/Repair", "E");
+        else
+            return LocalizationHelper.GetLocalizedText("Interact/BrokenRepairRequired");
     }
 
     /// <summary>
     /// 플레이어가 E키를 입력할 때 레이더 화면을 띄우거나 끔
     /// </summary>
-    public void Interact()
+    public override void Interact()
     {
         if (!_isPowerOn) // 전력 없을 때 -> 상호작용 X
             return;
 
         if (!_isBroken) // 고장 나지 않았을 때 -> 레이더 보기
         {
-            ViewRadar();
+            radarController.ActivatePuzzle();
         }
-        else if (_isBroken && IsToolKitSelected()) // 고장 났을 때는 공구 상자가 선택되어있을 때 -> 수리
+        else if (_isBroken && IsRequiredItemSelected()) // 고장 났을 때는 공구 상자가 선택되어있을 때 -> 수리
         {
+            ObjectiveManager.Instance.CompleteObjective("FixTorpedoRadar");
             StartCoroutine(Repair());
         }
         // 이외는 상호작용 X
@@ -76,51 +85,22 @@ public class RadarControlPanel : MonoBehaviour, IInteractable
     }
 
     /// <summary>
-    /// 레이더 보기
-    /// </summary>
-    public void ViewRadar()
-    {
-        SubmarineInGameManager.instance.SetFocusUI(true);
-
-        Sequence seq = DOTween.Sequence();
-        seq.Append(Camera.main.transform.DOMove(radarViewPoint.position, _duration)
-        .SetEase(Ease.OutQuad));
-
-        seq.Join(Camera.main.transform.DORotateQuaternion(radarViewPoint.rotation, _duration)
-            .SetEase(Ease.OutQuad));
-
-        seq.OnComplete(() =>
-        {
-            _radarController.SetRadarVisible(true); // 레이더 보기
-        });
-    }
-
-    /// <summary>
     /// 전력 켜거나 끄기
     /// </summary>
     private void SetPower(bool isPowerOn)
     {
-        if (isPowerOn && !_radarController.IsUpdateStart)
-            _radarController.IsUpdateStart = true;
         _isPowerOn = isPowerOn;
-    }
 
-    /// <summary>
-    /// 공구 상자 선택되었는지 여부
-    /// </summary>
-    private bool IsToolKitSelected()
-    {
-        Item selectedItem = null;
-        if (_itemEquipController.HeldItemData != null)
-        {
-            selectedItem = _itemEquipController.HeldItemData;
-        }
-        else if (_inventoryManager.SelectedSlotIndex >= 0 && _inventoryManager.InventorySlots[_inventoryManager.SelectedSlotIndex] != null)
-        {
-            selectedItem = _inventoryManager.InventorySlots[_inventoryManager.SelectedSlotIndex].Item;
-        }
+        // 세이브 데이터 복원 중에는 심해 괴물 접근 시작 시간을 변경하지 않음
+        if (SavePointManager.Instance != null && SavePointManager.Instance.HasPendingLoad)
+            return;
 
-        return CanInteractwithSelectedItem(selectedItem);
+        // 최초 전력 복구 시 접근 시작
+        if (isPowerOn && !radarController.IsUpdateStart)
+        {
+            radarController.IsUpdateStart = true;
+            radarController.CurrentMonsterAppearTime = GameTime.Instance.TimeSinceStart;
+        }
     }
 
     /// <summary>
@@ -129,6 +109,7 @@ public class RadarControlPanel : MonoBehaviour, IInteractable
     public void Broke()
     {
         _isBroken = true;
+        radarController.SetTurnOnScreen(false);
     }
 
     /// <summary>
@@ -139,18 +120,51 @@ public class RadarControlPanel : MonoBehaviour, IInteractable
         float repairTime = 3f;
         float timer = repairTime;
 
-        SubmarineInGameManager.instance.SetFocusUI(true);
+        FocusManager.Instance.PushFocusState(GameFocusState.Puzzle); // 퍼즐 포커스 상태로 변경
+        SubmarineInGameManager.instance.SetActiveInGameUI(false); // 인게임 UI 비활성화
+        PlayerManager.Instance.playerInput.actions["Exit"].Disable(); // 나가기 금지
+
+        // inventoryManager.UpdateActionText();
+
+        firstRepairUI.SetActive(true);
+
         while (timer > 0)
         {
-            MessageUIController.Instance.ShowMessage($"수리 중...({timer:F0}초)");
+            repairGaugeImg.fillAmount = Mathf.Clamp01((repairTime - timer) / repairTime);
+            // MessageUIController.Instance.ShowMessage($"수리 중...({timer:F0}초)");
             timer -= Time.deltaTime;
             yield return null;
         }
-        MessageUIController.Instance.ShowMessage("수리 완료");
-        yield return new WaitForSeconds(1f);
-        MessageUIController.Instance.HideMessage();
 
-        SubmarineInGameManager.instance.SetFocusUI(false);
+        firstRepairUI.SetActive(false);
+
+        // MessageUIController.Instance.ShowMessage("수리 완료");
+        // yield return new WaitForSeconds(1f);
+        // MessageUIController.Instance.HideMessage();
+
+        FocusManager.Instance.PopFocusState(); // 이전 포커스 복구
+        SubmarineInGameManager.instance.SetActiveInGameUI(true); // 인게임 UI 활성화
         _isBroken = false;
+    }
+
+    /// <summary>
+    /// 레이더 패널 전력 상태 복원
+    /// </summary>
+    public void RestorePowerState(bool isPowerOn)
+    {
+        _isPowerOn = isPowerOn;
+    }
+
+    /// <summary>
+    /// 레이더 고장 상태 복원
+    /// </summary>
+    public void RestoreBrokenState(bool isBroken)
+    {
+        _isBroken = isBroken;
+
+        if (isBroken)
+        {
+            radarController.SetTurnOnScreen(false, playSound: false);
+        }
     }
 }
