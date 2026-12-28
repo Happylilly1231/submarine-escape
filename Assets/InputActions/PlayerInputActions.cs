@@ -894,7 +894,7 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
                     ""initialStateCheck"": false
                 },
                 {
-                    ""name"": ""SlotKeyPress"",
+                    ""name"": ""DeepSea_SlotKeyPress"",
                     ""type"": ""Button"",
                     ""id"": ""c9f687c4-4ac3-4495-bfae-91ec8106bdc9"",
                     ""expectedControlType"": """",
@@ -1093,7 +1093,7 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
                     ""interactions"": """",
                     ""processors"": """",
                     ""groups"": "";PC"",
-                    ""action"": ""SlotKeyPress"",
+                    ""action"": ""DeepSea_SlotKeyPress"",
                     ""isComposite"": false,
                     ""isPartOfComposite"": false
                 },
@@ -1104,7 +1104,7 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
                     ""interactions"": """",
                     ""processors"": """",
                     ""groups"": "";PC"",
-                    ""action"": ""SlotKeyPress"",
+                    ""action"": ""DeepSea_SlotKeyPress"",
                     ""isComposite"": false,
                     ""isPartOfComposite"": false
                 },
@@ -1115,7 +1115,7 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
                     ""interactions"": """",
                     ""processors"": """",
                     ""groups"": "";PC"",
-                    ""action"": ""SlotKeyPress"",
+                    ""action"": ""DeepSea_SlotKeyPress"",
                     ""isComposite"": false,
                     ""isPartOfComposite"": false
                 },
@@ -1126,7 +1126,7 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
                     ""interactions"": """",
                     ""processors"": """",
                     ""groups"": """",
-                    ""action"": ""SlotKeyPress"",
+                    ""action"": ""DeepSea_SlotKeyPress"",
                     ""isComposite"": false,
                     ""isPartOfComposite"": false
                 },
@@ -1333,7 +1333,7 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
         m_DeepSea_Ascend = m_DeepSea.FindAction("Ascend", throwIfNotFound: true);
         m_DeepSea_DeepSea_ToggleMenu = m_DeepSea.FindAction("DeepSea_ToggleMenu", throwIfNotFound: true);
         m_DeepSea_LeftClick = m_DeepSea.FindAction("LeftClick", throwIfNotFound: true);
-        m_DeepSea_SlotKeyPress = m_DeepSea.FindAction("SlotKeyPress", throwIfNotFound: true);
+        m_DeepSea_DeepSea_SlotKeyPress = m_DeepSea.FindAction("DeepSea_SlotKeyPress", throwIfNotFound: true);
         m_DeepSea_UseItem = m_DeepSea.FindAction("UseItem", throwIfNotFound: true);
         m_DeepSea_HorizontalDodge = m_DeepSea.FindAction("HorizontalDodge", throwIfNotFound: true);
         m_DeepSea_UpwardDash = m_DeepSea.FindAction("UpwardDash", throwIfNotFound: true);
@@ -2009,7 +2009,7 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
     private readonly InputAction m_DeepSea_Ascend;
     private readonly InputAction m_DeepSea_DeepSea_ToggleMenu;
     private readonly InputAction m_DeepSea_LeftClick;
-    private readonly InputAction m_DeepSea_SlotKeyPress;
+    private readonly InputAction m_DeepSea_DeepSea_SlotKeyPress;
     private readonly InputAction m_DeepSea_UseItem;
     private readonly InputAction m_DeepSea_HorizontalDodge;
     private readonly InputAction m_DeepSea_UpwardDash;
@@ -2054,9 +2054,9 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
         /// </summary>
         public InputAction @LeftClick => m_Wrapper.m_DeepSea_LeftClick;
         /// <summary>
-        /// Provides access to the underlying input action "DeepSea/SlotKeyPress".
+        /// Provides access to the underlying input action "DeepSea/DeepSea_SlotKeyPress".
         /// </summary>
-        public InputAction @SlotKeyPress => m_Wrapper.m_DeepSea_SlotKeyPress;
+        public InputAction @DeepSea_SlotKeyPress => m_Wrapper.m_DeepSea_DeepSea_SlotKeyPress;
         /// <summary>
         /// Provides access to the underlying input action "DeepSea/UseItem".
         /// </summary>
@@ -2133,9 +2133,9 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
             @LeftClick.started += instance.OnLeftClick;
             @LeftClick.performed += instance.OnLeftClick;
             @LeftClick.canceled += instance.OnLeftClick;
-            @SlotKeyPress.started += instance.OnSlotKeyPress;
-            @SlotKeyPress.performed += instance.OnSlotKeyPress;
-            @SlotKeyPress.canceled += instance.OnSlotKeyPress;
+            @DeepSea_SlotKeyPress.started += instance.OnDeepSea_SlotKeyPress;
+            @DeepSea_SlotKeyPress.performed += instance.OnDeepSea_SlotKeyPress;
+            @DeepSea_SlotKeyPress.canceled += instance.OnDeepSea_SlotKeyPress;
             @UseItem.started += instance.OnUseItem;
             @UseItem.performed += instance.OnUseItem;
             @UseItem.canceled += instance.OnUseItem;
@@ -2189,9 +2189,9 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
             @LeftClick.started -= instance.OnLeftClick;
             @LeftClick.performed -= instance.OnLeftClick;
             @LeftClick.canceled -= instance.OnLeftClick;
-            @SlotKeyPress.started -= instance.OnSlotKeyPress;
-            @SlotKeyPress.performed -= instance.OnSlotKeyPress;
-            @SlotKeyPress.canceled -= instance.OnSlotKeyPress;
+            @DeepSea_SlotKeyPress.started -= instance.OnDeepSea_SlotKeyPress;
+            @DeepSea_SlotKeyPress.performed -= instance.OnDeepSea_SlotKeyPress;
+            @DeepSea_SlotKeyPress.canceled -= instance.OnDeepSea_SlotKeyPress;
             @UseItem.started -= instance.OnUseItem;
             @UseItem.performed -= instance.OnUseItem;
             @UseItem.canceled -= instance.OnUseItem;
@@ -2635,12 +2635,12 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
         /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
         void OnLeftClick(InputAction.CallbackContext context);
         /// <summary>
-        /// Method invoked when associated input action "SlotKeyPress" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+        /// Method invoked when associated input action "DeepSea_SlotKeyPress" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
         /// </summary>
         /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
         /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
         /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
-        void OnSlotKeyPress(InputAction.CallbackContext context);
+        void OnDeepSea_SlotKeyPress(InputAction.CallbackContext context);
         /// <summary>
         /// Method invoked when associated input action "UseItem" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
         /// </summary>

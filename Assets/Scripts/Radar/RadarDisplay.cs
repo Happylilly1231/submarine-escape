@@ -264,6 +264,12 @@ public class RadarDisplay : MonoBehaviour
     /// </summary>
     public void UpdateCurrentTorpedoStateUI()
     {
+        int index = _radarController.CurrentTorpedoIndex;
+
+        // 모든 어뢰를 소모했거나 잘못된 인덱스인 경우
+        if (index < 0 || index >= torpedoGroup.childCount)
+            return;
+
         Image torpedoImg = torpedoGroup.GetChild(_radarController.CurrentTorpedoIndex).GetComponent<Image>();
         switch (_radarController.CurrentTorpedoState)
         {
@@ -438,4 +444,20 @@ public class RadarDisplay : MonoBehaviour
         }
     }
     #endregion
+
+    /// <summary>
+    /// 어뢰 발사 횟수에 따른 UI 복원
+    /// </summary>
+    public void RestoreTorpedoUI(int launchCount)
+    {
+        for (int i = 0; i < torpedoGroup.childCount; i++)
+        {
+            bool isAvailable = i >= launchCount;
+
+            torpedoGroup.GetChild(i).gameObject.SetActive(isAvailable);
+        }
+
+        UpdateCurrentTorpedoStateUI();
+        UpdateFireButtonActive();
+    }
 }

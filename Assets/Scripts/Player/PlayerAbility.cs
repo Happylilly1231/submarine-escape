@@ -144,10 +144,21 @@ public class PlayerAbility : MonoBehaviour
 
     private void OnDestroy()
     {
-        if (GameManager.instance != null && GameManager.instance.IsAbilityActive)
+        // 구독 해제
+        if (_transformationAction != null)
+            _transformationAction.performed -= OnTransformation;
+        if (_attackAction != null)
         {
-            OnChangeAbilityActive(false);
+            _attackAction.performed -= OnAttackStarted;
+            _attackAction.canceled -= OnAttackCanceled;
         }
+
+        if (SubmarineInGameManager.instance != null)
+            if (LightingManager.instance != null) LightingManager.instance.OnLightChanged -= UpdateChargingTime;
+        if (PlayerManager.Instance != null && PlayerManager.Instance.playerStat != null) PlayerManager.Instance.playerStat.OnPlayerDamaged -= ChargingFail;
+
+        // 진행 중인 시야각 트윈 강제 종료
+        _fovTween?.Kill();
     }
 
     #endregion
@@ -160,7 +171,8 @@ public class PlayerAbility : MonoBehaviour
     /// <param name="isActive"></param>
     public void OnChangeAbilityActive(bool isActive)
     {
-        if (GameManager.instance.IsAbilityActive != isActive) return;
+        // 현재 IsAbilityActive 상태와 다른 상태로 적용하려고 할 때 -> 무시
+        if (GameManager.instance != null && GameManager.instance.IsAbilityActive != isActive) return;
 
         if (isActive)
         {

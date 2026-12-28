@@ -11,6 +11,7 @@ public class HelicopterRescueCutscene : MonoBehaviour
 
     [Header("Player")]
     [SerializeField] private DeepSeaPlayerMove playerMove;
+    [SerializeField] private AudioSource playerAudioSource;
 
     [Header("Helicopter")]
     [SerializeField] private GameObject helicopter;
@@ -45,6 +46,9 @@ public class HelicopterRescueCutscene : MonoBehaviour
     [SerializeField] private GameObject rescuerClothes;
     [SerializeField] private Transform underwaterStartPoint;
 
+    [Header("Kill Ending")]
+    [SerializeField] private AudioClip killAttackSound;
+
     public bool IsCutScene { get; private set; } = false;
 
     #region 헬리콥터 구조 컷씬
@@ -54,7 +58,7 @@ public class HelicopterRescueCutscene : MonoBehaviour
 
         IsCutScene = true;
 
-        helicopterController.StartRescue();
+        helicopterController.LockedHelicopterState();
 
         DeepSeaInventoryManager.Instance.UnselectSlot(); // 슬롯 장착 해제
 
@@ -437,7 +441,7 @@ public class HelicopterRescueCutscene : MonoBehaviour
             choicesUI.SetActive(true);
 
         FocusManager.Instance.PushFocusState(GameFocusState.InGameUI);
-        PlayerManager.Instance.playerInput.actions.FindAction("DeepSea/SlotKeyPress")?.Enable();
+        PlayerManager.Instance.playerInput.actions.FindAction("DeepSea_SlotKeyPress")?.Enable();
     }
     #endregion
 
@@ -646,7 +650,7 @@ public class HelicopterRescueCutscene : MonoBehaviour
         }
 
         // 전달받은 엔딩 타입으로 게임 종료
-        GameManager.instance.GameOver(endingType);
+        GameManager.instance.GameClear(endingType);
     }
     #endregion
 
@@ -693,7 +697,8 @@ public class HelicopterRescueCutscene : MonoBehaviour
 
         // 3. 구조 요원 공격 연출
         monsterAnimator.SetTrigger("Attack");
-
+        if (playerAudioSource != null && killAttackSound != null)
+            playerAudioSource.PlayOneShot(killAttackSound); // 공격 소리 재생
         rescuerAnimator.SetBool("IsSlumpForward", true); //  구조 요원 기절
 
         yield return new WaitForSeconds(2.5f);
@@ -768,7 +773,7 @@ public class HelicopterRescueCutscene : MonoBehaviour
         // 구조 요원을 처리하고 헬기 추락 업적 달성
         AchievementManager.UnlockAchievement(GameAchievementID.VANISHED_WITHOUT_TRACE);
 
-        GameManager.instance.GameOver(EEndingType.KillAndVanish);
+        GameManager.instance.GameClear(EEndingType.KillAndVanish);
     }
 
     /// <summary>

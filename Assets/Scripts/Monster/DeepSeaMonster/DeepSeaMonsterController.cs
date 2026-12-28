@@ -83,6 +83,7 @@ public class DeepSeaMonsterController : MonoBehaviour, IStateMachineOwner<DeepSe
     // 최종 패턴
     private float _finalPatternDepth = 100f; // 최종 패턴 수심: 100m
     private bool _isFinalPatternClear = false; // 최종 패턴 클리어 여부
+    public bool IsFinalPatternClear => _isFinalPatternClear;
     public bool IsFinalPatternPending { get; private set; } = false; // 최종 패턴 예약 여부
     public bool IsExecutingFinalPattern { get; private set; } = false; // 최종 패턴 중 여부
     public int CurrentFinalPatternCount { get; set; } = 0; // 현재 몇 번째 패턴인가
@@ -137,6 +138,21 @@ public class DeepSeaMonsterController : MonoBehaviour, IStateMachineOwner<DeepSe
         shockwaveTrigger.gameObject.SetActive(false);
         weakenUI.SetActive(false); // 약화 UI 꺼놓기
         ResetWeakenUI();
+
+        // 심해 탈출 세이브 포인트 로드 시 FSM 시작 방지
+        if (SavePointManager.Instance != null &&
+            SavePointManager.Instance.IsDeepSeaEscapeLoad)
+        {
+            IsFSMPause = true;
+            _isFinalPatternClear = true;
+
+            monsterGeo.SetActive(false);
+            monsterLight.gameObject.SetActive(false);
+
+            _rb.isKinematic = true;
+
+            return;
+        }
 
         if (IsFSMPause)
             StopFSM(); // FSM 정지
@@ -463,6 +479,9 @@ public class DeepSeaMonsterController : MonoBehaviour, IStateMachineOwner<DeepSe
         _isFinalPatternClear = true;
         IsRetreatingByPlayerAttack = false;
 
+        // 수면에 이미 도달한 경우 심해 탈출 저장 조건 확인
+        DeepSeaAreaController.Instance?.TrySaveDeepSeaEscape();
+
         // 능력 o -> 죽음 상태로 전환 / 능력 x -> 사라진 상태로 전환
         if (!GameManager.instance.IsAbilityActive)
             ChangeState(new HiddenState());
@@ -544,6 +563,64 @@ public class DeepSeaMonsterController : MonoBehaviour, IStateMachineOwner<DeepSe
             Debug.Log("삼키기 공격 약점 맞았을 때 괴물 넉백 완료");
             knockbackSequence = null;
         });
+    }
+    #endregion
+
+    #region 최종 패턴 상태 복원
+    /// <summary>
+    /// 세이브 포인트 로드 시 최종 패턴 완료 상태 복원
+    /// </summary>
+    public void RestoreFinalPatternClear()
+    {
+        // 최종 패턴 진행 상태 복원
+        _isFinalPatternClear = true;
+        IsExecutingFinalPattern = false;
+        IsFinalPatternPending = false;
+
+        CurrentFinalPatternCount = MaxFinalPatternCount;
+
+        IsRetreatingByPlayerAttack = false;
+
+        // 괴물 FSM 비활성화
+        IsFSMPause = true;
+
+        // 괴물 외관 및 공격 비활성화
+        monsterGeo.SetActive(false);
+        monsterLight.gameObject.SetActive(false);
+
+        shockwaveTrigger.gameObject.SetActive(false);
+        weakenUI.SetActive(false);
+
+        if (_rb != null)
+            _rb.isKinematic = true;
+
+        // 최종 패턴 연출 초기화
+        if (finalPatternVolume != null)
+            finalPatternVolume.weight = 0f;
+
+        if (finalPatternAudioSource != null)
+            finalPatternAudioSource.Stop();
+
+        // 산소 및 체온 감소 중단
+        underwaterPlayerStat.IsSurvivalUpdateStopped = true;
+
+        // 생존 경고 UI 비활성화
+        DeepSeaUIManager.Instance?.DisableSurvialWarning();
+
+        // 헬기 로터 회전
+        if (_helicopterRotor != null)
+            _helicopterRotor.IsMainRotorActive = true;
+
+        // 손전등 색상 초기화
+        underwaterCameraController.cameraLight.color = Color.white;
+
+        // 최종 패턴 이후 상승 속도 복원
+        underwaterPlayerMove.SetMoveAscentSpeed(15f);
+
+        // 괴물 오브젝트 비활성화
+        gameObject.SetActive(false);
+
+        Debug.Log("[DeepSeaMonsterController] 최종 패턴 완료 상태 복원");
     }
     #endregion
 

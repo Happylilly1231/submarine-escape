@@ -114,12 +114,22 @@ namespace DeepSeaMonsterStates
             Vector3 currentPos = owner.Rb.position;
             Vector3 nextPos = Vector3.MoveTowards(currentPos, targetPos, _moveFollowSpeed * Time.fixedDeltaTime);
 
-            // 2. 진행 방향(유영 방향)으로 부드럽게 회전 추가!
-            Vector3 moveDir = nextPos - currentPos;
-            if (moveDir.sqrMagnitude > 0.0001f)
+            // // 2. 진행 방향(유영 방향)으로 부드럽게 회전 추가!
+            // Vector3 moveDir = nextPos - currentPos;
+            // if (moveDir.sqrMagnitude > 0.0001f)
+            // {
+            //     Quaternion targetRot = Quaternion.LookRotation(moveDir.normalized);
+            //     owner.Rb.MoveRotation(Quaternion.Slerp(owner.Rb.rotation, targetRot, 5f * Time.fixedDeltaTime));
+            // }
+
+            // 2. 외형이 안 보이므로 항상 플레이어 방향을 바라보도록 회전
+            Vector3 toPlayerDir = owner.underwaterPlayerMove.BasePosition - nextPos;
+            toPlayerDir.y = 0f; // 위아래로 과하게 꺾이는 게 싫다면 유지, 입체적으로 보게 하려면 제거
+
+            if (toPlayerDir.sqrMagnitude > 0.0001f)
             {
-                Quaternion targetRot = Quaternion.LookRotation(moveDir.normalized);
-                owner.Rb.MoveRotation(Quaternion.Slerp(owner.Rb.rotation, targetRot, 5f * Time.fixedDeltaTime));
+                Quaternion targetRot = Quaternion.LookRotation(toPlayerDir.normalized);
+                owner.Rb.MoveRotation(Quaternion.Slerp(owner.Rb.rotation, targetRot, 8f * Time.fixedDeltaTime));
             }
 
             // 3. 위치 이동

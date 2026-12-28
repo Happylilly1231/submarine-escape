@@ -26,6 +26,8 @@ public class InventoryManager : MonoBehaviour
     [SerializeField] private Sprite selectedSlotSprite; // 슬롯 선택 스프라이트
     [Header("플레이어 오른손 위치")]
     [SerializeField] private Transform rightHandTransform; // 플레이어 오른손 위치 (아이템 버리기 위치 계산에 사용)
+    [Header("오디오")]
+    [SerializeField] private AudioClip dropSound;
 
     public InventorySlot[] InventorySlots => inventorySlots;
     private int _selectedSlotIndex = -1; // 선택된 슬롯 인덱스
@@ -229,9 +231,16 @@ public class InventoryManager : MonoBehaviour
 
             if (_playerInteractor.CurrentEquipment is Centrifuge centrifuge)
             {
-                if (centrifuge.CanStartOperation() && !centrifuge.IsOperating && centrifuge.IsPowerOn) // 시험관 3개 꽉 찼을 때, 작동 중이 아닐 때, 전력 켜져 있을 때 원심분리기 작동 가능
+                if (!centrifuge.IsPowerOn) // 전력 꺼져 있을 때
                 {
-                    AppendAction(sb, "Action/Lab/StartSynthesizer", "E");
+                    AppendAction(sb, "Interact/PowerRestorationRequired"); // 전력 복구 필요 알려주기
+                }
+                else // 전력 켜져 있을 때
+                {
+                    if (centrifuge.CanStartOperation() && !centrifuge.IsOperating) // 시험관 3개 꽉 찼을 때, 작동 중이 아닐 때, 전력 켜져 있을 때 원심분리기 작동 가능
+                    {
+                        AppendAction(sb, "Action/Lab/StartSynthesizer", "E");
+                    }
                 }
             }
             if (_playerInteractor.CurrentEquipment is PetriDish petriDish1)
@@ -299,15 +308,26 @@ public class InventoryManager : MonoBehaviour
                     }
                     break;
                 case EItemType.DeepSea:
-                    if (FocusManager.Instance.CurrentPuzzleController == null)
+                    if (currentItem.ItemName == "Thermal Protector")
                     {
-                        if (_itemEquipController.IsDivingSuitEquipped)
+                        AppendAction(sb, "Action/Item/UsableInDeepSea");
+                    }
+                    else if (currentItem.ItemName == "Oxygen Capsule")
+                    {
+                        AppendAction(sb, "Action/Item/UsableInDeepSea");
+                    }
+                    else
+                    {
+                        if (FocusManager.Instance.CurrentPuzzleController == null)
                         {
-                            AppendAction(sb, "Action/Item/Unequip", "E");
-                        }
-                        else
-                        {
-                            AppendAction(sb, "Action/Item/Equip", "E");
+                            if (_itemEquipController.IsDivingSuitEquipped)
+                            {
+                                AppendAction(sb, "Action/Item/Unequip", "E");
+                            }
+                            else
+                            {
+                                AppendAction(sb, "Action/Item/Equip", "E");
+                            }
                         }
                     }
                     break;
@@ -322,13 +342,21 @@ public class InventoryManager : MonoBehaviour
         // SOS 신호 퍼즐 상호작용 메시지
         if (FocusManager.Instance.CurrentPuzzleController is TelegraphKey telegraphKey)
         {
-            if (telegraphKey.IsSuccessed)
-                AppendAction(sb, "Action/Puzzle/PlayRecording", "E");
-            else
+            // 모스부호 입력 가능한 상태 (초기 SOS 대기 또는 피아식별 대응 입력 대기)
+            if (telegraphKey.CanInputMorse)
             {
                 AppendAction(sb, "Action/Puzzle/InputMorseCode", "LMB");
                 AppendAction(sb, "Action/Puzzle/TransmitFinalMessage", "RMB");
             }
+
+            // 본부 3자리 코드를 받은 뒤(대응 입력 대기 중)거나 통신 완료 시 다시 듣기(E) 추가 표시
+            if (telegraphKey.CanReplayChallenge)
+            {
+                AppendAction(sb, "Action/Puzzle/PlayRecording", "E");
+            }
+
+            // 노트 뒤페이지에 기록 가능
+            AppendAction(sb, "Action/Puzzle/WritableOnNotes");
         }
 
         actionText.text = sb.ToString();
@@ -550,7 +578,7 @@ public class InventoryManager : MonoBehaviour
         }
         else if (selectedSlot.Item.ItemName == "Thermometer")
         {
-            if (currentEquippedItem.TryGetComponent<Therometer>(out var thermometer))
+            if (currentEquippedItem.TryGetComponent<Thermometer>(out var thermometer))
             {
                 thermometer.Use();
             }
@@ -575,11 +603,24 @@ public class InventoryManager : MonoBehaviour
 
         Debug.Log($"슬롯 {Array.IndexOf(inventorySlots, targetSlot) + 1} 의 아이템 버리기: {targetSlot.Item.ItemName}");
 
+        // // 아이템 떨어뜨리는 소리 재생
+        // if (AudioManager.Instance != null && dropSound != null)
+        //     AudioManager.Instance.PlayGlobalOneShot(dropSound, 0.5f);
+
         Vector3 dropPosition = rightHandTransform.position + rightHandTransform.forward * 0.5f;
         GameObject droppedItemObject = Instantiate(targetSlot.Item.ItemPrefab, dropPosition, Quaternion.identity);
         StartCoroutine(ApplyRigidbody(droppedItemObject, 2f));
 
         StatableItemManager.Instance.RestoreItemState(droppedItemObject, targetSlot.ItemInstanceNum); // 해당 아이템 오브젝트(인스턴스)의 저장된 상태가 있다면, 저장된 상태로 복원
+
+        // isDropped를 true로 변경 (현재 떨어뜨린 여부)
+        // 주울 때는 어차피 파괴되므로 따로 false로 변경해줄 필요 없음
+        ItemPickUp droppedPickUp = droppedItemObject.GetComponent<ItemPickUp>();
+        if (droppedPickUp != null)
+        {
+            droppedPickUp.isDropped = true;
+        }
+
         droppedItemObject.GetComponent<ItemPickUp>().uniqueID = targetSlot.ItemUniqueID;
 
         if (_itemEquipController.HasItem)
@@ -626,4 +667,72 @@ public class InventoryManager : MonoBehaviour
         }
         return false;
     }
+
+    #region Save & Load
+    /// <summary>
+    /// 인벤토리 전체 초기화
+    /// </summary>
+    public void ClearInventory()
+    {
+        // 현재 장착 중인 아이템 해제
+        if (_itemEquipController != null &&
+            _itemEquipController.HasItem)
+        {
+            _itemEquipController.UnequipItem();
+        }
+
+        // 모든 슬롯 초기화
+        foreach (InventorySlot slot in inventorySlots)
+        {
+            if (slot != null)
+                slot.ClearSlot();
+        }
+
+        // 슬롯 선택 및 교체 상태 초기화
+        _isSwapMode = false;
+        SelectSlot(-1);
+    }
+
+    /// <summary>
+    /// 저장된 아이템을 지정된 슬롯에 복원
+    /// </summary>
+    public void RestoreInventorySlot(
+        int slotIndex,
+        Item item,
+        int count,
+        int itemInstanceNum,
+        string uniqueID)
+    {
+        if (slotIndex < 0 || slotIndex >= inventorySlots.Length)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(slotIndex)
+            );
+        }
+
+        if (item == null)
+        {
+            throw new ArgumentNullException(nameof(item));
+        }
+
+        if (count <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(count));
+        }
+
+        InventorySlot slot = inventorySlots[slotIndex];
+
+        if (slot == null)
+        {
+            throw new InvalidOperationException($"인벤토리 슬롯이 존재하지 않습니다: {slotIndex}");
+        }
+
+        slot.SetSlot(
+            item,
+            count,
+            itemInstanceNum,
+            uniqueID
+        );
+    }
+    #endregion
 }

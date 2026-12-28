@@ -72,6 +72,8 @@ public class StatableItemManager : MonoBehaviour
 
     /// <summary>
     /// 현재 딕셔너리에 저장된 아이템 상태 갱신
+    /// <para> - 등록되지 않은 아이템은 새로 등록 </para>
+    /// <para> - 이미 등록된 아이템은 기존 데이터 갱신 </para>
     /// </summary>
     /// <param name="num"></param>
     /// <param name="newData"></param>
@@ -79,11 +81,12 @@ public class StatableItemManager : MonoBehaviour
     {
         if (num <= 0) return;
 
-        // 딕셔너리의 값을 최신 데이터로 교체
-        if (_itemInstanceStateDict.ContainsKey(num))
-        {
-            _itemInstanceStateDict[num] = newData;
-            Debug.Log($"[Dict Update] {num}번 아이템 데이터 갱신 완료");
-        }
+        // 기존 데이터가 있으면 갱신, 없으면 새로 등록
+        _itemInstanceStateDict[num] = newData;
+
+        // 세이브 포인트 복원 이후 인스턴스 번호 중복 방지
+        _idCounter = Mathf.Max(_idCounter, num + 1);
+
+        Debug.Log($"[StatableItemManager] {num}번 아이템 상태 저장 완료");
     }
 }

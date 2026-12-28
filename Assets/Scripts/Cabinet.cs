@@ -19,6 +19,11 @@ public class Cabinet : InteractableBase
     [SerializeField] private Transform cabinetDoor; // 실제로 움직이는 캐비넷 문
     [SerializeField] private float openAngle = -90f;
     [SerializeField] private float rotateDuration = 0.5f;
+    [SerializeField] private AudioClip cabinetOpenSound;
+    [SerializeField] private AudioClip cabinetCloseSound;
+    private AudioSource _audioSource;
+
+    public CabinetLockType LockType => lockType;
 
     private bool _isOpen = false; // 열린/닫힌 상태
     private bool _isMoving = false; // 이동 여부
@@ -29,6 +34,7 @@ public class Cabinet : InteractableBase
     {
         _closedRot = cabinetDoor.localRotation;
         _openRot = _closedRot * Quaternion.Euler(0, openAngle, 0);
+        _audioSource = GetComponent<AudioSource>();
     }
 
     /// <summary>
@@ -62,6 +68,9 @@ public class Cabinet : InteractableBase
         if (_isMoving) return;
         if (lockType == CabinetLockType.KeyRequired && IsRequiredItemSelected())
         {
+            // // 잠금 여는 소리 재생
+            // if (AudioManager.Instance != null && cabinetUnlockSound != null)
+            //     AudioManager.Instance.PlayGlobalOneShot(cabinetUnlockSound);
             lockType = CabinetLockType.None; // 열쇠 사용 후 잠금 해제
         }
         if (lockType == CabinetLockType.None)
@@ -80,6 +89,21 @@ public class Cabinet : InteractableBase
     private IEnumerator RotateDoor(Quaternion startRot, Quaternion endRot)
     {
         _isMoving = true;
+
+        // 캐비넷 문 열기/닫기 소리 재생
+        if (AudioManager.Instance != null)
+        {
+            if (_isOpen)
+            {
+                if (_audioSource != null && cabinetCloseSound != null)
+                    _audioSource.PlayOneShot(cabinetCloseSound);
+            }
+            else
+            {
+                if (_audioSource != null && cabinetOpenSound != null)
+                    _audioSource.PlayOneShot(cabinetOpenSound, 0.8f);
+            }
+        }
 
         float elapsed = 0f;
 
@@ -105,4 +129,14 @@ public class Cabinet : InteractableBase
         if (lockType == CabinetLockType.None) return false;
         return item == keyItem;
     }
+
+    #region Save & Load
+    /// <summary>
+    /// 캐비넷 잠금 상태 복원
+    /// </summary>
+    public void RestoreLockState(CabinetLockType savedLockType)
+    {
+        lockType = savedLockType;
+    }
+    #endregion
 }

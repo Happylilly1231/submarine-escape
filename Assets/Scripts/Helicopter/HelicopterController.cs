@@ -5,9 +5,7 @@ using UnityEngine;
 public enum EHelicopterState
 {
     NotRequested,   // 구조 요청하지 않음
-    EnRoute,        // 헬기 이동 중
     Waiting,        // 헬기 구조 대기 중
-    Departed        // 헬기 출발 완료
 }
 
 public class HelicopterController : MonoBehaviour
@@ -15,66 +13,58 @@ public class HelicopterController : MonoBehaviour
     [Header("References")]
     [SerializeField] private GameObject helicopter;
 
-    private EHelicopterState _currentState;
+    private EHelicopterState currentState; // 현재 헬기 상태
 
-    private bool _isRescueStarted = false;
+    private bool _isStateLocked = false; // 헬기 상태 고정 여부
 
     private void Start()
     {
-        _currentState = DeepSeaBridge.Instance.GetHelicopterState();
-
-        InitializeHelicopter();
-    }
-
-    private void Update()
-    {
-        // 구조 컷씬이 시작되면 상태 변경 중지
-        if (_isRescueStarted) return;
-
-        EHelicopterState newState =
-            DeepSeaBridge.Instance.GetHelicopterState();
-
-        // 상태가 변경되지 않았다면 종료
-        if (_currentState == newState) return;
-
-        _currentState = newState;
-
-        Debug.Log($"헬기 상태 변경: {_currentState}");
-
-        switch (_currentState)
-        {
-            case EHelicopterState.NotRequested:
-            case EHelicopterState.EnRoute:
-            case EHelicopterState.Departed:
-                helicopter.SetActive(false);
-                DeepSeaUIManager.Instance.SetHelicopterUI(false);
-                break;
-            case EHelicopterState.Waiting:
-                helicopter.SetActive(true);
-                DeepSeaUIManager.Instance.SetHelicopterUI(true);
-                break;
-        }
+        SetCurrentHelicopterState();
     }
 
     /// <summary>
-    /// 심해 씬 진입 시 헬기 초기 상태 설정
+    /// 현재 헬리콥터 상태 설정 및 상태에 따른 오브젝트 및 UI 갱신
     /// </summary>
-    private void InitializeHelicopter()
+    public void SetCurrentHelicopterState()
     {
-        helicopter.SetActive(
-            _currentState == EHelicopterState.Waiting
-        );
-        DeepSeaUIManager.Instance.SetHelicopterUI(
-            _currentState == EHelicopterState.Waiting
-        );
+        currentState = GetHelicopterState();
+        ApplyHelicopterState();
     }
 
     /// <summary>
-    /// 구조 컷씬 시작 시 헬기 상태 변경 중지
+    /// 현재 게임 시간에 따른 헬기 상태 반환
     /// </summary>
-    public void StartRescue()
+    public EHelicopterState GetHelicopterState()
     {
-        _isRescueStarted = true;
+        if (DeepSeaBridge.Instance != null && DeepSeaBridge.Instance.HasContactedHQ)
+            return EHelicopterState.Waiting;
+        else
+            return EHelicopterState.NotRequested;
+    }
+
+    /// <summary>
+    /// 현재 헬기 상태에 따른 오브젝트 및 UI 갱신
+    /// </summary>
+    private void ApplyHelicopterState()
+    {
+        bool isWaiting = currentState == EHelicopterState.Waiting;
+
+        helicopter.SetActive(isWaiting);
+
+        DeepSeaUIManager.Instance.SetHelicopterUI(isWaiting);
+    }
+
+    /// <summary>
+    /// 컷씬 시작 시 헬기 상태 변경 중지
+    /// </summary>
+    public void LockedHelicopterState()
+    {
+        if (_isStateLocked) return;
+
+        // 현재 시점의 정확한 헬기 상태 확정
+        SetCurrentHelicopterState();
+
+        _isStateLocked = true;
     }
 
     /// <summary>
@@ -82,7 +72,22 @@ public class HelicopterController : MonoBehaviour
     /// </summary>
     public bool CanRescue()
     {
-        return !_isRescueStarted &&
-            _currentState == EHelicopterState.Waiting;
+        return !_isStateLocked && GetHelicopterState() == EHelicopterState.Waiting;
+    }
+
+    /// <summary>
+    /// 잠수함 탈출, 심해 탈출 세이브 포인트 로드 시
+    /// 헬리콥터 구조 대기 상태 복원
+    /// </summary>
+    public void RestoreWaitingState()
+    {
+        // 컷씬 상태 고정 해제
+        _isStateLocked = false;
+
+        // 복원된 인게임 시간 기준 헬기 상태 계산
+        // 헬리콥터 오브젝트 및 UI 활성화
+        SetCurrentHelicopterState();
+
+        Debug.Log("[HelicopterController] 헬리콥터 구조 대기 상태 복원");
     }
 }

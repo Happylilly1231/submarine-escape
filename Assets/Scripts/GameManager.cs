@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using DG.Tweening;
 
 public enum Difficulty { Easy, Hard }
 
@@ -43,7 +44,9 @@ public class GameManager : MonoBehaviour
             instance = this;
             DontDestroyOnLoad(gameObject);
 
-            // IsAbilityActive = true; // 테스트용
+            // #if UNITY_EDITOR
+            //             IsAbilityActive = true; // 테스트용
+            // #endif
         }
         else
         {
@@ -150,38 +153,104 @@ public class GameManager : MonoBehaviour
 
     /// <summary>
     /// 게임 시작
+    /// <para> - 일반 플레이: 심해 프롤로그 씬에서 시작 </para>
+    /// <para> - 히든 플레이: 잠수함 씬에서 시작 </para>
+    /// <para> - 세이브 포인트 플레이: 저장된 기점에 해당하는 씬에서 시작 </para>
     /// </summary>
     public void StartGame()
     {
-        // SetAbilityActive(true); // 임시로 능력 사용으로 설정 (나중에 인자로 받아서 플레이어 선택에 따라 능력 사용 여부 설정으로 변경!)
+        SavePointManager saveManager = SavePointManager.Instance;
 
-        if (MenuUIController.instance != null && MenuUIController.instance.MenuUI.activeSelf) // 메뉴가 켜져 있으면
+        string targetScene;
+
+        // 세이브 포인트를 통한 게임 시작
+        if (saveManager != null && saveManager.HasPendingLoad)
         {
-            MenuUIController.instance.ToggleMenu(); // 메뉴 끄기
-            MenuUIController.instance.SetActiveDebuggingUI(false); // 디버깅 UI 비활성화
+            // 세이브 포인트는 일반 플레이에서만 제공
+            SetAbilityActive(false);
+
+            // 세이브 포인트에 해당하는 시작 씬 결정
+            targetScene = saveManager.GetPendingLoadSceneName();
+
+            Debug.Log($"[GameManager] 세이브 포인트 플레이 시작: {targetScene}");
         }
-        SceneManager.LoadScene("SubmarineScene"); // 본씬으로 이동
+        else
+        {
+            // 새 게임 시작
+            saveManager.StartNewGameProgress();
+
+            if (IsAbilityActive)
+            {
+                // 히든 플레이 시 심해 프롤로그 스킵
+                targetScene = "SubmarineScene";
+
+                Debug.Log("[GameManager] 히든 플레이 시작");
+            }
+            else
+            {
+                // 일반 플레이 시 심해 프롤로그 재생
+                targetScene = "DeepSeaPrologueScene";
+
+                Debug.Log("[GameManager] 일반 플레이 시작 - 심해 프롤로그");
+            }
+        }
+
+        // 메뉴 및 디버깅 UI 비활성화
+        if (MenuUIController.instance != null &&
+            MenuUIController.instance.MenuUI.activeSelf)
+        {
+            MenuUIController.instance.ToggleMenu();
+            MenuUIController.instance.SetActiveDebuggingUI(false);
+        }
+
+        // 게임 상태 초기화
+        _isPausing = false;
+        _isClear = false;
+
+        Time.timeScale = 1f;
+        AudioListener.pause = false;
+
+        // 대상 씬으로 이동
+        SceneManager.LoadScene(targetScene);
+    }
+
+    /// <summary>
+    /// 심해 프롤로그 종료 후 잠수함 씬으로 이동
+    /// </summary>
+    public void EndPrologue()
+    {
+        Debug.Log("[GameManager] 심해 프롤로그 종료 - 잠수함 씬으로 이동");
+
+        Time.timeScale = 1f;
+        AudioListener.pause = false;
+
+        SceneManager.LoadScene("SubmarineScene");
     }
 
     /// <summary>
     /// 게임 클리어
     /// </summary>
-    // public void GameClear()
-    // {
-    //     Debug.Log("게임 클리어!");
-    //     EndingSaveManager.Instance.SaveEnding(EEndingType.EscapeSuccess);
-    //     SetCursorVisible(true); // 커서 보이기
-    //     Time.timeScale = 0f; // 시간 정지
-    //     _isClear = true;
-    //     ShowEnding(); // 엔딩 보여주기
-    // }
+    public void GameClear(EEndingType type)
+    {
+        // 진행 중인 모든 DOTween 즉시 종료
+        DOTween.KillAll(false);
+
+        Debug.Log($"게임 클리어!: {type}");
+        EndingSaveManager.Instance.SaveEnding(type); // 엔딩 데이터 저장
+        SetCursorVisible(true); // 커서 보이기
+        Time.timeScale = 0f; // 시간 정지
+        _isClear = true;
+        ShowEnding(); // 엔딩 보여주기
+    }
 
     /// <summary>
     /// 게임 오버
     /// </summary>
     public void GameOver(EEndingType type)
     {
-        // 임시 - 후에 수정 예정
+        // 진행 중인 모든 DOTween 즉시 종료
+        DOTween.KillAll(false);
+
         Debug.Log($"게임 오버!: {type}");
         EndingSaveManager.Instance.SaveEnding(type); // 엔딩 데이터 저장
         SetCursorVisible(true); // 커서 보이기
@@ -209,16 +278,33 @@ public class GameManager : MonoBehaviour
 
     /// <summary>
     /// 타이틀 씬으로 돌아가기
+    /// <para> - 세이브 포인트 로드 예약 초기화 </para>
+    /// <para> - 현재 게임 진행 상태 초기화 </para>
     /// </summary>
     public void ReturnToTitle()
     {
-        //CurrentPanelType = EPanelType.GameMenu;
-        if (MenuUIController.instance && MenuUIController.instance.MenuUI.activeSelf)
+        // 진행 중인 모든 DOTween 즉시 종료
+        DOTween.KillAll(false);
+
+        // 세이브 포인트 로드 상태 초기화
+        SavePointManager.Instance?.CancelPendingLoad();
+
+        // 메뉴 및 디버깅 UI 비활성화
+        if (MenuUIController.instance != null &&
+            MenuUIController.instance.MenuUI.activeSelf)
         {
             MenuUIController.instance.ToggleMenu();
-            MenuUIController.instance.SetActiveDebuggingUI(false); // 디버깅 UI 비활성화
+            MenuUIController.instance.SetActiveDebuggingUI(false);
         }
 
+        // 게임 상태 초기화
+        _isPausing = false;
+        _isClear = false;
+
+        Time.timeScale = 1f;
+        AudioListener.pause = false;
+
+        // 타이틀 씬으로 이동
         SceneManager.LoadScene("Title3DScene");
     }
 

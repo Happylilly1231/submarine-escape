@@ -61,6 +61,9 @@ public class StovePCSDK3Manager : MonoBehaviour
     private OnStatFinished _onStatOnFinished;
     private OnModifyStatFinished _onModifyStatFinished;
 
+    // 유저 고유 번호
+    public string UserStoveId { get; private set; } = string.Empty;
+
     public static StovePCSDK3Manager Instance
     {
         get
@@ -85,7 +88,7 @@ public class StovePCSDK3Manager : MonoBehaviour
 
     #region
 
-    // 게임 시작 시 씬 로드 전에 자동으로 오브젝트 생성 및 초기화
+    // 게임 시작 시 씬 로드 전에 자동으로 오브젝트 생성 및 초기화 (Script Execution Order보다도 먼저 실행되므로 유저 고유 번호를 다른 컴포넌트 Awake에서 접근 가능)
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
     private static void AutoCreate()
     {
@@ -95,10 +98,6 @@ public class StovePCSDK3Manager : MonoBehaviour
     // DontDestroyOnLoad 처리를 진행
     private void Awake()
     {
-        // DontDestroyOnLoad(gameObject);
-
-        // Initialize();
-
         // 싱글톤 중복 방어
         if (_instance != null && _instance != this)
         {
@@ -152,37 +151,6 @@ public class StovePCSDK3Manager : MonoBehaviour
             UnInitialize();
         }
     }
-
-    // private void Start()
-    // {
-    //     _onStatOnFinished = (
-    //         CallbackResult callbackResult,
-    //         StovePCStat stat) =>
-    //     {
-    //         if (callbackResult.result.IsSuccessful())
-    //         {
-    //             Debug.Log($"Stat finished successfully. statId: {stat.ToString()}");
-    //         }
-    //         else
-    //         {
-    //             Debug.Log($"Stat finished with error.");
-    //         }
-    //     };
-
-    //     _onModifyStatFinished = (
-    //         CallbackResult callbackResult,
-    //         StovePCModifyStatValue stat) =>
-    //     {
-    //         if (callbackResult.result.IsSuccessful())
-    //         {
-    //             Debug.Log($"Modify stat finished successfully. statId: {stat.ToString()}");
-    //         }
-    //         else
-    //         {
-    //             Debug.Log($"Modify stat finished with error.");
-    //         }
-    //     };
-    // }
 
     #endregion
 
@@ -288,6 +256,9 @@ public class StovePCSDK3Manager : MonoBehaviour
 
                 if (cbResult.result.IsSuccessful()) // Base SDK 초기화 성공
                 {
+                    // 유저 고유 번호(MemberNo) 조회 요청
+                    FetchUserInfo();
+
                     Result result = GameSupport_Initialize();
                     PrintResult(result);
 
@@ -303,6 +274,36 @@ public class StovePCSDK3Manager : MonoBehaviour
                 }
             });
         });
+    }
+
+    /// <summary>
+    /// 로그인된 유저 정보(MemberNo, Nickname) 조회
+    /// </summary>
+    private void FetchUserInfo()
+    {
+        StovePCUser user = default;
+        Result result = Base_GetUser(ref user);
+        PrintResult(result);
+
+        if (result.IsSuccessful())
+        {
+            UserStoveId = user.gameUserId.ToString();
+            Debug.Log($"[STOVE] 유저 정보 조회 성공 - MemberNo: {UserStoveId}, Nickname: {user.nickname}");
+
+            // 만약 타이틀 씬 진입 직후 세이브가 이미 로드되었을 경우를 대비해 재로드
+            if (SavePointManager.Instance != null)
+            {
+                SavePointManager.Instance.LoadAllSavePoints();
+            }
+            if (EndingSaveManager.Instance != null)
+            {
+                EndingSaveManager.Instance.LoadEndingData();
+            }
+        }
+        else
+        {
+            Debug.LogWarning($"[STOVE] 유저 정보 조회 실패: {result.resultCode}");
+        }
     }
 
     /// <summary>

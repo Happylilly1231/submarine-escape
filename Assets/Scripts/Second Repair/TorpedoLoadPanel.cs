@@ -22,6 +22,7 @@ public class TorpedoLoadPanel : PuzzleController, IInteractable
     [SerializeField] private TextMeshProUGUI infoText; // 정보 텍스트
     [SerializeField] private TorpedoTubeScrew torpedoTubeScrew; // 2번 어뢰 발사관의 나사
     [SerializeField] private Transform ejectViewPoint; // 나사 튀어나올 때 볼 위치
+    [SerializeField] private AudioClip metalSqueakSound;
 
     private TorpedoAutoLoadSwitch _torpedoAutoLoadSwitch;
     //private InventoryManager _inventoryManager;
@@ -59,10 +60,16 @@ public class TorpedoLoadPanel : PuzzleController, IInteractable
     private float[] _loadPosXArray = { -1f, 1f, -1f, 1f }; // 어뢰 발사관 앞 위치 x 좌표 배열
     private float[] _loadPosYArray = { 1.3f, 1.3f, -0.2f, -0.2f }; // 어뢰 발사관 앞 위치 y 좌표 배열
 
+    private Sequence _ejectSequence;
+    private bool _isSettingUp = false; // 싣는 중 여부
+
     // 이벤트
     public static event Action<bool> OnSetUpButtonStateChanged; // READY 버튼 상태(활성화 여부) 변경 이벤트
     public static event Action<bool> OnLoadButtonStateChanged; // LOAD 버튼 상태(활성화 여부) 변경 이벤트
     public static event Action<TorpedoState> OnLoaded; // 탑재 이벤트 (탑재된 어뢰 상태)
+
+    public bool IsLoadCompleted => _isLoadCompleted;
+    public bool IsScrewTightened => torpedoTubeScrew.IsTightened;
 
     private void Awake()
     {
@@ -182,6 +189,7 @@ public class TorpedoLoadPanel : PuzzleController, IInteractable
         Click.canceled += OnClickCanceled; // 클릭 끝 사용
 
         inventoryManager.CloseInventory(); // 인벤토리 숨기기
+        itemEquipController.UnequipItem(); // 아이템 장착 해제
 
         if (!_isLoadCompleted)
         {
@@ -194,13 +202,13 @@ public class TorpedoLoadPanel : PuzzleController, IInteractable
         monitorScreenMeshRenderer.material = cameraMataerial;
 
         infoText.gameObject.SetActive(true);
-
-        _currentTorpedoTubeIndex = -1;
     }
 
     public override void ExitPuzzle()
     {
         base.ExitPuzzle();
+
+        _canLoad = false;
 
         inventoryManager.OpenInventory(); // 인벤토리 숨기기
 
@@ -209,7 +217,10 @@ public class TorpedoLoadPanel : PuzzleController, IInteractable
         _torpedoOutline.enabled = false;
         _stretcherOutline.enabled = false;
         if (_currentTorpedoTubeIndex != -1)
+        {
             _torpedoTubeOutlines[_currentTorpedoTubeIndex].enabled = false;
+            _currentTorpedoTubeIndex = -1;
+        }
 
         // 카메라 끄기
         torpedoLoadPanelCamera.enabled = false;
@@ -231,6 +242,14 @@ public class TorpedoLoadPanel : PuzzleController, IInteractable
     {
         base.OnDisable();
         TorpedoTube.OnClosed -= ExitAfterSuccess;
+        StopAllCoroutines();
+        _ejectSequence?.Kill();
+
+        _isJoystickDragging = false;
+        _isPressingMoveUpButton = false;
+        _isPressingMoveDownButton = false;
+        _isSettingUp = false;
+        _isLoading = false;
     }
     #endregion
 
@@ -267,18 +286,18 @@ public class TorpedoLoadPanel : PuzzleController, IInteractable
                     ExitPuzzle();
                     break;
                 case TorpedoLoadPanelButtonType.SetUp:
-                    if (_canSetUp)
+                    if (_canSetUp && !_isSettingUp && !_isSetUp)
                         StartCoroutine(SetUpCoroutine());
                     break;
                 case TorpedoLoadPanelButtonType.Load:
-                    if (_canLoad)
+                    if (_canLoad && !_isLoading && !_isLoadCompleted)
                         StartCoroutine(LoadCoroutine());
                     break;
                 case TorpedoLoadPanelButtonType.CameraSwitch:
                     SwitchCamera();
                     break;
-                case TorpedoLoadPanelButtonType.TorpedoTubeDoorButton:
-                    ToggleDoorOpenState(currentHoverButton.LinkedTorpedoTube);
+                case TorpedoLoadPanelButtonType.TorpedoTubeDoorCloseButton:
+                    CloseDoor(currentHoverButton.LinkedTorpedoTube);
                     break;
             }
         }
@@ -475,6 +494,8 @@ public class TorpedoLoadPanel : PuzzleController, IInteractable
     {
         Vector3 torpedoPos;
 
+        _isSettingUp = true;
+        _canSetUp = false; // 중복 실행 즉시 차단
         SetInputLock(true);
 
         // 들 것 위치 딱 맞는 위치로 보정
@@ -504,6 +525,7 @@ public class TorpedoLoadPanel : PuzzleController, IInteractable
         OnSetUpButtonStateChanged?.Invoke(false);
 
         SetInputLock(false);
+        _isSettingUp = false;
         _isSetUp = true;
     }
     #endregion
@@ -567,7 +589,7 @@ public class TorpedoLoadPanel : PuzzleController, IInteractable
 
                 if (torpedoTubes[i].IsOpened) // 문이 열려있는 경우 -> 가능
                 {
-                    if (!_canLoad)
+                    if (!_canLoad || !_torpedoTubeOutlines[i].enabled || _torpedoTubeOutlines[i].OutlineColor != Color.green)
                     {
                         _canLoad = true;
                         _torpedoTubeOutlines[i].OutlineColor = Color.green;
@@ -577,11 +599,11 @@ public class TorpedoLoadPanel : PuzzleController, IInteractable
                 }
                 else // 문이 닫혀있는 경우 -> 불가능
                 {
-                    // 가능 상태였거나 아웃라인 색상이 갱신 안 된 경우 처리
-                    if (_canLoad || _torpedoTubeOutlines[i].OutlineColor != Color.red)
+                    // 가능 상태였거나 아웃라인이 꺼져있거나 아웃라인 색상이 빨간색이 아닌 경우 처리
+                    if (_canLoad || !_torpedoTubeOutlines[i].enabled || _torpedoTubeOutlines[i].OutlineColor != Color.red)
                     {
                         _canLoad = false;
-                        _torpedoTubeOutlines[i].OutlineColor = Color.red;
+                        _torpedoTubeOutlines[i].OutlineColor = Color.red; // 아웃라인 빨간색으로 보여주기
                         _torpedoTubeOutlines[i].enabled = true;
                         OnLoadButtonStateChanged?.Invoke(false);
                     }
@@ -606,12 +628,21 @@ public class TorpedoLoadPanel : PuzzleController, IInteractable
     /// </summary>
     private IEnumerator LoadCoroutine()
     {
+        // 현재 이미 탑재 중이거나 탑재된 경우 -> 실행 X
+        if (_isLoading || _isLoadCompleted)
+            yield break;
+
+        // 현재 어뢰 발사관이 유효하지 않은 경우 -> 실행 X
+        if (_currentTorpedoTubeIndex < 0 || _currentTorpedoTubeIndex >= torpedoTubes.Length)
+            yield break;
+
         Vector3 torpedoPos;
 
         _isLoading = true;
-
+        _canLoad = false; // 중복 실행 즉시 차단
         SetInputLock(true);
 
+        TorpedoTube.OnClosed -= ExitAfterSuccess; // 중복 구독 방지
         TorpedoTube.OnClosed += ExitAfterSuccess;
 
         // 들 것 위치 딱 맞는 위치로 보정
@@ -633,16 +664,19 @@ public class TorpedoLoadPanel : PuzzleController, IInteractable
             // 3번 발사관 -> 절반 도달했을 때 끼이익 소리 재생 후 얼마 더 간 뒤 폭발
             if (torpedoTubes[_currentTorpedoTubeIndex].TorpedoTubeNum == 3)
             {
-                if (torpedo.transform.localPosition.z > 3f && !isSoundPlayed) // 절반 도달했을 때 -> 끼이익 소리 재생(1번만)
+                if (torpedo.transform.localPosition.z > 2f && !isSoundPlayed) // 절반 도달했을 때 -> 끼이익 소리 재생(1번만)
                 {
                     // 끼이익 소리 재생
                     Debug.Log("끼이익 소리");
+                    torpedoTubes[_currentTorpedoTubeIndex].audioSource.PlayOneShot(metalSqueakSound);
                     isSoundPlayed = true;
                 }
-                else if (torpedo.transform.localPosition.z > 4f) // 1f 더 갔을 때 -> 폭발
+                else if (torpedo.transform.localPosition.z > 5f) // 더 갔을 때 -> 폭발
                 {
+                    // 폭발 소리 재생
+                    AudioManager.Instance.PlayGlobalOneShot(SubmarineInGameManager.instance.explosionSound);
                     // 폭발 사망 엔딩
-                    GameManager.instance.GameOver(EEndingType.PuzzleExplosion); // 일단 키패드 폭발 엔딩으로 함
+                    GameManager.instance.GameOver(EEndingType.PuzzleExplosion);
                     yield break;
                 }
             }
@@ -672,14 +706,12 @@ public class TorpedoLoadPanel : PuzzleController, IInteractable
             case 2: // 2번 발사관
                 if (torpedoTubeScrew.IsTightened) // 나사 조인 경우 -> 정상
                 {
-                    ObjectiveManager.Instance.CompleteObjective("LoadTorpedoTube");
-                    SavePointManager.Instance.UpdateSavePoint(ESavePointType.TorpedoLoaded, GameTime.Instance.TimeSinceStart);
+                    // 정상 탑재 종료 처리
+                    CompleteLoadProcess(TorpedoState.Normal);
 
-                    SetInputLock(false);
-                    _isLoadCompleted = true;
-                    _isLoading = false;
-                    OnLoaded?.Invoke(TorpedoState.Normal); // 정상 탑재되었음 알리기
-                    ExitPuzzle();
+                    // 세이브 포인트 저장
+                    SavePointManager.Instance.UpdateSavePoint(ESavePointType.TorpedoLoaded, GameTime.Instance.TimeSinceStart);
+                    ObjectiveManager.Instance.CompleteObjective("LoadTorpedoTube");
                 }
                 else // 나사 조이지 않은 경우 -> 비정상
                 {
@@ -687,14 +719,13 @@ public class TorpedoLoadPanel : PuzzleController, IInteractable
                 }
                 break;
             case 4: // 4번 발사관 -> 비정상
-                SetInputLock(false);
-                _isLoadCompleted = true;
-                _isLoading = false;
-                OnLoaded?.Invoke(TorpedoState.Abnormal); // 비정상 탑재되었음 알리기
-                ExitPuzzle();
+                CompleteLoadProcess(TorpedoState.Abnormal); // 비정상 탑재 종료 처리
                 break;
             default:
-                Debug.Log("기획 상의 경우가 아님");
+                Debug.Log($"기획 상의 경우가 아님: {torpedoTubes[_currentTorpedoTubeIndex].TorpedoTubeNum}번 발사관");
+                // 만약을 대비해 영구 입력 잠금 방지
+                SetInputLock(false);
+                _isLoading = false;
                 break;
         }
     }
@@ -704,32 +735,59 @@ public class TorpedoLoadPanel : PuzzleController, IInteractable
     /// </summary>
     private void ViewScrewEjectAndComplete()
     {
-        Sequence seq = DOTween.Sequence();
-        seq.Append(Camera.main.transform.DOMove(ejectViewPoint.position, 1.5f)
+        // 혹시 이전 시퀀스가 남아있다면 제거
+        _ejectSequence?.Kill();
+
+        _ejectSequence = DOTween.Sequence();
+        _ejectSequence.Append(Camera.main.transform.DOMove(ejectViewPoint.position, 1.5f)
         .SetEase(Ease.OutQuad));
 
-        seq.Join(Camera.main.transform.DORotateQuaternion(ejectViewPoint.rotation, 1.5f)
+        _ejectSequence.Join(Camera.main.transform.DORotateQuaternion(ejectViewPoint.rotation, 1.5f)
         .SetEase(Ease.OutQuad));
 
-        seq.AppendCallback(() =>
+        _ejectSequence.AppendCallback(() =>
         {
             torpedoTubeScrew.Eject();
         });
 
-        seq.AppendInterval(1.5f); // 나사 튀어나갈 때까지 대기
+        _ejectSequence.AppendInterval(1.5f); // 나사 튀어나갈 때까지 대기
 
-        seq.OnComplete(() =>
+        _ejectSequence.OnComplete(() =>
         {
-            SetInputLock(false);
-            _isLoadCompleted = true;
-            _isLoading = false;
-
-            OnLoaded?.Invoke(TorpedoState.Abnormal); // 비정상 탑재되었음 알리기
-
-            ExitPuzzle();
-
-            torpedoTubes[_currentTorpedoTubeIndex].SetDoorOpenState(true);
+            // 비정상 탑재 종료 처리 + 발사관 문 다시 열림
+            CompleteLoadProcess(TorpedoState.Abnormal, reopenTubeDoor: true);
         });
+    }
+
+    /// <summary>
+    /// 어뢰 탑재 완료 후 정리 및 퍼즐 종료 처리
+    /// </summary>
+    /// <param name="state">탑재 결과(정상/비정상)</param>
+    /// <param name="reopenTubeDoor">발사관 문 다시 열지 여부</param>
+    private void CompleteLoadProcess(TorpedoState state, bool reopenTubeDoor = false)
+    {
+        int targetTubeIndex = _currentTorpedoTubeIndex;
+
+        // 탑재 상태 및 버튼 UI 비활성화
+        _canLoad = false;
+        _isLoadCompleted = true;
+        _isLoading = false;
+        OnLoadButtonStateChanged?.Invoke(false);
+
+        // 입력 잠금 해제
+        SetInputLock(false);
+
+        // 탑재 결과 이벤트 알림
+        OnLoaded?.Invoke(state);
+
+        // 퍼즐 종료
+        ExitPuzzle();
+
+        // 탑재한 발사관 문을 다시 열어야 하는 경우(2번 발사관 비정상 탑재 등) -> 탑재한 발사관 문 다시 열기
+        if (reopenTubeDoor && targetTubeIndex >= 0 && targetTubeIndex < torpedoTubes.Length)
+        {
+            torpedoTubes[targetTubeIndex].SetDoorOpenState(true);
+        }
     }
 
     /// <summary>
@@ -741,19 +799,95 @@ public class TorpedoLoadPanel : PuzzleController, IInteractable
     }
     #endregion
 
-    #region 문 열기/닫기
-    // 문 열린 상태 전환
-    private void ToggleDoorOpenState(TorpedoTube torpedoTube)
+    #region 문 닫기
+    private void CloseDoor(TorpedoTube torpedoTube)
     {
-        if (torpedoTube.IsOpened) // 열려있으면 -> 닫기
+        if (torpedoTube != null && torpedoTube.IsOpened)
         {
             torpedoTube.SetDoorOpenState(false);
         }
-        else // 닫혀있으면 -> 버튼으로 열기 불가
+    }
+    #endregion
+
+    #region Save & Load
+    /// <summary>
+    /// 어뢰 장전 퍼즐 상태 저장
+    /// </summary>
+    public void SaveLoadState(PuzzleSaveData data)
+    {
+        data.isTorpedoLoadCompleted = _isLoadCompleted;
+        data.isTorpedoScrewTightened = torpedoTubeScrew.IsTightened;
+
+        if (!_isLoadCompleted)
+            return;
+
+        // 실제 장전된 발사관 검색
+        TorpedoTube loadedTube = torpedo.transform.parent.GetComponent<TorpedoTube>();
+
+        if (loadedTube == null)
         {
-            // 버튼으로 열기 불가
-            Debug.Log("버튼으로 열기 불가");
-            // 안된다는 삐빅 소리 재생 추가 필요
+            throw new System.InvalidOperationException("장전된 어뢰의 발사관을 찾을 수 없습니다.");
+        }
+
+        data.loadedTorpedoTubeNum = loadedTube.TorpedoTubeNum;
+
+        // 발사관 기준 어뢰 위치 및 회전 저장
+        data.loadedTorpedoPosition = new SerializableVector3(torpedo.transform.localPosition);
+
+        data.loadedTorpedoRotation = new SerializableVector3(torpedo.transform.localEulerAngles);
+    }
+
+    /// <summary>
+    /// 어뢰 장전 퍼즐 상태 즉시 복원
+    /// </summary>
+    public void RestoreLoadState(PuzzleSaveData data)
+    {
+        // 나사 조임 상태 복원
+        torpedoTubeScrew.RestoreTightenedState(data.isTorpedoScrewTightened);
+
+        _isLoadCompleted = data.isTorpedoLoadCompleted;
+        _isLoading = false;
+
+        // 어뢰 장전 전이라면 기존 초기 상태 유지
+        if (!_isLoadCompleted)
+            return;
+
+        // 장전된 발사관 검색
+        TorpedoTube loadedTube = System.Array.Find(
+            torpedoTubes, tube => tube != null && tube.TorpedoTubeNum == data.loadedTorpedoTubeNum);
+
+        if (loadedTube == null)
+        {
+            throw new System.InvalidOperationException($"어뢰 발사관을 찾을 수 없습니다: {data.loadedTorpedoTubeNum}");
+        }
+
+        // 퍼즐 진행 상태 초기화
+        _isSetUp = false;
+        _canSetUp = false;
+        _canLoad = false;
+        _currentTorpedoTubeIndex = -1;
+
+        // 어뢰를 장전된 발사관의 자식으로 변경
+        torpedo.transform.SetParent(loadedTube.transform, false);
+
+        // 장전된 어뢰 위치 및 회전 복원
+        torpedo.transform.localPosition = data.loadedTorpedoPosition.ToVector3();
+        torpedo.transform.localRotation = Quaternion.Euler(data.loadedTorpedoRotation.ToVector3());
+
+        // 발사관 잠금 해제 및 문 닫힘 상태 복원
+        loadedTube.RestoreLoadedState();
+
+        // 3차 발사까지 완료했다면 어뢰 비활성화
+        torpedo.SetActive(data.torpedoLaunchCount < 3);
+
+        // 아웃라인 비활성화
+        _torpedoOutline.enabled = false;
+        _stretcherOutline.enabled = false;
+
+        foreach (Outline outline in _torpedoTubeOutlines)
+        {
+            if (outline != null)
+                outline.enabled = false;
         }
     }
     #endregion

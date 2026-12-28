@@ -4,11 +4,11 @@ using System.Collections.Generic;
 using DG.Tweening;
 using InnerMonsterStates;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 public class DestroySequencer : MonoBehaviour
 {
     [Header("Audio")]
-    [SerializeField] private AudioClip explosionSound; // 폭발 소리
     [SerializeField] private AudioClip glassShatterSound; // 유리 깨지는 소리
     [SerializeField] private AudioClip beepSound; // 삐 소리
     [SerializeField] private AudioClip turnOffLightSound; // 불 꺼지는 소리
@@ -43,6 +43,18 @@ public class DestroySequencer : MonoBehaviour
 
         FocusManager.Instance.PushFocusState(GameFocusState.GameTimePauseSequence);
 
+        switch (SubmarineInGameManager.instance.CurrentAlertArea)
+        {
+            // 1층 구역이므로 플레이어가 2층에 있는지와 상관 없이 1층 강제 점등
+            case AlertArea.Galley:
+            case AlertArea.Storage01:
+                LightingManager.instance.SetForceFirstFloorLightOn(true);
+                break;
+        }
+
+        // 구역 파괴 연출을 보여줄 때도 플레이어 머리 보이게 하기
+        SubmarineInGameManager.instance.playerHeadRenderer.shadowCastingMode = ShadowCastingMode.On;
+
         // 카메라를 현재 연출 카메라 위치로 즉시 이동 및 회전
         Camera.main.transform.SetPositionAndRotation(SubmarineInGameManager.instance.CurrentSequenceCameraPos.position, SubmarineInGameManager.instance.CurrentSequenceCameraPos.rotation);
     }
@@ -61,19 +73,15 @@ public class DestroySequencer : MonoBehaviour
                 {
                     // 장치 이미 부순 경우도 처리 잘하기!!!
                     case AlertArea.Galley:
-                        FocusManager.Instance.PushFocusState(GameFocusState.GameTimePauseSequence);
                         seq = DestroySequence_Galley();
                         break;
                     case AlertArea.Storage01:
-                        FocusManager.Instance.PushFocusState(GameFocusState.GameTimePauseSequence);
                         seq = DestroySequence_Storage01();
                         break;
                     case AlertArea.EngineRoom:
-                        FocusManager.Instance.PushFocusState(GameFocusState.GameTimePauseSequence);
                         seq = DestroySequence_EngineRoom();
                         break;
                     case AlertArea.ControlRoom:
-                        FocusManager.Instance.PushFocusState(GameFocusState.GameTimePauseSequence);
                         seq = DestroySequence_ControlRoom();
                         break;
                 }
@@ -93,18 +101,21 @@ public class DestroySequencer : MonoBehaviour
                 _currentOnComplete?.Invoke();
                 _currentOnComplete = null;
 
+                // 포커스가 해제되어 원래 1인칭 시점으로 돌아가기 전에 플레이어 머리 그림자만 보이게 다시 변경
+                SubmarineInGameManager.instance.playerHeadRenderer.shadowCastingMode = ShadowCastingMode.ShadowsOnly;
+
                 FocusManager.Instance.PopFocusState();
             });
         }
     }
 
     /// <summary>
-    /// 파괴 연출 - 식당(Galley)
+    /// 파괴 연출 - 주방(Galley)
     /// </summary>
     /// <returns></returns>
     private Sequence DestroySequence_Galley()
     {
-        // 플레이어 카메라가 괴물을 비추는 카메라로 전환되고, 괴물이 식당의 가스레인지를 부술 때 기름이 쏟아지며 폭발하는 모습만 딱 연출로 보여주면서 게임 오버
+        // 플레이어 카메라가 괴물을 비추는 카메라로 전환되고, 괴물이 주방의 가스레인지를 부술 때 기름이 쏟아지며 폭발하는 모습만 딱 연출로 보여주면서 게임 오버
 
         Sequence seq = DOTween.Sequence();
 
@@ -115,7 +126,7 @@ public class DestroySequencer : MonoBehaviour
 
             // 폭발 발생 (폭발 파티클 재생 + 소리 재생)
             explosionParticleParent.SetActive(true);
-            AudioManager.Instance.PlayGlobalOneShot(explosionSound);
+            AudioManager.Instance.PlayGlobalOneShot(SubmarineInGameManager.instance.explosionSound);
 
         });
         seq.AppendInterval(1.5f); // 1.5초 동안 보여주기

@@ -13,6 +13,9 @@ public class ItemEquipController : MonoBehaviour
     [Header("잠수복 착용")]
     [SerializeField] private GameObject divingSuitVisual;
 
+    [Header("오디오")]
+    [SerializeField] private AudioClip equipSound;
+
     public bool IsDivingSuitEquipped { get; private set; }
 
     private GameObject _heldItemObject; // 현재 장착된 아이템 오브젝트
@@ -33,6 +36,9 @@ public class ItemEquipController : MonoBehaviour
         _heldItemData = item;
         _heldItemObject = Instantiate(item.ItemPrefab, itemViewRoot);
         StatableItemManager.Instance?.RestoreItemState(_heldItemObject, itemInstanceNum); // 해당 아이템 오브젝트(인스턴스)의 저장된 상태가 있다면, 저장된 상태로 복원
+
+        // // 장착하는 소리 재생
+        // AudioManager.Instance.PlayGlobalOneShot(equipSound);
 
         _heldItemObject.transform.localPosition = item.GripPositionOffset;
         _heldItemObject.transform.localRotation = Quaternion.Euler(item.GripRotationOffset);
@@ -88,13 +94,29 @@ public class ItemEquipController : MonoBehaviour
     }
 
     /// <summary>
+    /// 해당 오브젝트가 장착 아이템인지 확인
+    /// <para> - 장착 해제 후 제거 대기 중인 아이템도 포함 </para>
+    /// </summary>
+    public bool IsEquippedItem(Transform itemTransform)
+    {
+        if (itemTransform == null || itemViewRoot == null)
+            return false;
+
+        return itemTransform.IsChildOf(itemViewRoot);
+    }
+
+    /// <summary>
     /// 잠수복 착용 및 해제
     /// </summary>
     public void ToggleDivingSuit()
     {
-        Debug.Log("잠수복 착용 상태 변경 함수 호출");
-
         SetDivingSuitEquipped(!IsDivingSuitEquipped);
+
+        // 잠수복 착용 시 아이템 장착 및 슬롯 선택 해제
+        if (IsDivingSuitEquipped)
+        {
+            SubmarineInGameManager.instance.InventoryManager.SelectSlot(-1);
+        }
     }
 
     /// <summary>

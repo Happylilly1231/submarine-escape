@@ -5,9 +5,11 @@ using UnityEngine.InputSystem;
 
 public class InputManager : MonoBehaviour
 {
-    // 맵 상태와 개별 액션 상태를 모두 저장하기 위한 딕셔너리들
-    private Dictionary<string, bool> actionMapStates = new Dictionary<string, bool>();
     private Dictionary<string, bool> individualActionStates = new Dictionary<string, bool>();
+    private bool isSnapshotActive = false;
+    private bool isInternalChange = false; // InputManager 내부 제어 시 무한 루프 방지 플래그
+
+    public bool HasSnapshot => isSnapshotActive;
 
     // 싱글톤 변수
     public static InputManager instance;
@@ -28,75 +30,168 @@ public class InputManager : MonoBehaviour
         }
     }
 
+    private void OnEnable()
+    {
+        InputSystem.onActionChange += OnActionChange;
+    }
+
+    private void OnDisable()
+    {
+        InputSystem.onActionChange -= OnActionChange;
+    }
+
+    private void OnActionChange(object obj, InputActionChange change)
+    {
+        if (isInternalChange || !isSnapshotActive) return;
+
+        if (change == InputActionChange.ActionEnabled || change == InputActionChange.ActionDisabled)
+        {
+            if (obj is InputAction action && action.actionMap != null)
+            {
+                if (PlayerManager.Instance == null || action.actionMap.asset != PlayerManager.Instance.playerInput.actions)
+                    return;
+
+                // 메뉴 상태(InGameMenu, ESCMenu 등)에서 UI 제어용으로 직접 켜는 토글 액션만 스냅샷 오염에서 제외
+                if (action.name == "ToggleInGameMenu" ||
+                    action.name == "ToggleMenu" ||
+                    action.name == "DeepSea_ToggleMenu" ||
+                    action.name == "ToggleDebug")
+                {
+                    return;
+                }
+
+                string actionKey = $"{action.actionMap.name}/{action.name}";
+                bool newState = (change == InputActionChange.ActionEnabled);
+
+                // 어떤 액션맵이든 스냅샷에 최신 상태 반영
+                individualActionStates[actionKey] = newState;
+
+                // 메뉴 포커스 중 실수로 켜진 액션은 실제로는 다시 꺼둠
+                if (newState)
+                {
+                    isInternalChange = true;
+                    action.Disable();
+                    isInternalChange = false;
+                }
+            }
+        }
+        else if (change == InputActionChange.ActionMapEnabled || change == InputActionChange.ActionMapDisabled)
+        {
+            if (obj is InputActionMap map)
+            {
+                if (PlayerManager.Instance == null || map.asset != PlayerManager.Instance.playerInput.actions)
+                    return;
+
+                bool newState = (change == InputActionChange.ActionMapEnabled);
+                foreach (var action in map.actions)
+                {
+                    if (action.name == "ToggleInGameMenu" ||
+                        action.name == "ToggleMenu" ||
+                        action.name == "DeepSea_ToggleMenu" ||
+                        action.name == "ToggleDebug")
+                    {
+                        continue;
+                    }
+
+                    string actionKey = $"{map.name}/{action.name}";
+                    individualActionStates[actionKey] = newState;
+                }
+
+                if (newState)
+                {
+                    isInternalChange = true;
+                    map.Disable();
+                    isInternalChange = false;
+                }
+            }
+        }
+    }
+
     /// <summary>
-    /// 모든 입력 비활성화
+    /// 모든 입력 비활성화 (기존 로직 100% 유지)
     /// </summary>
     public void DisableAllInputs()
     {
-        PlayerManager.Instance.playerInput.currentActionMap.Disable();
+        isInternalChange = true;
+        PlayerManager.Instance.playerInput.currentActionMap?.Disable();
         PlayerManager.Instance.playerInput.actions.FindActionMap("Permanent")?.Disable();
+        isInternalChange = false;
     }
 
-    /// <summary>
-    /// 1. 모든 맵과 그 안의 개별 액션 상태까지 전부 기록하고 끕니다.
-    /// </summary>
     public void SaveAndDisableAllInputs()
     {
-        actionMapStates.Clear();
-        individualActionStates.Clear();
+        isInternalChange = true;
 
-        foreach (var map in PlayerManager.Instance.playerInput.actions.actionMaps)
+        if (!isSnapshotActive)
         {
-            // 맵 상태 저장
-            actionMapStates[map.name] = map.enabled;
+            individualActionStates.Clear();
 
-            // 🌟 맵 안의 개별 액션들의 켜짐/꺼짐 상태까지 낱낱이 기록
-            foreach (var action in map.actions)
+            foreach (var map in PlayerManager.Instance.playerInput.actions.actionMaps)
             {
-                // 액션의 고유한 경로 정보(예: "Player/Attack")를 키값으로 사용
-                string actionKey = $"{map.name}/{action.name}";
-                individualActionStates[actionKey] = action.enabled;
+                foreach (var action in map.actions)
+                {
+                    string actionKey = $"{map.name}/{action.name}";
+                    individualActionStates[actionKey] = action.enabled;
+                }
+                map.Disable();
             }
 
-            // 기록이 끝난 후 안전하게 꺼줌
-            map.Disable();
+            isSnapshotActive = true;
         }
+        else
+        {
+            foreach (var map in PlayerManager.Instance.playerInput.actions.actionMaps)
+            {
+                map.Disable();
+            }
+        }
+
+        isInternalChange = false;
     }
 
     /// <summary>
-    /// 2. 저장해 두었던 맵과 개별 액션 상태를 원래대로 실시간 조율하며 복구합니다.
+    /// 메인 액션맵을 전환한 뒤, 저장된 개별 액션 스냅샷(중간 변경사항 포함)을 정밀 복구합니다.
     /// </summary>
-    public void RestoreInputsFromSnapshot()
+    public void RestoreInputsFromSnapshot(string targetActionMapName = null)
     {
+        if (!isSnapshotActive) return;
+
+        isInternalChange = true;
+
+        // 1. 먼저 모든 맵 비활성화
         foreach (var map in PlayerManager.Instance.playerInput.actions.actionMaps)
         {
-            if (actionMapStates.TryGetValue(map.name, out bool wasMapEnabled))
-            {
-                if (wasMapEnabled)
-                {
-                    // 우선 맵을 켭니다 (이때 내부 액션들이 일단 다 켜짐)
-                    map.Enable();
+            map.Disable();
+        }
 
-                    // 🌟 그 후, 원래 꺼져 있어야 했던 개별 액션들만 콕 집어서 다시 꺼줍니다!
-                    foreach (var action in map.actions)
-                    {
-                        string actionKey = $"{map.name}/{action.name}";
-                        if (individualActionStates.TryGetValue(actionKey, out bool wasActionEnabled))
-                        {
-                            if (!wasActionEnabled)
-                            {
-                                action.Disable(); // 원래 꺼져 있던 개별 액션 차단
-                            }
-                        }
-                    }
-                }
-                else
+        // 2. 타겟 메인 액션맵 지정이 있다면 currentActionMap 동기화
+        if (!string.IsNullOrEmpty(targetActionMapName))
+        {
+            PlayerManager.Instance.playerInput.SwitchCurrentActionMap(targetActionMapName);
+            PlayerManager.Instance.playerInput.actions.FindActionMap(targetActionMapName)?.Disable();
+        }
+
+        // 3. 스냅샷에 기록된 개별 액션만 정확히 다시 활성화
+        foreach (var map in PlayerManager.Instance.playerInput.actions.actionMaps)
+        {
+            foreach (var action in map.actions)
+            {
+                string actionKey = $"{map.name}/{action.name}";
+                if (individualActionStates.TryGetValue(actionKey, out bool wasActionEnabled) && wasActionEnabled)
                 {
-                    // 원래 꺼져 있던 맵은 그냥 꺼진 상태 유지
-                    map.Disable();
+                    action.Enable();
                 }
             }
         }
+
+        isInternalChange = false;
+        ClearSnapshot();
+    }
+
+    public void ClearSnapshot()
+    {
+        isSnapshotActive = false;
+        individualActionStates.Clear();
     }
 
     /// <summary>
@@ -104,7 +199,10 @@ public class InputManager : MonoBehaviour
     /// </summary>
     public void SwitchActionMapWithPermanent(string actionMapName)
     {
+        ClearSnapshot();
+        isInternalChange = true;
         PlayerManager.Instance.playerInput.SwitchCurrentActionMap(actionMapName);
         PlayerManager.Instance.playerInput.actions.FindActionMap("Permanent")?.Enable();
+        isInternalChange = false;
     }
 }

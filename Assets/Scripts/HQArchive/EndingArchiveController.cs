@@ -13,7 +13,7 @@ public enum EEndingType
     MonsterDeath,           // 내부 괴물에게 죽음
     SubmarineExplode,       // 잠수함 폭발
     FallingDeath,           // 낙사
-    PuzzleExplosion,        // 키패드 폭발 대미지로 죽음
+    PuzzleExplosion,        // 퍼즐 잘못 풀어서 폭발로 죽음
     Mutation,               // 괴물화
 
     /// === 심해 엔딩 === ///

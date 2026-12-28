@@ -55,10 +55,14 @@ public class HQBaseCutsceneController : MonoBehaviour
         if (targetCamera == null && Camera.main != null)
             targetCamera = Camera.main.transform;
 
-        FocusManager.Instance.PushFocusState(GameFocusState.HQBase);
+        // FocusManager.Instance.PushFocusState(GameFocusState.HQBase);
 
         _shouldShowQte = HQBaseBridge.Instance != null && HQBaseBridge.Instance.ShouldTriggerBombQTE;
         _walkRoutine = StartCoroutine(MoveForward());
+
+        // 직전 씬에서 HQBaseBridge에 저장한 플레이 시간을 현재 GameTime에 동기화
+        if (GameTime.Instance != null && HQBaseBridge.Instance != null)
+            GameTime.Instance.SetTime(HQBaseBridge.Instance.PlayTime);
     }
 
     private IEnumerator MoveForward()
@@ -288,7 +292,7 @@ public class HQBaseCutsceneController : MonoBehaviour
         AchievementManager.UnlockAchievement(GameAchievementID.GAS_BOMB_DETONATED);
 
         // 복수 엔딩 - 가스 폭탄을 터트리고 떠남
-        GameManager.instance.GameOver(EEndingType.GasBombDetonation);
+        GameManager.instance.GameClear(EEndingType.GasBombDetonation);
 
         yield break;
     }

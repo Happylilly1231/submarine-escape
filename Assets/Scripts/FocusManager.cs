@@ -17,7 +17,8 @@ public enum GameFocusState
     InGameUI,      // 심해 UI 전용 -> 인게임에서 UI를 봐야될 때 사용하는 걸로 변경 (메뉴 보기 가능)
     DeepSeaControlAim, // 심해 에임 조작
     DeepSeaSwallow, // 심해 괴물한테 삼켜질 때
-    HQBase         // 본부 전용
+    HQBase,         // 본부 전용
+    DeepSeaPrologue // 잠수함 프롤로그
 }
 
 public class FocusManager : MonoBehaviour
@@ -74,10 +75,12 @@ public class FocusManager : MonoBehaviour
         // 씬 전환 시 포커스 상태를 None으로 초기화 (단, EnidngScene만 UIScene으로 초기화)
         if (scene.name == "EndingScene")
             ResetFocusState(GameFocusState.UIScene);
-        else if (scene.name == "EndingFrameScene") // 임시!!!
-            ResetFocusState(GameFocusState.ESCMenu);
         else if (FindAnyObjectByType<DeepSeaPlayerMove>() != null || FindAnyObjectByType<UnderwaterPlayerMove>() != null) // 테스트용
             ResetFocusState(GameFocusState.DeepSea);
+        else if (scene.name == "HQBaseScene")
+            ResetFocusState(GameFocusState.HQBase);
+        else if (scene.name == "DeepSeaPrologueScene")
+            ResetFocusState(GameFocusState.DeepSeaPrologue);
         else
             ResetFocusState(GameFocusState.None);
         Debug.Log($"{scene.name} 씬 로드됨. 포커스 초기화.");
@@ -100,6 +103,24 @@ public class FocusManager : MonoBehaviour
     /// <param name="newState">새 포커스 상태</param>
     public void PushFocusState(GameFocusState newState)
     {
+        // 게임 시간 정지 연출로 진입할 때, 열려있는 퍼즐이나 인게임 메뉴가 있다면 먼저 종료(Pop)시킴 (게임 시간 정지 연출로 현재 포커스를 바꾸기 전에 실행해야 자기 포커스를 스스로 Pop하여 꼬이지 않음)
+        if (newState == GameFocusState.GameTimePauseSequence)
+        {
+            if (CurrentFocusState == GameFocusState.Puzzle)
+            {
+                // 현재 퍼즐 진행 중이었다면 그 퍼즐 종료
+                if (CurrentPuzzleController != null)
+                {
+                    CurrentPuzzleController.ExitPuzzle(); // 퍼즐 포커스를 Pop함
+                }
+            }
+            else if (CurrentFocusState == GameFocusState.InGameMenu)
+            {
+                if (inGameMenuController != null)
+                    inGameMenuController.CloseInGameMenu(); // 인게임 메뉴 포커스를 Pop함
+            }
+        }
+
         // 현재 상태를 스택에 푸시(저장)
         _focusStateHistory.Push(CurrentFocusState);
 
@@ -148,8 +169,6 @@ public class FocusManager : MonoBehaviour
                 GameTime.Instance.SetPause(false); // 게임 시간 정지 해제
         }
 
-
-
         switch (CurrentFocusState)
         {
             case GameFocusState.None:
@@ -165,20 +184,20 @@ public class FocusManager : MonoBehaviour
 
                 if (GameTime.Instance != null) GameTime.Instance.SetPause(true); // 게임 시간 정지
 
-                // 연출이 보이도록 모든 창 다 끄고 나가기
-                if (oldState == GameFocusState.Puzzle)
-                {
-                    // 현재 퍼즐 진행 중이었다면 그 퍼즐 종료
-                    if (CurrentPuzzleController != null)
-                    {
-                        CurrentPuzzleController.ExitPuzzle();
-                    }
-                }
-                else if (oldState == GameFocusState.InGameMenu)
-                {
-                    if (inGameMenuController != null)
-                        inGameMenuController.CloseInGameMenu();
-                }
+                // // 연출이 보이도록 모든 창 다 끄고 나가기
+                // if (oldState == GameFocusState.Puzzle)
+                // {
+                //     // 현재 퍼즐 진행 중이었다면 그 퍼즐 종료
+                //     if (CurrentPuzzleController != null)
+                //     {
+                //         CurrentPuzzleController.ExitPuzzle();
+                //     }
+                // }
+                // else if (oldState == GameFocusState.InGameMenu)
+                // {
+                //     if (inGameMenuController != null)
+                //         inGameMenuController.CloseInGameMenu();
+                // }
 
                 if (SubmarineInGameManager.instance != null)
                     SubmarineInGameManager.instance.SetActiveInGameUI(false); // 인게임 UI 비활성화
@@ -214,8 +233,10 @@ public class FocusManager : MonoBehaviour
                 break;
 
             case GameFocusState.DeepSea: // 심해
-                PlayerManager.Instance.SetPlayerCanMoveAndCameraEnable(true); // 플레이어 이동/회전 가능
-                GameManager.instance.SetCursorVisible(false); // 커서 안 보이게
+                if (PlayerManager.Instance != null)
+                    PlayerManager.Instance.SetPlayerCanMoveAndCameraEnable(true); // 플레이어 이동/회전 가능
+                if (GameManager.instance != null)
+                    GameManager.instance.SetCursorVisible(false); // 커서 안 보이게
                 break;
             case GameFocusState.InGameUI: // 심해 ui
                 PlayerManager.Instance.SetPlayerCanMoveAndCameraEnable(false); // 플레이어 이동/회전 불가능
@@ -224,18 +245,21 @@ public class FocusManager : MonoBehaviour
                     SetCenterUIActive(false); // 가운데 UI 요소 끄기
                 break;
             case GameFocusState.DeepSeaControlAim:
-                // PlayerManager.Instance.playerMoveBase.SetMoveable(false);
-                // PlayerManager.Instance.playerCameraControllerBase.SetInputEnabled(false); // 카메라 완전 비활성화가 아니라 조작만 비활성화
                 PlayerManager.Instance.SetPlayerCanMoveAndCameraEnable(false); // 플레이어 이동/회전 불가능
                 GameManager.instance.SetCursorVisible(true); // 커서 보이게
                 break;
             case GameFocusState.DeepSeaSwallow:
-                PlayerManager.Instance.playerMoveBase.SetMoveable(false);
-                PlayerManager.Instance.playerCameraControllerBase.SetInputEnabled(false); // 카메라 완전 비활성화가 아니라 조작만 비활성화
-                // PlayerManager.Instance.SetPlayerCanMoveAndCameraEnable(false); // 플레이어 이동/회전 불가능
-                GameManager.instance.SetCursorVisible(false); // 커서 안 보이게
+                if (PlayerManager.Instance != null)
+                {
+                    PlayerManager.Instance.playerMoveBase.SetMoveable(false);
+                    PlayerManager.Instance.SetPlayerCanMoveAndCameraEnable(false); // 플레이어 이동/회전 불가능
+                    // PlayerManager.Instance.playerCameraControllerBase.SetInputEnabled(false); // 카메라 완전 비활성화가 아니라 조작만 비활성화
+                }
+                if (GameManager.instance != null)
+                    GameManager.instance.SetCursorVisible(false); // 커서 안 보이게
                 break;
             case GameFocusState.HQBase: // 본부
+            case GameFocusState.DeepSeaPrologue: // 잠수함 프롤로그
                 GameManager.instance.SetCursorVisible(false); // 커서 안 보이게
                 break;
         }
@@ -253,6 +277,8 @@ public class FocusManager : MonoBehaviour
         // 만약 심해 조준 모드였으면 -> 인풋 복구 필요 X
         if (oldState == GameFocusState.DeepSeaControlAim) return;
 
+        if (InputManager.instance == null) return;
+
         switch (CurrentFocusState)
         {
             case GameFocusState.None:
@@ -264,16 +290,20 @@ public class FocusManager : MonoBehaviour
                 break;
 
             case GameFocusState.Puzzle:
-                InputManager.instance.SwitchActionMapWithPermanent("Puzzle"); // 퍼즐 액션 맵으로 변경 및 활성화 (Permanant 맵도 같이 활성화)
-                if (oldState == GameFocusState.InGameMenu) // 인게임 메뉴 -> 퍼즐
+                if (oldState == GameFocusState.InGameMenu && InputManager.instance.HasSnapshot)
                 {
-                    InputManager.instance.RestoreInputsFromSnapshot(); // 인풋 복구
+                    InputManager.instance.RestoreInputsFromSnapshot("Puzzle");
+                }
+                else
+                {
+                    // 처음 퍼즐에 진입할 때
+                    InputManager.instance.SwitchActionMapWithPermanent("Puzzle");
                 }
                 break;
 
             case GameFocusState.InGameMenu:
                 bool isToggleMenuEnabled = PlayerManager.Instance.playerInput.actions["ToggleMenu"].enabled; // ESC 메뉴 토글 액션 켜져있는지 여부 저장
-                if (oldState == GameFocusState.Puzzle) // 퍼즐 -> 인게임 메뉴
+                if (oldState == GameFocusState.Puzzle || InputManager.instance.HasSnapshot) // 퍼즐 -> 인게임 메뉴
                 {
                     InputManager.instance.SaveAndDisableAllInputs(); // 저장 & 모든 인풋 비활성화
                 }
@@ -344,7 +374,7 @@ public class FocusManager : MonoBehaviour
     /// <param name="isActive">지우기 여부</param>
     private void SetCenterUIActive(bool isActive)
     {
-        if (!PlayerManager.Instance.playerInteractor) return;
+        if (PlayerManager.Instance == null || !PlayerManager.Instance.playerInteractor) return;
         if (isActive)
         {
             PlayerManager.Instance.playerInteractor.SetActiveAimUI(true); // 조준점 켜기
